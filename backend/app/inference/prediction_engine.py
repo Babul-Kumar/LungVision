@@ -101,7 +101,7 @@ class PredictionEngine:
             assert param_count == 8071942, f"Unexpected parameter count: {param_count} != 8071942"
 
             # Load weights
-            ckpt_data = torch.load(ckpt_path, map_location="cpu")
+            ckpt_data = torch.load(ckpt_path, map_location="cpu", weights_only=False)
             state_dict = ckpt_data["model_state_dict"] if "model_state_dict" in ckpt_data else ckpt_data
 
             missing, unexpected = model.load_state_dict(state_dict, strict=True)
@@ -262,6 +262,7 @@ class PredictionEngine:
             "model_id": "lungvision_phase7_msd121_224_direct",
             "model_name": "LungVision Phase 7 MultiScaleDenseNet121",
             "version": "7.0.0",
+            "checkpoint_sha256": self.checkpoint_sha256,
             "architecture": "MultiScaleDenseNet121",
             "backbone": "DenseNet121 (Multi-scale P2/P3/P4 Feature Fusion)",
             "input_resolution": [224, 224, 3],

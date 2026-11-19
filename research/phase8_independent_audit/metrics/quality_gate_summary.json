@@ -1,0 +1,8 @@
+{
+  "total_test_cases": 9,
+  "correct_decisions": 7,
+  "accuracy_pct": 77.78,
+  "false_rejections_on_valid": 2,
+  "escaped_corrupted_images": 0,
+  "quality_gate_pass": false
+}

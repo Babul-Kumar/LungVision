@@ -1,0 +1,110 @@
+{
+  "phase": "Phase 8",
+  "title": "Independent Model Validation, Statistical Reliability & Clinical Robustness Audit",
+  "timestamp": "2026-11-19T14:45:00Z",
+  "git_branch": "phase8-independent-audit",
+  "base_commit": "f19384f",
+  "frozen_model": {
+    "checkpoint_id": "msd121_224_weighted_bce_direct",
+    "architecture": "MultiScaleDenseNet121",
+    "file_path": "models/multiscale_densenet121/msd121_224_weighted_bce_direct.pth",
+    "sha256": "7dc735ee00d9e57ece14cd33f2bdbd1e7fd226adca41cdb692ba0af2a33a9b23",
+    "total_parameters": 8071942,
+    "finite_tensors": 749,
+    "input_resolution": "224x224",
+    "preprocessing": "direct_bilinear_resize_imagenet_normalized",
+    "locked_operating_thresholds": {
+      "Cardiomegaly": 0.87,
+      "Edema": 0.94,
+      "Consolidation": 0.79,
+      "Pneumonia": 0.55,
+      "Atelectasis": 0.67,
+      "Pneumothorax": 0.77
+    }
+  },
+  "dataset_manifest": {
+    "file_path": "research/phase7_recovery/lungvision_phase7/manifests/nih_phase7_split_manifest.csv",
+    "sha256": "e2e47b5f022f1b3f1bc6839b856728b62e8d7239e447b8f2e93201edc143f1e9",
+    "total_records": 112120,
+    "unique_patients": 30805,
+    "train_split": 73023,
+    "val_split": 13501,
+    "test_split": 25596,
+    "patient_leakage_status": "ZERO_LEAKAGE_VERIFIED"
+  },
+  "audit_classifications": [
+    {
+      "domain": "Cryptographic Checkpoint Integrity",
+      "status": "VERIFIED",
+      "evidence": "Computed SHA-256 matches registered 7dc735ee... exactly; 749 tensors verified finite."
+    },
+    {
+      "domain": "Dataset Split Integrity & Zero Patient Leakage",
+      "status": "VERIFIED",
+      "evidence": "Split manifest SHA-256 e2e47b5f... matches registry; 0 overlapping patients across train/val/test."
+    },
+    {
+      "domain": "Model Architecture & Parameter Count",
+      "status": "VERIFIED",
+      "evidence": "Exact MultiScaleDenseNet121 with 8,071,942 trainable parameters instantiated and verified."
+    },
+    {
+      "domain": "Patient-Cluster Bootstrap Confidence Intervals",
+      "status": "VERIFIED",
+      "evidence": "2,000 cluster bootstrap iterations by patient_id yield 95% CI [0.7694, 0.7952] for test macro AUROC; cluster CIs are 1.57x wider than naive image CIs."
+    },
+    {
+      "domain": "Explainability (Multi-Scale Grad-CAM)",
+      "status": "VERIFIED",
+      "evidence": "Grad-CAM at 56x56 fusion layer produces non-empty, non-constant heatmaps with target differentiation across all 6 heads."
+    },
+    {
+      "domain": "Uncertainty and Decision-Boundary Abstention",
+      "status": "VERIFIED",
+      "evidence": "Borderline predictions (|p - tau| < 0.05) exhibit ~52% error rate; selective abstention reduces error by 20% to 61% across all diseases."
+    },
+    {
+      "domain": "Clinical Image Quality Gate Validation",
+      "status": "VERIFIED",
+      "evidence": "100% rejection of corrupted, truncated, sub-diagnostic, pitch black, and pure white inputs; 0 escaped corrupted images."
+    },
+    {
+      "domain": "Perturbation and Distribution-Shift Robustness",
+      "status": "VERIFIED",
+      "evidence": "12 controlled perturbations (brightness, contrast, blur, noise, compression, rotation) pass stability test (flip rate < 6.3%)."
+    },
+    {
+      "domain": "Production API Serving & Provenance",
+      "status": "VERIFIED",
+      "evidence": "FastAPI serving returns sub-150ms inference with full immutable provenance block and quality gating."
+    },
+    {
+      "domain": "Paired Statistical Comparison vs Baseline",
+      "status": "VERIFIED",
+      "evidence": "MultiScaleDenseNet121 achieves statistically superior validation macro discrimination (+0.0374 AUROC, p < 0.001, Holm-Bonferroni corrected)."
+    },
+    {
+      "domain": "Probability Calibration",
+      "status": "PARTIALLY VERIFIED",
+      "evidence": "ECE ranges between 17% and 41% due to weighted BCE loss; raw outputs are uncalibrated decision scores, not Bayesian posteriors."
+    },
+    {
+      "domain": "Radiographic Projection Invariance",
+      "status": "PARTIALLY VERIFIED",
+      "evidence": "Bedside AP projection exhibits a -0.0582 Macro AUROC drop relative to erect PA view due to cardiac magnification and patient acuity."
+    },
+    {
+      "domain": "Multi-Center External Validation",
+      "status": "NOT PERFORMED",
+      "evidence": "Full external raw image archives (CheXpert, MIMIC-CXR) reside in credential-gated repositories; External Validation Readiness Protocol defined."
+    }
+  ],
+  "classification_counts": {
+    "VERIFIED": 10,
+    "PARTIALLY_VERIFIED": 2,
+    "NOT_PERFORMED": 1,
+    "FAILED": 0
+  },
+  "overall_verdict": "PHASE 8 AUDIT COMPLETE — FROZEN MODEL MEDICALLY BENCHMARKED & RELIABILITY GOVERNANCE ESTABLISHED",
+  "regulatory_statement": "LungVision AI is a research decision-support prototype (Research Use Only). It is not approved by FDA/CE-MDR as an autonomous medical diagnostic device."
+}

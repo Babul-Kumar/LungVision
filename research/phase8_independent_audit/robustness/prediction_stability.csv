@@ -1,0 +1,625 @@
+image_path,perturbation,disease,original_probability,perturbed_probability,absolute_diff,threshold,flipped_decision
+frontend/public/samples/sample_frontal.png,baseline,Cardiomegaly,0.077918,0.077918,0.0,0.87,False
+frontend/public/samples/sample_frontal.png,baseline,Edema,0.059578,0.059578,0.0,0.94,False
+frontend/public/samples/sample_frontal.png,baseline,Consolidation,0.421124,0.421124,0.0,0.79,False
+frontend/public/samples/sample_frontal.png,baseline,Pneumonia,0.183203,0.183203,0.0,0.55,False
+frontend/public/samples/sample_frontal.png,baseline,Atelectasis,0.36937,0.36937,0.0,0.67,False
+frontend/public/samples/sample_frontal.png,baseline,Pneumothorax,0.510256,0.510256,0.0,0.77,False
+frontend/public/samples/sample_lateral.png,baseline,Cardiomegaly,0.135234,0.135234,0.0,0.87,False
+frontend/public/samples/sample_lateral.png,baseline,Edema,0.002141,0.002141,0.0,0.94,False
+frontend/public/samples/sample_lateral.png,baseline,Consolidation,0.078938,0.078938,0.0,0.79,False
+frontend/public/samples/sample_lateral.png,baseline,Pneumonia,0.029671,0.029671,0.0,0.55,False
+frontend/public/samples/sample_lateral.png,baseline,Atelectasis,0.038911,0.038911,0.0,0.67,False
+frontend/public/samples/sample_lateral.png,baseline,Pneumothorax,0.028423,0.028423,0.0,0.77,False
+test/Cardiomegaly.jpg,baseline,Cardiomegaly,0.726841,0.726841,0.0,0.87,False
+test/Cardiomegaly.jpg,baseline,Edema,0.718458,0.718458,0.0,0.94,False
+test/Cardiomegaly.jpg,baseline,Consolidation,0.773776,0.773776,0.0,0.79,False
+test/Cardiomegaly.jpg,baseline,Pneumonia,0.799504,0.799504,0.0,0.55,False
+test/Cardiomegaly.jpg,baseline,Atelectasis,0.474134,0.474134,0.0,0.67,False
+test/Cardiomegaly.jpg,baseline,Pneumothorax,0.299647,0.299647,0.0,0.77,False
+test/Edema.jpg,baseline,Cardiomegaly,0.987171,0.987171,0.0,0.87,False
+test/Edema.jpg,baseline,Edema,0.553403,0.553403,0.0,0.94,False
+test/Edema.jpg,baseline,Consolidation,0.62114,0.62114,0.0,0.79,False
+test/Edema.jpg,baseline,Pneumonia,0.409796,0.409796,0.0,0.55,False
+test/Edema.jpg,baseline,Atelectasis,0.313138,0.313138,0.0,0.67,False
+test/Edema.jpg,baseline,Pneumothorax,0.069903,0.069903,0.0,0.77,False
+test/pneumonia.png,baseline,Cardiomegaly,0.046447,0.046447,0.0,0.87,False
+test/pneumonia.png,baseline,Edema,0.562248,0.562248,0.0,0.94,False
+test/pneumonia.png,baseline,Consolidation,0.753959,0.753959,0.0,0.79,False
+test/pneumonia.png,baseline,Pneumonia,0.749012,0.749012,0.0,0.55,False
+test/pneumonia.png,baseline,Atelectasis,0.218756,0.218756,0.0,0.67,False
+test/pneumonia.png,baseline,Pneumothorax,0.485854,0.485854,0.0,0.77,False
+test/Atelectasis.jpg,baseline,Cardiomegaly,0.683836,0.683836,0.0,0.87,False
+test/Atelectasis.jpg,baseline,Edema,0.912661,0.912661,0.0,0.94,False
+test/Atelectasis.jpg,baseline,Consolidation,0.83604,0.83604,0.0,0.79,False
+test/Atelectasis.jpg,baseline,Pneumonia,0.8524,0.8524,0.0,0.55,False
+test/Atelectasis.jpg,baseline,Atelectasis,0.358011,0.358011,0.0,0.67,False
+test/Atelectasis.jpg,baseline,Pneumothorax,0.23121,0.23121,0.0,0.77,False
+test/3d testing/front.jpg,baseline,Cardiomegaly,0.004208,0.004208,0.0,0.87,False
+test/3d testing/front.jpg,baseline,Edema,0.060238,0.060238,0.0,0.94,False
+test/3d testing/front.jpg,baseline,Consolidation,0.309715,0.309715,0.0,0.79,False
+test/3d testing/front.jpg,baseline,Pneumonia,0.189644,0.189644,0.0,0.55,False
+test/3d testing/front.jpg,baseline,Atelectasis,0.152728,0.152728,0.0,0.67,False
+test/3d testing/front.jpg,baseline,Pneumothorax,0.197693,0.197693,0.0,0.77,False
+test/3d testing/side.jpg,baseline,Cardiomegaly,0.384129,0.384129,0.0,0.87,False
+test/3d testing/side.jpg,baseline,Edema,0.012963,0.012963,0.0,0.94,False
+test/3d testing/side.jpg,baseline,Consolidation,0.261942,0.261942,0.0,0.79,False
+test/3d testing/side.jpg,baseline,Pneumonia,0.046518,0.046518,0.0,0.55,False
+test/3d testing/side.jpg,baseline,Atelectasis,0.117884,0.117884,0.0,0.67,False
+test/3d testing/side.jpg,baseline,Pneumothorax,0.644462,0.644462,0.0,0.77,False
+frontend/public/samples/sample_frontal.png,brightness_plus_20,Cardiomegaly,0.077918,0.135236,0.057318,0.87,False
+frontend/public/samples/sample_frontal.png,brightness_plus_20,Edema,0.059578,0.035962,0.023616,0.94,False
+frontend/public/samples/sample_frontal.png,brightness_plus_20,Consolidation,0.421124,0.394162,0.026962,0.79,False
+frontend/public/samples/sample_frontal.png,brightness_plus_20,Pneumonia,0.183203,0.165382,0.017821,0.55,False
+frontend/public/samples/sample_frontal.png,brightness_plus_20,Atelectasis,0.36937,0.368921,0.000449,0.67,False
+frontend/public/samples/sample_frontal.png,brightness_plus_20,Pneumothorax,0.510256,0.333233,0.177023,0.77,False
+frontend/public/samples/sample_lateral.png,brightness_plus_20,Cardiomegaly,0.135234,0.126487,0.008746,0.87,False
+frontend/public/samples/sample_lateral.png,brightness_plus_20,Edema,0.002141,0.00199,0.000151,0.94,False
+frontend/public/samples/sample_lateral.png,brightness_plus_20,Consolidation,0.078938,0.077856,0.001082,0.79,False
+frontend/public/samples/sample_lateral.png,brightness_plus_20,Pneumonia,0.029671,0.029178,0.000493,0.55,False
+frontend/public/samples/sample_lateral.png,brightness_plus_20,Atelectasis,0.038911,0.038132,0.000778,0.67,False
+frontend/public/samples/sample_lateral.png,brightness_plus_20,Pneumothorax,0.028423,0.026078,0.002345,0.77,False
+test/Cardiomegaly.jpg,brightness_plus_20,Cardiomegaly,0.726841,0.561284,0.165557,0.87,False
+test/Cardiomegaly.jpg,brightness_plus_20,Edema,0.718458,0.57069,0.147769,0.94,False
+test/Cardiomegaly.jpg,brightness_plus_20,Consolidation,0.773776,0.772138,0.001638,0.79,False
+test/Cardiomegaly.jpg,brightness_plus_20,Pneumonia,0.799504,0.774143,0.025361,0.55,False
+test/Cardiomegaly.jpg,brightness_plus_20,Atelectasis,0.474134,0.498923,0.024788,0.67,False
+test/Cardiomegaly.jpg,brightness_plus_20,Pneumothorax,0.299647,0.310991,0.011345,0.77,False
+test/Edema.jpg,brightness_plus_20,Cardiomegaly,0.987171,0.975394,0.011777,0.87,False
+test/Edema.jpg,brightness_plus_20,Edema,0.553403,0.733004,0.179601,0.94,False
+test/Edema.jpg,brightness_plus_20,Consolidation,0.62114,0.683147,0.062007,0.79,False
+test/Edema.jpg,brightness_plus_20,Pneumonia,0.409796,0.613788,0.203992,0.55,True
+test/Edema.jpg,brightness_plus_20,Atelectasis,0.313138,0.405754,0.092616,0.67,False
+test/Edema.jpg,brightness_plus_20,Pneumothorax,0.069903,0.079876,0.009973,0.77,False
+test/pneumonia.png,brightness_plus_20,Cardiomegaly,0.046447,0.046176,0.000271,0.87,False
+test/pneumonia.png,brightness_plus_20,Edema,0.562248,0.474858,0.087389,0.94,False
+test/pneumonia.png,brightness_plus_20,Consolidation,0.753959,0.700993,0.052966,0.79,False
+test/pneumonia.png,brightness_plus_20,Pneumonia,0.749012,0.825076,0.076065,0.55,False
+test/pneumonia.png,brightness_plus_20,Atelectasis,0.218756,0.213799,0.004957,0.67,False
+test/pneumonia.png,brightness_plus_20,Pneumothorax,0.485854,0.323234,0.16262,0.77,False
+test/Atelectasis.jpg,brightness_plus_20,Cardiomegaly,0.683836,0.581903,0.101933,0.87,False
+test/Atelectasis.jpg,brightness_plus_20,Edema,0.912661,0.900977,0.011684,0.94,False
+test/Atelectasis.jpg,brightness_plus_20,Consolidation,0.83604,0.833486,0.002554,0.79,False
+test/Atelectasis.jpg,brightness_plus_20,Pneumonia,0.8524,0.849818,0.002582,0.55,False
+test/Atelectasis.jpg,brightness_plus_20,Atelectasis,0.358011,0.330535,0.027476,0.67,False
+test/Atelectasis.jpg,brightness_plus_20,Pneumothorax,0.23121,0.270371,0.039161,0.77,False
+test/3d testing/front.jpg,brightness_plus_20,Cardiomegaly,0.004208,0.00306,0.001149,0.87,False
+test/3d testing/front.jpg,brightness_plus_20,Edema,0.060238,0.063475,0.003237,0.94,False
+test/3d testing/front.jpg,brightness_plus_20,Consolidation,0.309715,0.310917,0.001201,0.79,False
+test/3d testing/front.jpg,brightness_plus_20,Pneumonia,0.189644,0.240437,0.050792,0.55,False
+test/3d testing/front.jpg,brightness_plus_20,Atelectasis,0.152728,0.147689,0.005039,0.67,False
+test/3d testing/front.jpg,brightness_plus_20,Pneumothorax,0.197693,0.143781,0.053912,0.77,False
+test/3d testing/side.jpg,brightness_plus_20,Cardiomegaly,0.384129,0.359822,0.024307,0.87,False
+test/3d testing/side.jpg,brightness_plus_20,Edema,0.012963,0.006834,0.006128,0.94,False
+test/3d testing/side.jpg,brightness_plus_20,Consolidation,0.261942,0.21239,0.049553,0.79,False
+test/3d testing/side.jpg,brightness_plus_20,Pneumonia,0.046518,0.035563,0.010955,0.55,False
+test/3d testing/side.jpg,brightness_plus_20,Atelectasis,0.117884,0.083857,0.034027,0.67,False
+test/3d testing/side.jpg,brightness_plus_20,Pneumothorax,0.644462,0.596861,0.047601,0.77,False
+frontend/public/samples/sample_frontal.png,brightness_minus_20,Cardiomegaly,0.077918,0.06642,0.011498,0.87,False
+frontend/public/samples/sample_frontal.png,brightness_minus_20,Edema,0.059578,0.085893,0.026315,0.94,False
+frontend/public/samples/sample_frontal.png,brightness_minus_20,Consolidation,0.421124,0.478361,0.057236,0.79,False
+frontend/public/samples/sample_frontal.png,brightness_minus_20,Pneumonia,0.183203,0.190645,0.007443,0.55,False
+frontend/public/samples/sample_frontal.png,brightness_minus_20,Atelectasis,0.36937,0.407605,0.038235,0.67,False
+frontend/public/samples/sample_frontal.png,brightness_minus_20,Pneumothorax,0.510256,0.59827,0.088013,0.77,False
+frontend/public/samples/sample_lateral.png,brightness_minus_20,Cardiomegaly,0.135234,0.194743,0.05951,0.87,False
+frontend/public/samples/sample_lateral.png,brightness_minus_20,Edema,0.002141,0.008154,0.006013,0.94,False
+frontend/public/samples/sample_lateral.png,brightness_minus_20,Consolidation,0.078938,0.140103,0.061165,0.79,False
+frontend/public/samples/sample_lateral.png,brightness_minus_20,Pneumonia,0.029671,0.049598,0.019927,0.55,False
+frontend/public/samples/sample_lateral.png,brightness_minus_20,Atelectasis,0.038911,0.084965,0.046054,0.67,False
+frontend/public/samples/sample_lateral.png,brightness_minus_20,Pneumothorax,0.028423,0.071485,0.043062,0.77,False
+test/Cardiomegaly.jpg,brightness_minus_20,Cardiomegaly,0.726841,0.806852,0.080011,0.87,False
+test/Cardiomegaly.jpg,brightness_minus_20,Edema,0.718458,0.754282,0.035824,0.94,False
+test/Cardiomegaly.jpg,brightness_minus_20,Consolidation,0.773776,0.808966,0.03519,0.79,True
+test/Cardiomegaly.jpg,brightness_minus_20,Pneumonia,0.799504,0.804692,0.005188,0.55,False
+test/Cardiomegaly.jpg,brightness_minus_20,Atelectasis,0.474134,0.512785,0.038651,0.67,False
+test/Cardiomegaly.jpg,brightness_minus_20,Pneumothorax,0.299647,0.282644,0.017003,0.77,False
+test/Edema.jpg,brightness_minus_20,Cardiomegaly,0.987171,0.989965,0.002794,0.87,False
+test/Edema.jpg,brightness_minus_20,Edema,0.553403,0.367144,0.186259,0.94,False
+test/Edema.jpg,brightness_minus_20,Consolidation,0.62114,0.590835,0.030305,0.79,False
+test/Edema.jpg,brightness_minus_20,Pneumonia,0.409796,0.254314,0.155482,0.55,False
+test/Edema.jpg,brightness_minus_20,Atelectasis,0.313138,0.293371,0.019767,0.67,False
+test/Edema.jpg,brightness_minus_20,Pneumothorax,0.069903,0.082183,0.012281,0.77,False
+test/pneumonia.png,brightness_minus_20,Cardiomegaly,0.046447,0.033507,0.01294,0.87,False
+test/pneumonia.png,brightness_minus_20,Edema,0.562248,0.465976,0.096272,0.94,False
+test/pneumonia.png,brightness_minus_20,Consolidation,0.753959,0.756329,0.00237,0.79,False
+test/pneumonia.png,brightness_minus_20,Pneumonia,0.749012,0.700625,0.048387,0.55,False
+test/pneumonia.png,brightness_minus_20,Atelectasis,0.218756,0.240972,0.022216,0.67,False
+test/pneumonia.png,brightness_minus_20,Pneumothorax,0.485854,0.598771,0.112917,0.77,False
+test/Atelectasis.jpg,brightness_minus_20,Cardiomegaly,0.683836,0.721681,0.037845,0.87,False
+test/Atelectasis.jpg,brightness_minus_20,Edema,0.912661,0.928347,0.015686,0.94,False
+test/Atelectasis.jpg,brightness_minus_20,Consolidation,0.83604,0.830514,0.005525,0.79,False
+test/Atelectasis.jpg,brightness_minus_20,Pneumonia,0.8524,0.856318,0.003917,0.55,False
+test/Atelectasis.jpg,brightness_minus_20,Atelectasis,0.358011,0.377729,0.019718,0.67,False
+test/Atelectasis.jpg,brightness_minus_20,Pneumothorax,0.23121,0.183266,0.047945,0.77,False
+test/3d testing/front.jpg,brightness_minus_20,Cardiomegaly,0.004208,0.003949,0.00026,0.87,False
+test/3d testing/front.jpg,brightness_minus_20,Edema,0.060238,0.033804,0.026434,0.94,False
+test/3d testing/front.jpg,brightness_minus_20,Consolidation,0.309715,0.303255,0.006461,0.79,False
+test/3d testing/front.jpg,brightness_minus_20,Pneumonia,0.189644,0.101075,0.088569,0.55,False
+test/3d testing/front.jpg,brightness_minus_20,Atelectasis,0.152728,0.17832,0.025592,0.67,False
+test/3d testing/front.jpg,brightness_minus_20,Pneumothorax,0.197693,0.277075,0.079382,0.77,False
+test/3d testing/side.jpg,brightness_minus_20,Cardiomegaly,0.384129,0.456436,0.072307,0.87,False
+test/3d testing/side.jpg,brightness_minus_20,Edema,0.012963,0.030507,0.017544,0.94,False
+test/3d testing/side.jpg,brightness_minus_20,Consolidation,0.261942,0.320912,0.058969,0.79,False
+test/3d testing/side.jpg,brightness_minus_20,Pneumonia,0.046518,0.068912,0.022393,0.55,False
+test/3d testing/side.jpg,brightness_minus_20,Atelectasis,0.117884,0.179281,0.061397,0.67,False
+test/3d testing/side.jpg,brightness_minus_20,Pneumothorax,0.644462,0.637891,0.006571,0.77,False
+frontend/public/samples/sample_frontal.png,contrast_plus_30,Cardiomegaly,0.077918,0.094084,0.016166,0.87,False
+frontend/public/samples/sample_frontal.png,contrast_plus_30,Edema,0.059578,0.072413,0.012835,0.94,False
+frontend/public/samples/sample_frontal.png,contrast_plus_30,Consolidation,0.421124,0.486299,0.065175,0.79,False
+frontend/public/samples/sample_frontal.png,contrast_plus_30,Pneumonia,0.183203,0.244926,0.061723,0.55,False
+frontend/public/samples/sample_frontal.png,contrast_plus_30,Atelectasis,0.36937,0.46317,0.0938,0.67,False
+frontend/public/samples/sample_frontal.png,contrast_plus_30,Pneumothorax,0.510256,0.490099,0.020158,0.77,False
+frontend/public/samples/sample_lateral.png,contrast_plus_30,Cardiomegaly,0.135234,0.113971,0.021262,0.87,False
+frontend/public/samples/sample_lateral.png,contrast_plus_30,Edema,0.002141,0.002465,0.000324,0.94,False
+frontend/public/samples/sample_lateral.png,contrast_plus_30,Consolidation,0.078938,0.098841,0.019904,0.79,False
+frontend/public/samples/sample_lateral.png,contrast_plus_30,Pneumonia,0.029671,0.034346,0.004675,0.55,False
+frontend/public/samples/sample_lateral.png,contrast_plus_30,Atelectasis,0.038911,0.047034,0.008124,0.67,False
+frontend/public/samples/sample_lateral.png,contrast_plus_30,Pneumothorax,0.028423,0.042797,0.014374,0.77,False
+test/Cardiomegaly.jpg,contrast_plus_30,Cardiomegaly,0.726841,0.638448,0.088394,0.87,False
+test/Cardiomegaly.jpg,contrast_plus_30,Edema,0.718458,0.591569,0.12689,0.94,False
+test/Cardiomegaly.jpg,contrast_plus_30,Consolidation,0.773776,0.76705,0.006727,0.79,False
+test/Cardiomegaly.jpg,contrast_plus_30,Pneumonia,0.799504,0.802889,0.003385,0.55,False
+test/Cardiomegaly.jpg,contrast_plus_30,Atelectasis,0.474134,0.498078,0.023944,0.67,False
+test/Cardiomegaly.jpg,contrast_plus_30,Pneumothorax,0.299647,0.271249,0.028398,0.77,False
+test/Edema.jpg,contrast_plus_30,Cardiomegaly,0.987171,0.978382,0.008789,0.87,False
+test/Edema.jpg,contrast_plus_30,Edema,0.553403,0.648983,0.095579,0.94,False
+test/Edema.jpg,contrast_plus_30,Consolidation,0.62114,0.693798,0.072658,0.79,False
+test/Edema.jpg,contrast_plus_30,Pneumonia,0.409796,0.557055,0.147259,0.55,True
+test/Edema.jpg,contrast_plus_30,Atelectasis,0.313138,0.356753,0.043615,0.67,False
+test/Edema.jpg,contrast_plus_30,Pneumothorax,0.069903,0.091701,0.021799,0.77,False
+test/pneumonia.png,contrast_plus_30,Cardiomegaly,0.046447,0.049392,0.002945,0.87,False
+test/pneumonia.png,contrast_plus_30,Edema,0.562248,0.54921,0.013038,0.94,False
+test/pneumonia.png,contrast_plus_30,Consolidation,0.753959,0.762178,0.008219,0.79,False
+test/pneumonia.png,contrast_plus_30,Pneumonia,0.749012,0.766848,0.017837,0.55,False
+test/pneumonia.png,contrast_plus_30,Atelectasis,0.218756,0.212581,0.006175,0.67,False
+test/pneumonia.png,contrast_plus_30,Pneumothorax,0.485854,0.489664,0.00381,0.77,False
+test/Atelectasis.jpg,contrast_plus_30,Cardiomegaly,0.683836,0.648651,0.035185,0.87,False
+test/Atelectasis.jpg,contrast_plus_30,Edema,0.912661,0.893733,0.018928,0.94,False
+test/Atelectasis.jpg,contrast_plus_30,Consolidation,0.83604,0.843666,0.007627,0.79,False
+test/Atelectasis.jpg,contrast_plus_30,Pneumonia,0.8524,0.853028,0.000628,0.55,False
+test/Atelectasis.jpg,contrast_plus_30,Atelectasis,0.358011,0.348707,0.009304,0.67,False
+test/Atelectasis.jpg,contrast_plus_30,Pneumothorax,0.23121,0.27085,0.039639,0.77,False
+test/3d testing/front.jpg,contrast_plus_30,Cardiomegaly,0.004208,0.00512,0.000912,0.87,False
+test/3d testing/front.jpg,contrast_plus_30,Edema,0.060238,0.067064,0.006826,0.94,False
+test/3d testing/front.jpg,contrast_plus_30,Consolidation,0.309715,0.306366,0.003349,0.79,False
+test/3d testing/front.jpg,contrast_plus_30,Pneumonia,0.189644,0.243977,0.054333,0.55,False
+test/3d testing/front.jpg,contrast_plus_30,Atelectasis,0.152728,0.139004,0.013725,0.67,False
+test/3d testing/front.jpg,contrast_plus_30,Pneumothorax,0.197693,0.196879,0.000814,0.77,False
+test/3d testing/side.jpg,contrast_plus_30,Cardiomegaly,0.384129,0.37837,0.005758,0.87,False
+test/3d testing/side.jpg,contrast_plus_30,Edema,0.012963,0.008256,0.004707,0.94,False
+test/3d testing/side.jpg,contrast_plus_30,Consolidation,0.261942,0.230865,0.031077,0.79,False
+test/3d testing/side.jpg,contrast_plus_30,Pneumonia,0.046518,0.041153,0.005365,0.55,False
+test/3d testing/side.jpg,contrast_plus_30,Atelectasis,0.117884,0.118487,0.000603,0.67,False
+test/3d testing/side.jpg,contrast_plus_30,Pneumothorax,0.644462,0.669237,0.024776,0.77,False
+frontend/public/samples/sample_frontal.png,contrast_minus_30,Cardiomegaly,0.077918,0.086225,0.008308,0.87,False
+frontend/public/samples/sample_frontal.png,contrast_minus_30,Edema,0.059578,0.077382,0.017804,0.94,False
+frontend/public/samples/sample_frontal.png,contrast_minus_30,Consolidation,0.421124,0.42253,0.001405,0.79,False
+frontend/public/samples/sample_frontal.png,contrast_minus_30,Pneumonia,0.183203,0.174708,0.008494,0.55,False
+frontend/public/samples/sample_frontal.png,contrast_minus_30,Atelectasis,0.36937,0.361669,0.007701,0.67,False
+frontend/public/samples/sample_frontal.png,contrast_minus_30,Pneumothorax,0.510256,0.536987,0.02673,0.77,False
+frontend/public/samples/sample_lateral.png,contrast_minus_30,Cardiomegaly,0.135234,0.193323,0.05809,0.87,False
+frontend/public/samples/sample_lateral.png,contrast_minus_30,Edema,0.002141,0.005926,0.003784,0.94,False
+frontend/public/samples/sample_lateral.png,contrast_minus_30,Consolidation,0.078938,0.11324,0.034302,0.79,False
+frontend/public/samples/sample_lateral.png,contrast_minus_30,Pneumonia,0.029671,0.044138,0.014467,0.55,False
+frontend/public/samples/sample_lateral.png,contrast_minus_30,Atelectasis,0.038911,0.070127,0.031216,0.67,False
+frontend/public/samples/sample_lateral.png,contrast_minus_30,Pneumothorax,0.028423,0.040059,0.011636,0.77,False
+test/Cardiomegaly.jpg,contrast_minus_30,Cardiomegaly,0.726841,0.741446,0.014605,0.87,False
+test/Cardiomegaly.jpg,contrast_minus_30,Edema,0.718458,0.706742,0.011717,0.94,False
+test/Cardiomegaly.jpg,contrast_minus_30,Consolidation,0.773776,0.792491,0.018715,0.79,True
+test/Cardiomegaly.jpg,contrast_minus_30,Pneumonia,0.799504,0.768033,0.031471,0.55,False
+test/Cardiomegaly.jpg,contrast_minus_30,Atelectasis,0.474134,0.538038,0.063904,0.67,False
+test/Cardiomegaly.jpg,contrast_minus_30,Pneumothorax,0.299647,0.33933,0.039684,0.77,False
+test/Edema.jpg,contrast_minus_30,Cardiomegaly,0.987171,0.991488,0.004317,0.87,False
+test/Edema.jpg,contrast_minus_30,Edema,0.553403,0.409536,0.143867,0.94,False
+test/Edema.jpg,contrast_minus_30,Consolidation,0.62114,0.531777,0.089363,0.79,False
+test/Edema.jpg,contrast_minus_30,Pneumonia,0.409796,0.252255,0.157541,0.55,False
+test/Edema.jpg,contrast_minus_30,Atelectasis,0.313138,0.324524,0.011386,0.67,False
+test/Edema.jpg,contrast_minus_30,Pneumothorax,0.069903,0.048997,0.020906,0.77,False
+test/pneumonia.png,contrast_minus_30,Cardiomegaly,0.046447,0.044944,0.001503,0.87,False
+test/pneumonia.png,contrast_minus_30,Edema,0.562248,0.572503,0.010255,0.94,False
+test/pneumonia.png,contrast_minus_30,Consolidation,0.753959,0.717037,0.036922,0.79,False
+test/pneumonia.png,contrast_minus_30,Pneumonia,0.749012,0.740423,0.008589,0.55,False
+test/pneumonia.png,contrast_minus_30,Atelectasis,0.218756,0.243579,0.024822,0.67,False
+test/pneumonia.png,contrast_minus_30,Pneumothorax,0.485854,0.400813,0.085041,0.77,False
+test/Atelectasis.jpg,contrast_minus_30,Cardiomegaly,0.683836,0.693039,0.009203,0.87,False
+test/Atelectasis.jpg,contrast_minus_30,Edema,0.912661,0.927773,0.015112,0.94,False
+test/Atelectasis.jpg,contrast_minus_30,Consolidation,0.83604,0.817139,0.018901,0.79,False
+test/Atelectasis.jpg,contrast_minus_30,Pneumonia,0.8524,0.857622,0.005221,0.55,False
+test/Atelectasis.jpg,contrast_minus_30,Atelectasis,0.358011,0.357231,0.00078,0.67,False
+test/Atelectasis.jpg,contrast_minus_30,Pneumothorax,0.23121,0.197496,0.033714,0.77,False
+test/3d testing/front.jpg,contrast_minus_30,Cardiomegaly,0.004208,0.003562,0.000646,0.87,False
+test/3d testing/front.jpg,contrast_minus_30,Edema,0.060238,0.038776,0.021462,0.94,False
+test/3d testing/front.jpg,contrast_minus_30,Consolidation,0.309715,0.276287,0.033428,0.79,False
+test/3d testing/front.jpg,contrast_minus_30,Pneumonia,0.189644,0.124031,0.065613,0.55,False
+test/3d testing/front.jpg,contrast_minus_30,Atelectasis,0.152728,0.165194,0.012466,0.67,False
+test/3d testing/front.jpg,contrast_minus_30,Pneumothorax,0.197693,0.156911,0.040782,0.77,False
+test/3d testing/side.jpg,contrast_minus_30,Cardiomegaly,0.384129,0.437921,0.053792,0.87,False
+test/3d testing/side.jpg,contrast_minus_30,Edema,0.012963,0.026457,0.013495,0.94,False
+test/3d testing/side.jpg,contrast_minus_30,Consolidation,0.261942,0.29151,0.029568,0.79,False
+test/3d testing/side.jpg,contrast_minus_30,Pneumonia,0.046518,0.063815,0.017297,0.55,False
+test/3d testing/side.jpg,contrast_minus_30,Atelectasis,0.117884,0.164692,0.046808,0.67,False
+test/3d testing/side.jpg,contrast_minus_30,Pneumothorax,0.644462,0.630634,0.013827,0.77,False
+frontend/public/samples/sample_frontal.png,blur_sigma_1,Cardiomegaly,0.077918,0.09964,0.021722,0.87,False
+frontend/public/samples/sample_frontal.png,blur_sigma_1,Edema,0.059578,0.094291,0.034713,0.94,False
+frontend/public/samples/sample_frontal.png,blur_sigma_1,Consolidation,0.421124,0.471831,0.050706,0.79,False
+frontend/public/samples/sample_frontal.png,blur_sigma_1,Pneumonia,0.183203,0.283307,0.100104,0.55,False
+frontend/public/samples/sample_frontal.png,blur_sigma_1,Atelectasis,0.36937,0.426305,0.056935,0.67,False
+frontend/public/samples/sample_frontal.png,blur_sigma_1,Pneumothorax,0.510256,0.331366,0.178891,0.77,False
+frontend/public/samples/sample_lateral.png,blur_sigma_1,Cardiomegaly,0.135234,0.289605,0.154371,0.87,False
+frontend/public/samples/sample_lateral.png,blur_sigma_1,Edema,0.002141,0.07853,0.076389,0.94,False
+frontend/public/samples/sample_lateral.png,blur_sigma_1,Consolidation,0.078938,0.31565,0.236712,0.79,False
+frontend/public/samples/sample_lateral.png,blur_sigma_1,Pneumonia,0.029671,0.188782,0.159112,0.55,False
+frontend/public/samples/sample_lateral.png,blur_sigma_1,Atelectasis,0.038911,0.195683,0.156772,0.67,False
+frontend/public/samples/sample_lateral.png,blur_sigma_1,Pneumothorax,0.028423,0.12745,0.099027,0.77,False
+test/Cardiomegaly.jpg,blur_sigma_1,Cardiomegaly,0.726841,0.827383,0.100542,0.87,False
+test/Cardiomegaly.jpg,blur_sigma_1,Edema,0.718458,0.717652,0.000806,0.94,False
+test/Cardiomegaly.jpg,blur_sigma_1,Consolidation,0.773776,0.781688,0.007912,0.79,False
+test/Cardiomegaly.jpg,blur_sigma_1,Pneumonia,0.799504,0.829884,0.03038,0.55,False
+test/Cardiomegaly.jpg,blur_sigma_1,Atelectasis,0.474134,0.436446,0.037688,0.67,False
+test/Cardiomegaly.jpg,blur_sigma_1,Pneumothorax,0.299647,0.265473,0.034173,0.77,False
+test/Edema.jpg,blur_sigma_1,Cardiomegaly,0.987171,0.987171,0.0,0.87,False
+test/Edema.jpg,blur_sigma_1,Edema,0.553403,0.541203,0.0122,0.94,False
+test/Edema.jpg,blur_sigma_1,Consolidation,0.62114,0.627175,0.006035,0.79,False
+test/Edema.jpg,blur_sigma_1,Pneumonia,0.409796,0.408807,0.000989,0.55,False
+test/Edema.jpg,blur_sigma_1,Atelectasis,0.313138,0.33342,0.020282,0.67,False
+test/Edema.jpg,blur_sigma_1,Pneumothorax,0.069903,0.07201,0.002108,0.77,False
+test/pneumonia.png,blur_sigma_1,Cardiomegaly,0.046447,0.051711,0.005264,0.87,False
+test/pneumonia.png,blur_sigma_1,Edema,0.562248,0.576423,0.014175,0.94,False
+test/pneumonia.png,blur_sigma_1,Consolidation,0.753959,0.754614,0.000655,0.79,False
+test/pneumonia.png,blur_sigma_1,Pneumonia,0.749012,0.764091,0.01508,0.55,False
+test/pneumonia.png,blur_sigma_1,Atelectasis,0.218756,0.219119,0.000363,0.67,False
+test/pneumonia.png,blur_sigma_1,Pneumothorax,0.485854,0.470991,0.014863,0.77,False
+test/Atelectasis.jpg,blur_sigma_1,Cardiomegaly,0.683836,0.77615,0.092314,0.87,False
+test/Atelectasis.jpg,blur_sigma_1,Edema,0.912661,0.927139,0.014479,0.94,False
+test/Atelectasis.jpg,blur_sigma_1,Consolidation,0.83604,0.828771,0.007268,0.79,False
+test/Atelectasis.jpg,blur_sigma_1,Pneumonia,0.8524,0.881415,0.029015,0.55,False
+test/Atelectasis.jpg,blur_sigma_1,Atelectasis,0.358011,0.268748,0.089263,0.67,False
+test/Atelectasis.jpg,blur_sigma_1,Pneumothorax,0.23121,0.225652,0.005558,0.77,False
+test/3d testing/front.jpg,blur_sigma_1,Cardiomegaly,0.004208,0.005376,0.001167,0.87,False
+test/3d testing/front.jpg,blur_sigma_1,Edema,0.060238,0.039578,0.02066,0.94,False
+test/3d testing/front.jpg,blur_sigma_1,Consolidation,0.309715,0.259728,0.049988,0.79,False
+test/3d testing/front.jpg,blur_sigma_1,Pneumonia,0.189644,0.197358,0.007713,0.55,False
+test/3d testing/front.jpg,blur_sigma_1,Atelectasis,0.152728,0.144469,0.008259,0.67,False
+test/3d testing/front.jpg,blur_sigma_1,Pneumothorax,0.197693,0.135017,0.062676,0.77,False
+test/3d testing/side.jpg,blur_sigma_1,Cardiomegaly,0.384129,0.39925,0.015121,0.87,False
+test/3d testing/side.jpg,blur_sigma_1,Edema,0.012963,0.012103,0.00086,0.94,False
+test/3d testing/side.jpg,blur_sigma_1,Consolidation,0.261942,0.248189,0.013753,0.79,False
+test/3d testing/side.jpg,blur_sigma_1,Pneumonia,0.046518,0.044388,0.00213,0.55,False
+test/3d testing/side.jpg,blur_sigma_1,Atelectasis,0.117884,0.115955,0.001929,0.67,False
+test/3d testing/side.jpg,blur_sigma_1,Pneumothorax,0.644462,0.634198,0.010264,0.77,False
+frontend/public/samples/sample_frontal.png,blur_sigma_2,Cardiomegaly,0.077918,0.226059,0.148142,0.87,False
+frontend/public/samples/sample_frontal.png,blur_sigma_2,Edema,0.059578,0.201698,0.14212,0.94,False
+frontend/public/samples/sample_frontal.png,blur_sigma_2,Consolidation,0.421124,0.554809,0.133684,0.79,False
+frontend/public/samples/sample_frontal.png,blur_sigma_2,Pneumonia,0.183203,0.398788,0.215586,0.55,False
+frontend/public/samples/sample_frontal.png,blur_sigma_2,Atelectasis,0.36937,0.556083,0.186713,0.67,False
+frontend/public/samples/sample_frontal.png,blur_sigma_2,Pneumothorax,0.510256,0.274503,0.235753,0.77,False
+frontend/public/samples/sample_lateral.png,blur_sigma_2,Cardiomegaly,0.135234,0.312914,0.177681,0.87,False
+frontend/public/samples/sample_lateral.png,blur_sigma_2,Edema,0.002141,0.209644,0.207503,0.94,False
+frontend/public/samples/sample_lateral.png,blur_sigma_2,Consolidation,0.078938,0.446198,0.36726,0.79,False
+frontend/public/samples/sample_lateral.png,blur_sigma_2,Pneumonia,0.029671,0.359895,0.330224,0.55,False
+frontend/public/samples/sample_lateral.png,blur_sigma_2,Atelectasis,0.038911,0.376331,0.33742,0.67,False
+frontend/public/samples/sample_lateral.png,blur_sigma_2,Pneumothorax,0.028423,0.186325,0.157902,0.77,False
+test/Cardiomegaly.jpg,blur_sigma_2,Cardiomegaly,0.726841,0.921128,0.194286,0.87,True
+test/Cardiomegaly.jpg,blur_sigma_2,Edema,0.718458,0.759564,0.041105,0.94,False
+test/Cardiomegaly.jpg,blur_sigma_2,Consolidation,0.773776,0.792134,0.018358,0.79,True
+test/Cardiomegaly.jpg,blur_sigma_2,Pneumonia,0.799504,0.843434,0.04393,0.55,False
+test/Cardiomegaly.jpg,blur_sigma_2,Atelectasis,0.474134,0.378694,0.095441,0.67,False
+test/Cardiomegaly.jpg,blur_sigma_2,Pneumothorax,0.299647,0.186807,0.11284,0.77,False
+test/Edema.jpg,blur_sigma_2,Cardiomegaly,0.987171,0.988733,0.001562,0.87,False
+test/Edema.jpg,blur_sigma_2,Edema,0.553403,0.527116,0.026288,0.94,False
+test/Edema.jpg,blur_sigma_2,Consolidation,0.62114,0.611585,0.009555,0.79,False
+test/Edema.jpg,blur_sigma_2,Pneumonia,0.409796,0.388969,0.020827,0.55,False
+test/Edema.jpg,blur_sigma_2,Atelectasis,0.313138,0.320446,0.007308,0.67,False
+test/Edema.jpg,blur_sigma_2,Pneumothorax,0.069903,0.066176,0.003727,0.77,False
+test/pneumonia.png,blur_sigma_2,Cardiomegaly,0.046447,0.063872,0.017425,0.87,False
+test/pneumonia.png,blur_sigma_2,Edema,0.562248,0.520626,0.041622,0.94,False
+test/pneumonia.png,blur_sigma_2,Consolidation,0.753959,0.742256,0.011703,0.79,False
+test/pneumonia.png,blur_sigma_2,Pneumonia,0.749012,0.779496,0.030484,0.55,False
+test/pneumonia.png,blur_sigma_2,Atelectasis,0.218756,0.226296,0.007539,0.67,False
+test/pneumonia.png,blur_sigma_2,Pneumothorax,0.485854,0.441814,0.04404,0.77,False
+test/Atelectasis.jpg,blur_sigma_2,Cardiomegaly,0.683836,0.847953,0.164117,0.87,False
+test/Atelectasis.jpg,blur_sigma_2,Edema,0.912661,0.897442,0.015219,0.94,False
+test/Atelectasis.jpg,blur_sigma_2,Consolidation,0.83604,0.815541,0.020499,0.79,False
+test/Atelectasis.jpg,blur_sigma_2,Pneumonia,0.8524,0.844187,0.008214,0.55,False
+test/Atelectasis.jpg,blur_sigma_2,Atelectasis,0.358011,0.305993,0.052018,0.67,False
+test/Atelectasis.jpg,blur_sigma_2,Pneumothorax,0.23121,0.195915,0.035295,0.77,False
+test/3d testing/front.jpg,blur_sigma_2,Cardiomegaly,0.004208,0.010697,0.006489,0.87,False
+test/3d testing/front.jpg,blur_sigma_2,Edema,0.060238,0.054051,0.006187,0.94,False
+test/3d testing/front.jpg,blur_sigma_2,Consolidation,0.309715,0.299713,0.010002,0.79,False
+test/3d testing/front.jpg,blur_sigma_2,Pneumonia,0.189644,0.286163,0.096518,0.55,False
+test/3d testing/front.jpg,blur_sigma_2,Atelectasis,0.152728,0.21849,0.065762,0.67,False
+test/3d testing/front.jpg,blur_sigma_2,Pneumothorax,0.197693,0.113913,0.083781,0.77,False
+test/3d testing/side.jpg,blur_sigma_2,Cardiomegaly,0.384129,0.418327,0.034199,0.87,False
+test/3d testing/side.jpg,blur_sigma_2,Edema,0.012963,0.008795,0.004168,0.94,False
+test/3d testing/side.jpg,blur_sigma_2,Consolidation,0.261942,0.223253,0.038689,0.79,False
+test/3d testing/side.jpg,blur_sigma_2,Pneumonia,0.046518,0.038743,0.007775,0.55,False
+test/3d testing/side.jpg,blur_sigma_2,Atelectasis,0.117884,0.108164,0.00972,0.67,False
+test/3d testing/side.jpg,blur_sigma_2,Pneumothorax,0.644462,0.57194,0.072522,0.77,False
+frontend/public/samples/sample_frontal.png,gaussian_noise,Cardiomegaly,0.077918,0.054127,0.023791,0.87,False
+frontend/public/samples/sample_frontal.png,gaussian_noise,Edema,0.059578,0.312271,0.252693,0.94,False
+frontend/public/samples/sample_frontal.png,gaussian_noise,Consolidation,0.421124,0.740319,0.319194,0.79,False
+frontend/public/samples/sample_frontal.png,gaussian_noise,Pneumonia,0.183203,0.481256,0.298053,0.55,False
+frontend/public/samples/sample_frontal.png,gaussian_noise,Atelectasis,0.36937,0.182667,0.186703,0.67,False
+frontend/public/samples/sample_frontal.png,gaussian_noise,Pneumothorax,0.510256,0.837651,0.327394,0.77,True
+frontend/public/samples/sample_lateral.png,gaussian_noise,Cardiomegaly,0.135234,0.066921,0.068312,0.87,False
+frontend/public/samples/sample_lateral.png,gaussian_noise,Edema,0.002141,0.301663,0.299522,0.94,False
+frontend/public/samples/sample_lateral.png,gaussian_noise,Consolidation,0.078938,0.717767,0.638829,0.79,False
+frontend/public/samples/sample_lateral.png,gaussian_noise,Pneumonia,0.029671,0.603723,0.574052,0.55,True
+frontend/public/samples/sample_lateral.png,gaussian_noise,Atelectasis,0.038911,0.155879,0.116968,0.67,False
+frontend/public/samples/sample_lateral.png,gaussian_noise,Pneumothorax,0.028423,0.799319,0.770896,0.77,True
+test/Cardiomegaly.jpg,gaussian_noise,Cardiomegaly,0.726841,0.779443,0.052602,0.87,False
+test/Cardiomegaly.jpg,gaussian_noise,Edema,0.718458,0.805156,0.086697,0.94,False
+test/Cardiomegaly.jpg,gaussian_noise,Consolidation,0.773776,0.755028,0.018748,0.79,False
+test/Cardiomegaly.jpg,gaussian_noise,Pneumonia,0.799504,0.82737,0.027866,0.55,False
+test/Cardiomegaly.jpg,gaussian_noise,Atelectasis,0.474134,0.328448,0.145687,0.67,False
+test/Cardiomegaly.jpg,gaussian_noise,Pneumothorax,0.299647,0.342933,0.043286,0.77,False
+test/Edema.jpg,gaussian_noise,Cardiomegaly,0.987171,0.983844,0.003327,0.87,False
+test/Edema.jpg,gaussian_noise,Edema,0.553403,0.625889,0.072486,0.94,False
+test/Edema.jpg,gaussian_noise,Consolidation,0.62114,0.653648,0.032508,0.79,False
+test/Edema.jpg,gaussian_noise,Pneumonia,0.409796,0.482018,0.072222,0.55,False
+test/Edema.jpg,gaussian_noise,Atelectasis,0.313138,0.311322,0.001816,0.67,False
+test/Edema.jpg,gaussian_noise,Pneumothorax,0.069903,0.073052,0.00315,0.77,False
+test/pneumonia.png,gaussian_noise,Cardiomegaly,0.046447,0.11525,0.068803,0.87,False
+test/pneumonia.png,gaussian_noise,Edema,0.562248,0.780731,0.218484,0.94,False
+test/pneumonia.png,gaussian_noise,Consolidation,0.753959,0.770002,0.016043,0.79,False
+test/pneumonia.png,gaussian_noise,Pneumonia,0.749012,0.864575,0.115564,0.55,False
+test/pneumonia.png,gaussian_noise,Atelectasis,0.218756,0.171814,0.046942,0.67,False
+test/pneumonia.png,gaussian_noise,Pneumothorax,0.485854,0.366975,0.118879,0.77,False
+test/Atelectasis.jpg,gaussian_noise,Cardiomegaly,0.683836,0.343515,0.340321,0.87,False
+test/Atelectasis.jpg,gaussian_noise,Edema,0.912661,0.846003,0.066658,0.94,False
+test/Atelectasis.jpg,gaussian_noise,Consolidation,0.83604,0.809207,0.026832,0.79,False
+test/Atelectasis.jpg,gaussian_noise,Pneumonia,0.8524,0.812056,0.040345,0.55,False
+test/Atelectasis.jpg,gaussian_noise,Atelectasis,0.358011,0.13606,0.221951,0.67,False
+test/Atelectasis.jpg,gaussian_noise,Pneumothorax,0.23121,0.498295,0.267084,0.77,False
+test/3d testing/front.jpg,gaussian_noise,Cardiomegaly,0.004208,0.008186,0.003978,0.87,False
+test/3d testing/front.jpg,gaussian_noise,Edema,0.060238,0.139843,0.079605,0.94,False
+test/3d testing/front.jpg,gaussian_noise,Consolidation,0.309715,0.414266,0.104551,0.79,False
+test/3d testing/front.jpg,gaussian_noise,Pneumonia,0.189644,0.295442,0.105798,0.55,False
+test/3d testing/front.jpg,gaussian_noise,Atelectasis,0.152728,0.14703,0.005698,0.67,False
+test/3d testing/front.jpg,gaussian_noise,Pneumothorax,0.197693,0.350728,0.153035,0.77,False
+test/3d testing/side.jpg,gaussian_noise,Cardiomegaly,0.384129,0.359452,0.024677,0.87,False
+test/3d testing/side.jpg,gaussian_noise,Edema,0.012963,0.012424,0.000539,0.94,False
+test/3d testing/side.jpg,gaussian_noise,Consolidation,0.261942,0.250558,0.011384,0.79,False
+test/3d testing/side.jpg,gaussian_noise,Pneumonia,0.046518,0.046187,0.000331,0.55,False
+test/3d testing/side.jpg,gaussian_noise,Atelectasis,0.117884,0.108191,0.009693,0.67,False
+test/3d testing/side.jpg,gaussian_noise,Pneumothorax,0.644462,0.630172,0.01429,0.77,False
+frontend/public/samples/sample_frontal.png,jpeg_compression_q30,Cardiomegaly,0.077918,0.066932,0.010985,0.87,False
+frontend/public/samples/sample_frontal.png,jpeg_compression_q30,Edema,0.059578,0.1527,0.093122,0.94,False
+frontend/public/samples/sample_frontal.png,jpeg_compression_q30,Consolidation,0.421124,0.577611,0.156487,0.79,False
+frontend/public/samples/sample_frontal.png,jpeg_compression_q30,Pneumonia,0.183203,0.245955,0.062753,0.55,False
+frontend/public/samples/sample_frontal.png,jpeg_compression_q30,Atelectasis,0.36937,0.404265,0.034895,0.67,False
+frontend/public/samples/sample_frontal.png,jpeg_compression_q30,Pneumothorax,0.510256,0.718569,0.208312,0.77,False
+frontend/public/samples/sample_lateral.png,jpeg_compression_q30,Cardiomegaly,0.135234,0.138274,0.00304,0.87,False
+frontend/public/samples/sample_lateral.png,jpeg_compression_q30,Edema,0.002141,0.113463,0.111322,0.94,False
+frontend/public/samples/sample_lateral.png,jpeg_compression_q30,Consolidation,0.078938,0.655564,0.576627,0.79,False
+frontend/public/samples/sample_lateral.png,jpeg_compression_q30,Pneumonia,0.029671,0.321458,0.291787,0.55,False
+frontend/public/samples/sample_lateral.png,jpeg_compression_q30,Atelectasis,0.038911,0.335354,0.296444,0.67,False
+frontend/public/samples/sample_lateral.png,jpeg_compression_q30,Pneumothorax,0.028423,0.753009,0.724587,0.77,False
+test/Cardiomegaly.jpg,jpeg_compression_q30,Cardiomegaly,0.726841,0.699263,0.027578,0.87,False
+test/Cardiomegaly.jpg,jpeg_compression_q30,Edema,0.718458,0.777705,0.059246,0.94,False
+test/Cardiomegaly.jpg,jpeg_compression_q30,Consolidation,0.773776,0.772507,0.001269,0.79,False
+test/Cardiomegaly.jpg,jpeg_compression_q30,Pneumonia,0.799504,0.826991,0.027488,0.55,False
+test/Cardiomegaly.jpg,jpeg_compression_q30,Atelectasis,0.474134,0.406537,0.067597,0.67,False
+test/Cardiomegaly.jpg,jpeg_compression_q30,Pneumothorax,0.299647,0.339214,0.039567,0.77,False
+test/Edema.jpg,jpeg_compression_q30,Cardiomegaly,0.987171,0.983774,0.003397,0.87,False
+test/Edema.jpg,jpeg_compression_q30,Edema,0.553403,0.598015,0.044611,0.94,False
+test/Edema.jpg,jpeg_compression_q30,Consolidation,0.62114,0.651022,0.029882,0.79,False
+test/Edema.jpg,jpeg_compression_q30,Pneumonia,0.409796,0.484574,0.074778,0.55,False
+test/Edema.jpg,jpeg_compression_q30,Atelectasis,0.313138,0.302188,0.01095,0.67,False
+test/Edema.jpg,jpeg_compression_q30,Pneumothorax,0.069903,0.078554,0.008651,0.77,False
+test/pneumonia.png,jpeg_compression_q30,Cardiomegaly,0.046447,0.069258,0.022811,0.87,False
+test/pneumonia.png,jpeg_compression_q30,Edema,0.562248,0.64075,0.078502,0.94,False
+test/pneumonia.png,jpeg_compression_q30,Consolidation,0.753959,0.758202,0.004243,0.79,False
+test/pneumonia.png,jpeg_compression_q30,Pneumonia,0.749012,0.81616,0.067149,0.55,False
+test/pneumonia.png,jpeg_compression_q30,Atelectasis,0.218756,0.191095,0.027662,0.67,False
+test/pneumonia.png,jpeg_compression_q30,Pneumothorax,0.485854,0.455483,0.030371,0.77,False
+test/Atelectasis.jpg,jpeg_compression_q30,Cardiomegaly,0.683836,0.553213,0.130624,0.87,False
+test/Atelectasis.jpg,jpeg_compression_q30,Edema,0.912661,0.838033,0.074628,0.94,False
+test/Atelectasis.jpg,jpeg_compression_q30,Consolidation,0.83604,0.816161,0.019878,0.79,False
+test/Atelectasis.jpg,jpeg_compression_q30,Pneumonia,0.8524,0.737158,0.115243,0.55,False
+test/Atelectasis.jpg,jpeg_compression_q30,Atelectasis,0.358011,0.427284,0.069273,0.67,False
+test/Atelectasis.jpg,jpeg_compression_q30,Pneumothorax,0.23121,0.420393,0.189183,0.77,False
+test/3d testing/front.jpg,jpeg_compression_q30,Cardiomegaly,0.004208,0.00604,0.001831,0.87,False
+test/3d testing/front.jpg,jpeg_compression_q30,Edema,0.060238,0.116942,0.056704,0.94,False
+test/3d testing/front.jpg,jpeg_compression_q30,Consolidation,0.309715,0.380296,0.07058,0.79,False
+test/3d testing/front.jpg,jpeg_compression_q30,Pneumonia,0.189644,0.284789,0.095145,0.55,False
+test/3d testing/front.jpg,jpeg_compression_q30,Atelectasis,0.152728,0.127814,0.024914,0.67,False
+test/3d testing/front.jpg,jpeg_compression_q30,Pneumothorax,0.197693,0.258331,0.060638,0.77,False
+test/3d testing/side.jpg,jpeg_compression_q30,Cardiomegaly,0.384129,0.391486,0.007357,0.87,False
+test/3d testing/side.jpg,jpeg_compression_q30,Edema,0.012963,0.011347,0.001616,0.94,False
+test/3d testing/side.jpg,jpeg_compression_q30,Consolidation,0.261942,0.246562,0.015381,0.79,False
+test/3d testing/side.jpg,jpeg_compression_q30,Pneumonia,0.046518,0.04548,0.001038,0.55,False
+test/3d testing/side.jpg,jpeg_compression_q30,Atelectasis,0.117884,0.10776,0.010124,0.67,False
+test/3d testing/side.jpg,jpeg_compression_q30,Pneumothorax,0.644462,0.608819,0.035642,0.77,False
+frontend/public/samples/sample_frontal.png,resolution_downsample_112,Cardiomegaly,0.077918,0.058292,0.019626,0.87,False
+frontend/public/samples/sample_frontal.png,resolution_downsample_112,Edema,0.059578,0.037779,0.021799,0.94,False
+frontend/public/samples/sample_frontal.png,resolution_downsample_112,Consolidation,0.421124,0.403321,0.017804,0.79,False
+frontend/public/samples/sample_frontal.png,resolution_downsample_112,Pneumonia,0.183203,0.19747,0.014267,0.55,False
+frontend/public/samples/sample_frontal.png,resolution_downsample_112,Atelectasis,0.36937,0.373791,0.004421,0.67,False
+frontend/public/samples/sample_frontal.png,resolution_downsample_112,Pneumothorax,0.510256,0.370968,0.139288,0.77,False
+frontend/public/samples/sample_lateral.png,resolution_downsample_112,Cardiomegaly,0.135234,0.181189,0.045956,0.87,False
+frontend/public/samples/sample_lateral.png,resolution_downsample_112,Edema,0.002141,0.003029,0.000888,0.94,False
+frontend/public/samples/sample_lateral.png,resolution_downsample_112,Consolidation,0.078938,0.077708,0.00123,0.79,False
+frontend/public/samples/sample_lateral.png,resolution_downsample_112,Pneumonia,0.029671,0.037728,0.008057,0.55,False
+frontend/public/samples/sample_lateral.png,resolution_downsample_112,Atelectasis,0.038911,0.036684,0.002227,0.67,False
+frontend/public/samples/sample_lateral.png,resolution_downsample_112,Pneumothorax,0.028423,0.022455,0.005968,0.77,False
+test/Cardiomegaly.jpg,resolution_downsample_112,Cardiomegaly,0.726841,0.909701,0.182859,0.87,True
+test/Cardiomegaly.jpg,resolution_downsample_112,Edema,0.718458,0.727949,0.00949,0.94,False
+test/Cardiomegaly.jpg,resolution_downsample_112,Consolidation,0.773776,0.80305,0.029274,0.79,True
+test/Cardiomegaly.jpg,resolution_downsample_112,Pneumonia,0.799504,0.838722,0.039219,0.55,False
+test/Cardiomegaly.jpg,resolution_downsample_112,Atelectasis,0.474134,0.364541,0.109594,0.67,False
+test/Cardiomegaly.jpg,resolution_downsample_112,Pneumothorax,0.299647,0.221933,0.077713,0.77,False
+test/Edema.jpg,resolution_downsample_112,Cardiomegaly,0.987171,0.992244,0.005073,0.87,False
+test/Edema.jpg,resolution_downsample_112,Edema,0.553403,0.378873,0.17453,0.94,False
+test/Edema.jpg,resolution_downsample_112,Consolidation,0.62114,0.578564,0.042576,0.79,False
+test/Edema.jpg,resolution_downsample_112,Pneumonia,0.409796,0.339527,0.070269,0.55,False
+test/Edema.jpg,resolution_downsample_112,Atelectasis,0.313138,0.312762,0.000376,0.67,False
+test/Edema.jpg,resolution_downsample_112,Pneumothorax,0.069903,0.042363,0.027539,0.77,False
+test/pneumonia.png,resolution_downsample_112,Cardiomegaly,0.046447,0.167243,0.120796,0.87,False
+test/pneumonia.png,resolution_downsample_112,Edema,0.562248,0.460633,0.101615,0.94,False
+test/pneumonia.png,resolution_downsample_112,Consolidation,0.753959,0.72592,0.028039,0.79,False
+test/pneumonia.png,resolution_downsample_112,Pneumonia,0.749012,0.812925,0.063913,0.55,False
+test/pneumonia.png,resolution_downsample_112,Atelectasis,0.218756,0.329589,0.110833,0.67,False
+test/pneumonia.png,resolution_downsample_112,Pneumothorax,0.485854,0.341211,0.144643,0.77,False
+test/Atelectasis.jpg,resolution_downsample_112,Cardiomegaly,0.683836,0.803854,0.120018,0.87,False
+test/Atelectasis.jpg,resolution_downsample_112,Edema,0.912661,0.925855,0.013194,0.94,False
+test/Atelectasis.jpg,resolution_downsample_112,Consolidation,0.83604,0.818652,0.017388,0.79,False
+test/Atelectasis.jpg,resolution_downsample_112,Pneumonia,0.8524,0.876293,0.023893,0.55,False
+test/Atelectasis.jpg,resolution_downsample_112,Atelectasis,0.358011,0.290412,0.067599,0.67,False
+test/Atelectasis.jpg,resolution_downsample_112,Pneumothorax,0.23121,0.202356,0.028854,0.77,False
+test/3d testing/front.jpg,resolution_downsample_112,Cardiomegaly,0.004208,0.019514,0.015305,0.87,False
+test/3d testing/front.jpg,resolution_downsample_112,Edema,0.060238,0.048282,0.011956,0.94,False
+test/3d testing/front.jpg,resolution_downsample_112,Consolidation,0.309715,0.284268,0.025448,0.79,False
+test/3d testing/front.jpg,resolution_downsample_112,Pneumonia,0.189644,0.294973,0.105329,0.55,False
+test/3d testing/front.jpg,resolution_downsample_112,Atelectasis,0.152728,0.238744,0.086016,0.67,False
+test/3d testing/front.jpg,resolution_downsample_112,Pneumothorax,0.197693,0.104609,0.093085,0.77,False
+test/3d testing/side.jpg,resolution_downsample_112,Cardiomegaly,0.384129,0.655064,0.270935,0.87,False
+test/3d testing/side.jpg,resolution_downsample_112,Edema,0.012963,0.026553,0.013591,0.94,False
+test/3d testing/side.jpg,resolution_downsample_112,Consolidation,0.261942,0.317792,0.055849,0.79,False
+test/3d testing/side.jpg,resolution_downsample_112,Pneumonia,0.046518,0.112608,0.06609,0.55,False
+test/3d testing/side.jpg,resolution_downsample_112,Atelectasis,0.117884,0.210364,0.09248,0.67,False
+test/3d testing/side.jpg,resolution_downsample_112,Pneumothorax,0.644462,0.450694,0.193768,0.77,False
+frontend/public/samples/sample_frontal.png,rotation_plus_5,Cardiomegaly,0.077918,0.092918,0.015,0.87,False
+frontend/public/samples/sample_frontal.png,rotation_plus_5,Edema,0.059578,0.078973,0.019395,0.94,False
+frontend/public/samples/sample_frontal.png,rotation_plus_5,Consolidation,0.421124,0.46967,0.048546,0.79,False
+frontend/public/samples/sample_frontal.png,rotation_plus_5,Pneumonia,0.183203,0.237273,0.05407,0.55,False
+frontend/public/samples/sample_frontal.png,rotation_plus_5,Atelectasis,0.36937,0.398287,0.028918,0.67,False
+frontend/public/samples/sample_frontal.png,rotation_plus_5,Pneumothorax,0.510256,0.471087,0.03917,0.77,False
+frontend/public/samples/sample_lateral.png,rotation_plus_5,Cardiomegaly,0.135234,0.238939,0.103705,0.87,False
+frontend/public/samples/sample_lateral.png,rotation_plus_5,Edema,0.002141,0.003352,0.001211,0.94,False
+frontend/public/samples/sample_lateral.png,rotation_plus_5,Consolidation,0.078938,0.082306,0.003368,0.79,False
+frontend/public/samples/sample_lateral.png,rotation_plus_5,Pneumonia,0.029671,0.033361,0.00369,0.55,False
+frontend/public/samples/sample_lateral.png,rotation_plus_5,Atelectasis,0.038911,0.039023,0.000112,0.67,False
+frontend/public/samples/sample_lateral.png,rotation_plus_5,Pneumothorax,0.028423,0.028128,0.000295,0.77,False
+test/Cardiomegaly.jpg,rotation_plus_5,Cardiomegaly,0.726841,0.565129,0.161712,0.87,False
+test/Cardiomegaly.jpg,rotation_plus_5,Edema,0.718458,0.585135,0.133324,0.94,False
+test/Cardiomegaly.jpg,rotation_plus_5,Consolidation,0.773776,0.80749,0.033714,0.79,True
+test/Cardiomegaly.jpg,rotation_plus_5,Pneumonia,0.799504,0.777355,0.022149,0.55,False
+test/Cardiomegaly.jpg,rotation_plus_5,Atelectasis,0.474134,0.521586,0.047452,0.67,False
+test/Cardiomegaly.jpg,rotation_plus_5,Pneumothorax,0.299647,0.343844,0.044197,0.77,False
+test/Edema.jpg,rotation_plus_5,Cardiomegaly,0.987171,0.980521,0.00665,0.87,False
+test/Edema.jpg,rotation_plus_5,Edema,0.553403,0.599794,0.046391,0.94,False
+test/Edema.jpg,rotation_plus_5,Consolidation,0.62114,0.661607,0.040467,0.79,False
+test/Edema.jpg,rotation_plus_5,Pneumonia,0.409796,0.516382,0.106586,0.55,False
+test/Edema.jpg,rotation_plus_5,Atelectasis,0.313138,0.306485,0.006653,0.67,False
+test/Edema.jpg,rotation_plus_5,Pneumothorax,0.069903,0.076739,0.006837,0.77,False
+test/pneumonia.png,rotation_plus_5,Cardiomegaly,0.046447,0.104649,0.058202,0.87,False
+test/pneumonia.png,rotation_plus_5,Edema,0.562248,0.638493,0.076246,0.94,False
+test/pneumonia.png,rotation_plus_5,Consolidation,0.753959,0.766148,0.012189,0.79,False
+test/pneumonia.png,rotation_plus_5,Pneumonia,0.749012,0.872075,0.123063,0.55,False
+test/pneumonia.png,rotation_plus_5,Atelectasis,0.218756,0.231708,0.012952,0.67,False
+test/pneumonia.png,rotation_plus_5,Pneumothorax,0.485854,0.326047,0.159807,0.77,False
+test/Atelectasis.jpg,rotation_plus_5,Cardiomegaly,0.683836,0.60106,0.082776,0.87,False
+test/Atelectasis.jpg,rotation_plus_5,Edema,0.912661,0.873678,0.038982,0.94,False
+test/Atelectasis.jpg,rotation_plus_5,Consolidation,0.83604,0.832759,0.003281,0.79,False
+test/Atelectasis.jpg,rotation_plus_5,Pneumonia,0.8524,0.861203,0.008802,0.55,False
+test/Atelectasis.jpg,rotation_plus_5,Atelectasis,0.358011,0.329356,0.028655,0.67,False
+test/Atelectasis.jpg,rotation_plus_5,Pneumothorax,0.23121,0.32625,0.095039,0.77,False
+test/3d testing/front.jpg,rotation_plus_5,Cardiomegaly,0.004208,0.003564,0.000644,0.87,False
+test/3d testing/front.jpg,rotation_plus_5,Edema,0.060238,0.025989,0.034249,0.94,False
+test/3d testing/front.jpg,rotation_plus_5,Consolidation,0.309715,0.229295,0.080421,0.79,False
+test/3d testing/front.jpg,rotation_plus_5,Pneumonia,0.189644,0.12926,0.060384,0.55,False
+test/3d testing/front.jpg,rotation_plus_5,Atelectasis,0.152728,0.12519,0.027539,0.67,False
+test/3d testing/front.jpg,rotation_plus_5,Pneumothorax,0.197693,0.093589,0.104104,0.77,False
+test/3d testing/side.jpg,rotation_plus_5,Cardiomegaly,0.384129,0.428414,0.044285,0.87,False
+test/3d testing/side.jpg,rotation_plus_5,Edema,0.012963,0.002213,0.01075,0.94,False
+test/3d testing/side.jpg,rotation_plus_5,Consolidation,0.261942,0.128031,0.133912,0.79,False
+test/3d testing/side.jpg,rotation_plus_5,Pneumonia,0.046518,0.012798,0.03372,0.55,False
+test/3d testing/side.jpg,rotation_plus_5,Atelectasis,0.117884,0.089921,0.027963,0.67,False
+test/3d testing/side.jpg,rotation_plus_5,Pneumothorax,0.644462,0.427309,0.217153,0.77,False
+frontend/public/samples/sample_frontal.png,rotation_minus_5,Cardiomegaly,0.077918,0.071211,0.006707,0.87,False
+frontend/public/samples/sample_frontal.png,rotation_minus_5,Edema,0.059578,0.031192,0.028386,0.94,False
+frontend/public/samples/sample_frontal.png,rotation_minus_5,Consolidation,0.421124,0.411455,0.009669,0.79,False
+frontend/public/samples/sample_frontal.png,rotation_minus_5,Pneumonia,0.183203,0.19474,0.011538,0.55,False
+frontend/public/samples/sample_frontal.png,rotation_minus_5,Atelectasis,0.36937,0.387698,0.018329,0.67,False
+frontend/public/samples/sample_frontal.png,rotation_minus_5,Pneumothorax,0.510256,0.446136,0.06412,0.77,False
+frontend/public/samples/sample_lateral.png,rotation_minus_5,Cardiomegaly,0.135234,0.20381,0.068577,0.87,False
+frontend/public/samples/sample_lateral.png,rotation_minus_5,Edema,0.002141,0.002176,3.4e-05,0.94,False
+frontend/public/samples/sample_lateral.png,rotation_minus_5,Consolidation,0.078938,0.062019,0.016919,0.79,False
+frontend/public/samples/sample_lateral.png,rotation_minus_5,Pneumonia,0.029671,0.030615,0.000944,0.55,False
+frontend/public/samples/sample_lateral.png,rotation_minus_5,Atelectasis,0.038911,0.030358,0.008553,0.67,False
+frontend/public/samples/sample_lateral.png,rotation_minus_5,Pneumothorax,0.028423,0.022463,0.00596,0.77,False
+test/Cardiomegaly.jpg,rotation_minus_5,Cardiomegaly,0.726841,0.76707,0.040229,0.87,False
+test/Cardiomegaly.jpg,rotation_minus_5,Edema,0.718458,0.581982,0.136476,0.94,False
+test/Cardiomegaly.jpg,rotation_minus_5,Consolidation,0.773776,0.75413,0.019646,0.79,False
+test/Cardiomegaly.jpg,rotation_minus_5,Pneumonia,0.799504,0.682933,0.116571,0.55,False
+test/Cardiomegaly.jpg,rotation_minus_5,Atelectasis,0.474134,0.393104,0.08103,0.67,False
+test/Cardiomegaly.jpg,rotation_minus_5,Pneumothorax,0.299647,0.386003,0.086357,0.77,False
+test/Edema.jpg,rotation_minus_5,Cardiomegaly,0.987171,0.975909,0.011262,0.87,False
+test/Edema.jpg,rotation_minus_5,Edema,0.553403,0.53541,0.017993,0.94,False
+test/Edema.jpg,rotation_minus_5,Consolidation,0.62114,0.651941,0.030801,0.79,False
+test/Edema.jpg,rotation_minus_5,Pneumonia,0.409796,0.403859,0.005937,0.55,False
+test/Edema.jpg,rotation_minus_5,Atelectasis,0.313138,0.301507,0.011631,0.67,False
+test/Edema.jpg,rotation_minus_5,Pneumothorax,0.069903,0.109835,0.039932,0.77,False
+test/pneumonia.png,rotation_minus_5,Cardiomegaly,0.046447,0.057207,0.01076,0.87,False
+test/pneumonia.png,rotation_minus_5,Edema,0.562248,0.489848,0.0724,0.94,False
+test/pneumonia.png,rotation_minus_5,Consolidation,0.753959,0.775062,0.021103,0.79,False
+test/pneumonia.png,rotation_minus_5,Pneumonia,0.749012,0.824636,0.075624,0.55,False
+test/pneumonia.png,rotation_minus_5,Atelectasis,0.218756,0.188244,0.030512,0.67,False
+test/pneumonia.png,rotation_minus_5,Pneumothorax,0.485854,0.536342,0.050488,0.77,False
+test/Atelectasis.jpg,rotation_minus_5,Cardiomegaly,0.683836,0.749084,0.065248,0.87,False
+test/Atelectasis.jpg,rotation_minus_5,Edema,0.912661,0.891811,0.02085,0.94,False
+test/Atelectasis.jpg,rotation_minus_5,Consolidation,0.83604,0.806165,0.029875,0.79,False
+test/Atelectasis.jpg,rotation_minus_5,Pneumonia,0.8524,0.825868,0.026532,0.55,False
+test/Atelectasis.jpg,rotation_minus_5,Atelectasis,0.358011,0.329798,0.028213,0.67,False
+test/Atelectasis.jpg,rotation_minus_5,Pneumothorax,0.23121,0.32176,0.090549,0.77,False
+test/3d testing/front.jpg,rotation_minus_5,Cardiomegaly,0.004208,0.007719,0.00351,0.87,False
+test/3d testing/front.jpg,rotation_minus_5,Edema,0.060238,0.041207,0.019032,0.94,False
+test/3d testing/front.jpg,rotation_minus_5,Consolidation,0.309715,0.285523,0.024193,0.79,False
+test/3d testing/front.jpg,rotation_minus_5,Pneumonia,0.189644,0.145818,0.043826,0.55,False
+test/3d testing/front.jpg,rotation_minus_5,Atelectasis,0.152728,0.100484,0.052244,0.67,False
+test/3d testing/front.jpg,rotation_minus_5,Pneumothorax,0.197693,0.161515,0.036178,0.77,False
+test/3d testing/side.jpg,rotation_minus_5,Cardiomegaly,0.384129,0.342978,0.04115,0.87,False
+test/3d testing/side.jpg,rotation_minus_5,Edema,0.012963,0.005451,0.007512,0.94,False
+test/3d testing/side.jpg,rotation_minus_5,Consolidation,0.261942,0.182128,0.079814,0.79,False
+test/3d testing/side.jpg,rotation_minus_5,Pneumonia,0.046518,0.029423,0.017096,0.55,False
+test/3d testing/side.jpg,rotation_minus_5,Atelectasis,0.117884,0.09699,0.020894,0.67,False
+test/3d testing/side.jpg,rotation_minus_5,Pneumothorax,0.644462,0.616507,0.027955,0.77,False
+frontend/public/samples/sample_frontal.png,center_crop_90,Cardiomegaly,0.077918,0.104068,0.02615,0.87,False
+frontend/public/samples/sample_frontal.png,center_crop_90,Edema,0.059578,0.113302,0.053724,0.94,False
+frontend/public/samples/sample_frontal.png,center_crop_90,Consolidation,0.421124,0.462891,0.041767,0.79,False
+frontend/public/samples/sample_frontal.png,center_crop_90,Pneumonia,0.183203,0.243479,0.060276,0.55,False
+frontend/public/samples/sample_frontal.png,center_crop_90,Atelectasis,0.36937,0.39186,0.02249,0.67,False
+frontend/public/samples/sample_frontal.png,center_crop_90,Pneumothorax,0.510256,0.439026,0.07123,0.77,False
+frontend/public/samples/sample_lateral.png,center_crop_90,Cardiomegaly,0.135234,0.252924,0.117691,0.87,False
+frontend/public/samples/sample_lateral.png,center_crop_90,Edema,0.002141,0.015594,0.013453,0.94,False
+frontend/public/samples/sample_lateral.png,center_crop_90,Consolidation,0.078938,0.15765,0.078712,0.79,False
+frontend/public/samples/sample_lateral.png,center_crop_90,Pneumonia,0.029671,0.075608,0.045937,0.55,False
+frontend/public/samples/sample_lateral.png,center_crop_90,Atelectasis,0.038911,0.076971,0.03806,0.67,False
+frontend/public/samples/sample_lateral.png,center_crop_90,Pneumothorax,0.028423,0.057949,0.029526,0.77,False
+test/Cardiomegaly.jpg,center_crop_90,Cardiomegaly,0.726841,0.583345,0.143496,0.87,False
+test/Cardiomegaly.jpg,center_crop_90,Edema,0.718458,0.637844,0.080615,0.94,False
+test/Cardiomegaly.jpg,center_crop_90,Consolidation,0.773776,0.799005,0.025229,0.79,True
+test/Cardiomegaly.jpg,center_crop_90,Pneumonia,0.799504,0.771635,0.027869,0.55,False
+test/Cardiomegaly.jpg,center_crop_90,Atelectasis,0.474134,0.442189,0.031946,0.67,False
+test/Cardiomegaly.jpg,center_crop_90,Pneumothorax,0.299647,0.32843,0.028783,0.77,False
+test/Edema.jpg,center_crop_90,Cardiomegaly,0.987171,0.96001,0.027162,0.87,False
+test/Edema.jpg,center_crop_90,Edema,0.553403,0.634181,0.080778,0.94,False
+test/Edema.jpg,center_crop_90,Consolidation,0.62114,0.696663,0.075523,0.79,False
+test/Edema.jpg,center_crop_90,Pneumonia,0.409796,0.605444,0.195649,0.55,True
+test/Edema.jpg,center_crop_90,Atelectasis,0.313138,0.323099,0.009961,0.67,False
+test/Edema.jpg,center_crop_90,Pneumothorax,0.069903,0.10932,0.039417,0.77,False
+test/pneumonia.png,center_crop_90,Cardiomegaly,0.046447,0.043922,0.002525,0.87,False
+test/pneumonia.png,center_crop_90,Edema,0.562248,0.48515,0.077098,0.94,False
+test/pneumonia.png,center_crop_90,Consolidation,0.753959,0.702838,0.051121,0.79,False
+test/pneumonia.png,center_crop_90,Pneumonia,0.749012,0.832468,0.083456,0.55,False
+test/pneumonia.png,center_crop_90,Atelectasis,0.218756,0.146733,0.072023,0.67,False
+test/pneumonia.png,center_crop_90,Pneumothorax,0.485854,0.328023,0.157831,0.77,False
+test/Atelectasis.jpg,center_crop_90,Cardiomegaly,0.683836,0.680114,0.003722,0.87,False
+test/Atelectasis.jpg,center_crop_90,Edema,0.912661,0.925899,0.013239,0.94,False
+test/Atelectasis.jpg,center_crop_90,Consolidation,0.83604,0.823382,0.012658,0.79,False
+test/Atelectasis.jpg,center_crop_90,Pneumonia,0.8524,0.889615,0.037215,0.55,False
+test/Atelectasis.jpg,center_crop_90,Atelectasis,0.358011,0.3005,0.057512,0.67,False
+test/Atelectasis.jpg,center_crop_90,Pneumothorax,0.23121,0.219546,0.011664,0.77,False
+test/3d testing/front.jpg,center_crop_90,Cardiomegaly,0.004208,0.01652,0.012312,0.87,False
+test/3d testing/front.jpg,center_crop_90,Edema,0.060238,0.082143,0.021904,0.94,False
+test/3d testing/front.jpg,center_crop_90,Consolidation,0.309715,0.378318,0.068603,0.79,False
+test/3d testing/front.jpg,center_crop_90,Pneumonia,0.189644,0.209986,0.020342,0.55,False
+test/3d testing/front.jpg,center_crop_90,Atelectasis,0.152728,0.176804,0.024076,0.67,False
+test/3d testing/front.jpg,center_crop_90,Pneumothorax,0.197693,0.322994,0.125301,0.77,False
+test/3d testing/side.jpg,center_crop_90,Cardiomegaly,0.384129,0.209983,0.174145,0.87,False
+test/3d testing/side.jpg,center_crop_90,Edema,0.012963,0.012774,0.000189,0.94,False
+test/3d testing/side.jpg,center_crop_90,Consolidation,0.261942,0.286604,0.024662,0.79,False
+test/3d testing/side.jpg,center_crop_90,Pneumonia,0.046518,0.043312,0.003206,0.55,False
+test/3d testing/side.jpg,center_crop_90,Atelectasis,0.117884,0.128958,0.011074,0.67,False
+test/3d testing/side.jpg,center_crop_90,Pneumothorax,0.644462,0.6431,0.001362,0.77,False

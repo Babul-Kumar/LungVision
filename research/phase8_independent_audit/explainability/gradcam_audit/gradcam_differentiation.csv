@@ -1,0 +1,16 @@
+disease_pair,spatial_correlation,is_differentiated
+Cardiomegaly vs Edema,0.4581,True
+Cardiomegaly vs Consolidation,0.3568,True
+Cardiomegaly vs Pneumonia,0.7732,True
+Cardiomegaly vs Atelectasis,-0.1943,True
+Cardiomegaly vs Pneumothorax,-0.2005,True
+Edema vs Consolidation,0.7262,True
+Edema vs Pneumonia,0.6958,True
+Edema vs Atelectasis,-0.1393,True
+Edema vs Pneumothorax,-0.2627,True
+Consolidation vs Pneumonia,0.5914,True
+Consolidation vs Atelectasis,0.2127,True
+Consolidation vs Pneumothorax,-0.1426,True
+Pneumonia vs Atelectasis,-0.1932,True
+Pneumonia vs Pneumothorax,-0.2561,True
+Atelectasis vs Pneumothorax,0.2925,True

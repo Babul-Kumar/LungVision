@@ -1,0 +1,14 @@
+perturbation,n_radiographs,total_evaluations,mean_abs_probability_drift,max_abs_probability_drift,decision_flip_rate,decision_flips_count,stability_pass
+baseline,8,48,0.0,0.0,0.0,0,True
+brightness_plus_20,8,48,0.043974,0.203992,0.020833,1,True
+brightness_minus_20,8,48,0.041143,0.186259,0.020833,1,True
+contrast_plus_30,8,48,0.027532,0.147259,0.020833,1,True
+contrast_minus_30,8,48,0.029805,0.157541,0.020833,1,True
+blur_sigma_1,8,48,0.042946,0.236712,0.0,0,True
+blur_sigma_2,8,48,0.0854,0.36726,0.041667,2,True
+gaussian_noise,8,48,0.135381,0.770896,0.0625,3,True
+jpeg_compression_q30,8,48,0.086998,0.724587,0.0,0,True
+resolution_downsample_112,8,48,0.060848,0.270935,0.041667,2,True
+rotation_plus_5,8,48,0.051015,0.217153,0.020833,1,True
+rotation_minus_5,8,48,0.036108,0.136476,0.0,0,True
+center_crop_90,8,48,0.050681,0.195649,0.041667,2,True

@@ -1,0 +1,7 @@
+disease,full_cohort_error_rate,abstention_threshold_margin,coverage_after_abstention,error_rate_after_abstention,absolute_error_reduction,relative_error_reduction_pct,abstention_beneficial
+Cardiomegaly,0.0731,0.05,96.86,0.0584,0.0148,20.2,True
+Edema,0.0668,0.05,91.9,0.0259,0.0409,61.23,True
+Consolidation,0.219,0.05,85.06,0.1678,0.0512,23.36,True
+Pneumonia,0.1936,0.05,94.5,0.1761,0.0176,9.07,True
+Atelectasis,0.2568,0.05,89.78,0.2318,0.0251,9.77,True
+Pneumothorax,0.1271,0.05,96.43,0.1126,0.0145,11.38,True

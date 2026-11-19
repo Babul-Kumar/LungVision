@@ -1,0 +1,29 @@
+{
+  "system_environment": {
+    "os": "Windows 11 (build 26100)",
+    "python_executable": "C:\\Users\\babul\\AppData\\Local\\Programs\\Python\\Python311\\python.exe",
+    "python_version": "3.11.9",
+    "torch_version": "2.0.1+cpu",
+    "torchvision_version": "0.15.2+cpu",
+    "scipy_version": "1.14.1",
+    "numpy_version": "1.26.4",
+    "scikit_learn_version": "1.5.2",
+    "cuda_available": false,
+    "hardware_device": "CPU"
+  },
+  "git_provenance": {
+    "repository": "https://github.com/Babul-Kumar/LungVision.git",
+    "audit_branch": "phase8-independent-audit",
+    "base_commit": "f19384f",
+    "phase7_integration_commit": "f19384f"
+  },
+  "statistical_protocol": {
+    "method": "Patient-Cluster Bootstrap Resampling",
+    "cluster_variable": "patient_id",
+    "resample_unit": "patient",
+    "bootstrap_replicates": 2000,
+    "confidence_level": 0.95,
+    "ci_estimation": "Empirical Percentile (2.5th, 97.5th)",
+    "random_seed": 42
+  }
+}

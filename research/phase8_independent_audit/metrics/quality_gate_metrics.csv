@@ -1,0 +1,10 @@
+test_name,category,expected_rejection,actual_rejection,can_proceed,warning_count,warnings_issued,resolution,decision_correct
+sample_frontal.png,VALID_RADIOGRAPH,False,True,False,0,,128x64,False
+sample_lateral.png,VALID_RADIOGRAPH,False,True,False,0,,128x64,False
+Cardiomegaly.jpg,VALID_RADIOGRAPH,False,False,True,0,,504x422,True
+Edema.jpg,VALID_RADIOGRAPH,False,False,True,0,,2048x2048,True
+truncated_png_stream,CORRUPTED_BYTES,True,True,False,0,,0x0,True
+tiny_64x64_image,LOW_RESOLUTION,True,True,False,0,,64x64,True
+pitch_black_scan,UNDER_EXPOSED,True,True,False,0,,256x256,True
+pure_white_scan,OVER_EXPOSED,True,True,False,0,,256x256,True
+flat_unfocused_image,SEVERE_BLUR_FLAT,True,True,False,0,,256x256,True

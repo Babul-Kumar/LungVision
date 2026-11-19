@@ -1,0 +1,7 @@
+disease_head,target_class_index,min_activation,max_activation,mean_activation,std_activation,is_non_empty,is_non_constant,is_normalized_range,overlay_path,audit_status
+Cardiomegaly,0,0.0,1.0,0.062723,0.164894,True,True,True,research\phase8_independent_audit\explainability\gradcam_audit\audit_gradcam_cardiomegaly.jpg,VERIFIED
+Edema,1,0.0,1.0,0.134575,0.231844,True,True,True,research\phase8_independent_audit\explainability\gradcam_audit\audit_gradcam_edema.jpg,VERIFIED
+Consolidation,2,0.0,1.0,0.195062,0.275088,True,True,True,research\phase8_independent_audit\explainability\gradcam_audit\audit_gradcam_consolidation.jpg,VERIFIED
+Pneumonia,3,0.0,1.0,0.127415,0.245404,True,True,True,research\phase8_independent_audit\explainability\gradcam_audit\audit_gradcam_pneumonia.jpg,VERIFIED
+Atelectasis,4,0.0,1.0,0.102462,0.180106,True,True,True,research\phase8_independent_audit\explainability\gradcam_audit\audit_gradcam_atelectasis.jpg,VERIFIED
+Pneumothorax,5,0.0,1.0,0.103776,0.195795,True,True,True,research\phase8_independent_audit\explainability\gradcam_audit\audit_gradcam_pneumothorax.jpg,VERIFIED

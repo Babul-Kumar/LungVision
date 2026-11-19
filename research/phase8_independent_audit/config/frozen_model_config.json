@@ -1,0 +1,76 @@
+{
+  "audit_version": "1.0.0",
+  "phase": "Phase 8 Independent Validation & Statistical Reliability Audit",
+  "audit_timestamp": "2026-11-19T19:42:00+05:30",
+  "model": {
+    "model_id": "lungvision_phase7_msd121_224_direct",
+    "name": "LungVision Phase 7 MultiScaleDenseNet121",
+    "architecture": "MultiScaleDenseNet121",
+    "backbone": "DenseNet121",
+    "trainable_parameters": 8071942,
+    "total_tensors_in_state_dict": 749,
+    "weights_all_finite": true,
+    "checkpoint_path": "models/multiscale_densenet121/msd121_224_weighted_bce_direct.pth",
+    "checkpoint_sha256": "7dc735ee00d9e57ece14cd33f2bdbd1e7fd226adca41cdb692ba0af2a33a9b23",
+    "input_resolution": [224, 224, 3],
+    "preprocessing": {
+      "mode": "direct",
+      "interpolation": "BILINEAR",
+      "color_mode": "RGB",
+      "tensor_dtype": "torch.float32",
+      "scaling": "[0.0, 1.0]",
+      "normalization_mean": [0.485, 0.456, 0.406],
+      "normalization_std": [0.229, 0.224, 0.225]
+    },
+    "labels": [
+      "Cardiomegaly",
+      "Edema",
+      "Consolidation",
+      "Pneumonia",
+      "Atelectasis",
+      "Pneumothorax"
+    ],
+    "active_operating_point": "operating_point_A_f1_optimal",
+    "frozen_thresholds": {
+      "Cardiomegaly": 0.87,
+      "Edema": 0.94,
+      "Consolidation": 0.79,
+      "Pneumonia": 0.55,
+      "Atelectasis": 0.67,
+      "Pneumothorax": 0.77
+    },
+    "validation_macro_auroc": 0.819726,
+    "validation_brier_scores": {
+      "Cardiomegaly": 0.078781,
+      "Edema": 0.103290,
+      "Consolidation": 0.225532,
+      "Pneumonia": 0.106051,
+      "Atelectasis": 0.188885,
+      "Pneumothorax": 0.117270
+    }
+  },
+  "baseline_comparison_model": {
+    "model_id": "densenet121_nih_6disease",
+    "name": "DenseNet121 NIH Baseline Multi-Label Classifier",
+    "architecture": "DenseNet121",
+    "trainable_parameters": 6960006,
+    "checkpoint_path": "models/densenet121/densenet121_nih_best.pth",
+    "checkpoint_sha256": "8d3690cd0438587a94afb8fd2ad84c0b30f9c1cc2727ee0eb03662a02ea020af",
+    "frozen_thresholds": {
+      "Cardiomegaly": 0.950195,
+      "Edema": 0.876953,
+      "Consolidation": 0.732910,
+      "Pneumonia": 0.752930,
+      "Atelectasis": 0.749512,
+      "Pneumothorax": 0.582520
+    }
+  },
+  "governance_rules": {
+    "allow_training": false,
+    "allow_finetuning": false,
+    "allow_threshold_tuning_on_test": false,
+    "allow_calibration_on_test": false,
+    "allow_checkpoint_replacement": false,
+    "allow_preprocessing_changes": false
+  }
+}

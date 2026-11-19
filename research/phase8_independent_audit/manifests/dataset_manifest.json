@@ -1,0 +1,51 @@
+{
+  "dataset": "NIH ChestX-ray14",
+  "manifest_path": "research/phase7_recovery/lungvision_phase7/manifests/nih_phase7_split_manifest.csv",
+  "manifest_sha256": "e2e47b5f022f1b3f1bc6839b856728b62e8d7239e447b8f2e93201edc143f1e9",
+  "total_records": 112120,
+  "unique_patients_total": 30805,
+  "splits": {
+    "train": {
+      "images": 73023,
+      "unique_patients": 23806,
+      "prevalence": {
+        "Cardiomegaly": 1515,
+        "Edema": 1215,
+        "Consolidation": 2496,
+        "Pneumonia": 801,
+        "Atelectasis": 7481,
+        "Pneumothorax": 2697
+      }
+    },
+    "validation": {
+      "images": 13501,
+      "unique_patients": 4202,
+      "prevalence": {
+        "Cardiomegaly": 270,
+        "Edema": 209,
+        "Consolidation": 444,
+        "Pneumonia": 139,
+        "Atelectasis": 1345,
+        "Pneumothorax": 467
+      }
+    },
+    "test": {
+      "images": 25596,
+      "unique_patients": 2797,
+      "prevalence": {
+        "Cardiomegaly": 1069,
+        "Edema": 925,
+        "Consolidation": 1815,
+        "Pneumonia": 555,
+        "Atelectasis": 3279,
+        "Pneumothorax": 2665
+      }
+    }
+  },
+  "patient_separation_audit": {
+    "train_val_overlap": 0,
+    "train_test_overlap": 0,
+    "val_test_overlap": 0,
+    "status": "ZERO_PATIENT_LEAKAGE_VERIFIED"
+  }
+}
