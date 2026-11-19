@@ -5,16 +5,17 @@ import { OBJLoader } from 'three/examples/jsm/loaders/OBJLoader.js';
 import {
   RotateCcw,
   Download,
-  Eye,
-  EyeOff,
   Layers,
   Camera,
   Play,
   Pause,
   MapPin,
-  Palette,
+  Sliders,
+  CheckCircle2,
+  Sparkles,
 } from 'lucide-react';
 import { Button } from '@/components/common/Button';
+import { ctApi } from '@/services/api/ctApi';
 
 interface SSM3DReconstructionViewerProps {
   objData?: string | null;
@@ -35,11 +36,17 @@ interface SSM3DReconstructionViewerProps {
   landmarks?: Record<string, [number, number, number]>;
   onExportObj?: () => void;
   isExporting?: boolean;
+  initialMode?: 'live' | 'reference';
+  referenceModelData?: any;
+  showModeToggle?: boolean;
 }
 
 interface HoveredLandmarkInfo {
   name: string;
   coords: [number, number, number];
+  diameter?: number;
+  host?: string;
+  isNodule?: boolean;
   x: number;
   y: number;
 }
@@ -56,19 +63,43 @@ export const SSM3DReconstructionViewer: React.FC<SSM3DReconstructionViewerProps>
   landmarks,
   onExportObj,
   isExporting = false,
+  initialMode = 'live',
+  referenceModelData: propReferenceData,
+  showModeToggle = true,
 }) => {
   const mountRef = useRef<HTMLDivElement>(null);
+
+  // Visualization & Inspection States
   const [wireframe, setWireframe] = useState<boolean>(false);
   const [showLandmarks, setShowLandmarks] = useState<boolean>(true);
   const [showHeart, setShowHeart] = useState<boolean>(true);
   const [showReferenceCT, setShowReferenceCT] = useState<boolean>(true);
-  const [colorMode, setColorMode] = useState<'pleura' | 'bilateral' | 'platinum' | 'error_heatmap' | 'uncertainty'>('pleura');
+  const [showControlsDrawer, setShowControlsDrawer] = useState<boolean>(false);
+
+  // Independent Compartment Controls (Notebook Parity)
+  const [leftOpacity, setLeftOpacity] = useState<number>(0.65);
+  const [rightOpacity, setRightOpacity] = useState<number>(0.65);
+  const [showLeftLung, setShowLeftLung] = useState<boolean>(true);
+  const [showRightLung, setShowRightLung] = useState<boolean>(true);
+  const [showNodules, setShowNodules] = useState<boolean>(true);
+
+  // Mode: 'reference' (Exact Notebook Benchmark) vs 'live' (Dual-View CXR Prediction)
+  const [currentMode, setCurrentMode] = useState<'live' | 'reference'>(
+    initialMode === 'reference' || (!vertices && !objData) ? 'reference' : 'live'
+  );
+
+  const [colorMode, setColorMode] = useState<'bilateral' | 'pleura' | 'platinum' | 'error_heatmap' | 'uncertainty'>('bilateral');
   const [isAutoRotating, setIsAutoRotating] = useState<boolean>(false);
   const [activeViewName, setActiveViewName] = useState<string>('Oblique 3D');
   const [vertexCount, setVertexCount] = useState<number>(0);
   const [faceCount, setFaceCount] = useState<number>(0);
   const [hoveredLandmark, setHoveredLandmark] = useState<HoveredLandmarkInfo | null>(null);
 
+  // Fetched reference model data (lungs & 12 nodules)
+  const [loadedReferenceData, setLoadedReferenceData] = useState<any | null>(propReferenceData || null);
+  const [loadingRef, setLoadingRef] = useState<boolean>(false);
+
+  // Three.js References
   const sceneRef = useRef<THREE.Scene | null>(null);
   const rendererRef = useRef<THREE.WebGLRenderer | null>(null);
   const cameraRef = useRef<THREE.PerspectiveCamera | null>(null);
@@ -84,7 +115,24 @@ export const SSM3DReconstructionViewer: React.FC<SSM3DReconstructionViewerProps>
     isAutoRotatingRef.current = isAutoRotating;
   }, [isAutoRotating]);
 
-  // Compute anatomical view label based on camera position (only update state if changed)
+  // Load Reference Model Data from backend if needed
+  useEffect(() => {
+    if (currentMode === 'reference' && !loadedReferenceData && !loadingRef) {
+      setLoadingRef(true);
+      ctApi
+        .getReferenceModelData()
+        .then((data) => {
+          setLoadedReferenceData(data);
+          setLoadingRef(false);
+        })
+        .catch((err) => {
+          console.error('Failed to load reference model data:', err);
+          setLoadingRef(false);
+        });
+    }
+  }, [currentMode, loadedReferenceData, loadingRef]);
+
+  // Compute anatomical view label based on camera position
   const updateViewLabel = useCallback(() => {
     if (!cameraRef.current) return;
     const pos = cameraRef.current.position;
@@ -113,13 +161,13 @@ export const SSM3DReconstructionViewer: React.FC<SSM3DReconstructionViewerProps>
     const height = container.clientHeight || 450;
 
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x160a28);
+    scene.background = new THREE.Color(0x110724);
     sceneRef.current = scene;
 
-    // Adult thorax spans ~245 mm in Z and ~240 mm in X; distance 520 mm frames the full anatomy comfortably
+    // Camera setup with Z-up Craniocaudal orientation
     const camera = new THREE.PerspectiveCamera(45, width / height, 1, 4000);
     camera.position.set(0, -520, 50);
-    camera.up.set(0, 0, 1); // Z-up craniocaudal
+    camera.up.set(0, 0, 1);
     cameraRef.current = camera;
 
     const renderer = new THREE.WebGLRenderer({
@@ -144,23 +192,23 @@ export const SSM3DReconstructionViewer: React.FC<SSM3DReconstructionViewerProps>
     controls.addEventListener('change', updateViewLabel);
     controlsRef.current = controls;
 
-    // Studio Lighting: Celestial hemisphere dome, key light, cool fill, and marigold contour rim
-    const hemiLight = new THREE.HemisphereLight(0xfffbeb, 0x160a28, 0.65);
+    // Studio Lighting Rig
+    const hemiLight = new THREE.HemisphereLight(0xfffbeb, 0x160a28, 0.70);
     scene.add(hemiLight);
 
-    const ambientLight = new THREE.AmbientLight(0xffffff, 0.55);
+    const ambientLight = new THREE.AmbientLight(0xffffff, 0.65);
     scene.add(ambientLight);
 
-    const dirKeyLight = new THREE.DirectionalLight(0xfff7ed, 1.35);
-    dirKeyLight.position.set(160, -280, 240);
+    const dirKeyLight = new THREE.DirectionalLight(0xfff7ed, 1.25);
+    dirKeyLight.position.set(200, -320, 300);
     scene.add(dirKeyLight);
 
     const dirFillLight = new THREE.DirectionalLight(0xe0e7ff, 0.75);
-    dirFillLight.position.set(-200, -180, 100);
+    dirFillLight.position.set(-220, 280, -150);
     scene.add(dirFillLight);
 
-    const backRimLight = new THREE.DirectionalLight(0xf59e0b, 0.65);
-    backRimLight.position.set(0, 320, 180);
+    const backRimLight = new THREE.DirectionalLight(0xf59e0b, 0.55);
+    backRimLight.position.set(0, 380, 220);
     scene.add(backRimLight);
 
     // Groups
@@ -209,7 +257,7 @@ export const SSM3DReconstructionViewer: React.FC<SSM3DReconstructionViewerProps>
       rendererRef.current.setSize(w, h);
     };
 
-    // Landmark hover raycaster (throttled via requestAnimationFrame)
+    // Landmark / Nodule Hover Raycasting
     let mouseMoveRaf: number | null = null;
     const handleMouseMove = (e: MouseEvent) => {
       if (mouseMoveRaf) return;
@@ -226,12 +274,14 @@ export const SSM3DReconstructionViewer: React.FC<SSM3DReconstructionViewerProps>
         const raycaster = new THREE.Raycaster();
         raycaster.setFromCamera(mouse, cameraRef.current);
         const intersects = raycaster.intersectObjects(landmarkGroupRef.current.children, true);
-        if (intersects.length > 0 && intersects[0].object.userData?.landmarkName) {
-          const name = intersects[0].object.userData.landmarkName;
-          const coords = intersects[0].object.userData.coords || [0, 0, 0];
+        if (intersects.length > 0 && intersects[0].object.userData?.name) {
+          const ud = intersects[0].object.userData;
           setHoveredLandmark({
-            name,
-            coords,
+            name: ud.name,
+            coords: ud.coords || [0, 0, 0],
+            diameter: ud.diameter,
+            host: ud.host,
+            isNodule: ud.isNodule,
             x: e.clientX - rect.left,
             y: e.clientY - rect.top,
           });
@@ -242,7 +292,6 @@ export const SSM3DReconstructionViewer: React.FC<SSM3DReconstructionViewerProps>
     };
 
     container.addEventListener('mousemove', handleMouseMove);
-
     const resizeObserver = new ResizeObserver(handleResize);
     resizeObserver.observe(container);
 
@@ -264,133 +313,180 @@ export const SSM3DReconstructionViewer: React.FC<SSM3DReconstructionViewerProps>
     if (!meshGroupRef.current) return;
 
     // Clear previous meshes
-    while (meshGroupRef.current.children.length > 0) {
-      const child = meshGroupRef.current.children[0] as THREE.Mesh;
-      meshGroupRef.current.remove(child);
-      if (child.geometry) child.geometry.dispose();
-      if (Array.isArray(child.material)) {
-        child.material.forEach((m) => m.dispose());
-      } else if (child.material) {
-        child.material.dispose();
-      }
-    }
-
-    if (cardiacGroupRef.current) {
-      while (cardiacGroupRef.current.children.length > 0) {
-        const child = cardiacGroupRef.current.children[0] as THREE.Mesh;
-        cardiacGroupRef.current.remove(child);
+    const clearGroup = (grp: THREE.Group | null) => {
+      if (!grp) return;
+      while (grp.children.length > 0) {
+        const child = grp.children[0] as THREE.Mesh;
+        grp.remove(child);
         if (child.geometry) child.geometry.dispose();
         if (Array.isArray(child.material)) {
           child.material.forEach((m) => m.dispose());
         } else if (child.material) {
           child.material.dispose();
         }
-      }
-    }
-
-    if (referenceGroupRef.current) {
-      while (referenceGroupRef.current.children.length > 0) {
-        const child = referenceGroupRef.current.children[0] as THREE.Mesh;
-        referenceGroupRef.current.remove(child);
-        if (child.geometry) child.geometry.dispose();
-        if (Array.isArray(child.material)) {
-          child.material.forEach((m) => m.dispose());
-        } else if (child.material) {
-          child.material.dispose();
-        }
-      }
-    }
-
-    // Organic anatomical visceral pleura material with serous clearcoat fluid reflection
-    const createMaterial = () => {
-      if (colorMode === 'pleura') {
-        return new THREE.MeshPhysicalMaterial({
-          color: 0xf4aba6, // Natural visceral pleura living pulmonary pink/rose
-          roughness: 0.32,
-          metalness: 0.04,
-          clearcoat: 0.65, // Moist serous fluid surface reflection
-          clearcoatRoughness: 0.12,
-          transmission: 0.16, // Aerated parenchymal translucency
-          ior: 1.34, // Biological serous fluid index of refraction
-          reflectivity: 0.5,
-          sheen: 0.45,
-          sheenColor: new THREE.Color(0xffccd5),
-          transparent: true,
-          opacity: wireframe ? 0.9 : 0.94,
-          wireframe: wireframe,
-          side: THREE.DoubleSide,
-        });
-      } else if (colorMode === 'bilateral') {
-        return new THREE.MeshPhysicalMaterial({
-          roughness: 0.3,
-          metalness: 0.04,
-          clearcoat: 0.6,
-          clearcoatRoughness: 0.12,
-          transmission: 0.14,
-          ior: 1.34,
-          reflectivity: 0.5,
-          vertexColors: true,
-          transparent: true,
-          opacity: wireframe ? 0.9 : 0.94,
-          wireframe: wireframe,
-          side: THREE.DoubleSide,
-        });
-      } else if (colorMode === 'error_heatmap' || colorMode === 'uncertainty') {
-        return new THREE.MeshPhysicalMaterial({
-          roughness: 0.32,
-          metalness: 0.04,
-          clearcoat: 0.5,
-          clearcoatRoughness: 0.14,
-          vertexColors: true,
-          transparent: true,
-          opacity: wireframe ? 0.9 : 0.96,
-          wireframe: wireframe,
-          side: THREE.DoubleSide,
-        });
-      } else {
-        // High-contrast clinical platinum morphology
-        return new THREE.MeshPhysicalMaterial({
-          color: 0xf1f5f9, // Ice Silver Platinum
-          roughness: 0.28,
-          metalness: 0.08,
-          clearcoat: 0.5,
-          clearcoatRoughness: 0.15,
-          transparent: true,
-          opacity: wireframe ? 0.9 : 0.92,
-          wireframe: wireframe,
-          side: THREE.DoubleSide,
-        });
       }
     };
 
-    // Authentic cardiac silhouette material: deep garnet myocardium with serous pericardial clearcoat
-    const cardiacMaterial = new THREE.MeshPhysicalMaterial({
-      color: 0x991b1b, // Deep anatomical garnet/cardiac crimson
-      roughness: 0.28,
-      metalness: 0.03,
-      clearcoat: 0.82, // Moist pericardial serous fluid reflection
-      clearcoatRoughness: 0.08,
-      sheen: 0.35,
-      sheenColor: new THREE.Color(0xf87171),
+    clearGroup(meshGroupRef.current);
+    clearGroup(cardiacGroupRef.current);
+    clearGroup(referenceGroupRef.current);
+    clearGroup(landmarkGroupRef.current);
+
+    // Notebook Authentic Materials:
+    // Left lung (Label 3): Royal Blue (#4169E1)
+    const leftLungMat = new THREE.MeshPhysicalMaterial({
+      color: 0x4169e1, // Royal Blue
+      roughness: 0.35,
+      metalness: 0.05,
+      clearcoat: 0.60,
+      clearcoatRoughness: 0.15,
+      transmission: 0.12,
+      ior: 1.34,
       transparent: true,
-      opacity: wireframe ? 0.9 : 0.96,
+      opacity: leftOpacity,
       wireframe: wireframe,
       side: THREE.DoubleSide,
     });
 
-    const material = createMaterial();
+    // Right lung (Label 4): Vibrant Orange (#FFA500)
+    const rightLungMat = new THREE.MeshPhysicalMaterial({
+      color: 0xffa500, // Vibrant Orange
+      roughness: 0.35,
+      metalness: 0.05,
+      clearcoat: 0.60,
+      clearcoatRoughness: 0.15,
+      transmission: 0.12,
+      ior: 1.34,
+      transparent: true,
+      opacity: rightOpacity,
+      wireframe: wireframe,
+      side: THREE.DoubleSide,
+    });
 
+    // Cardiac myocardium material
+    const cardiacMaterial = new THREE.MeshPhysicalMaterial({
+      color: 0x991b1b,
+      roughness: 0.28,
+      metalness: 0.03,
+      clearcoat: 0.82,
+      clearcoatRoughness: 0.08,
+      sheen: 0.35,
+      sheenColor: new THREE.Color(0xf87171),
+      transparent: true,
+      opacity: wireframe ? 0.9 : 0.94,
+      wireframe: wireframe,
+      side: THREE.DoubleSide,
+    });
+
+    // CASE A: REFERENCE RECONSTRUCTION MODE (Authoritative Geometry from Viewer Result)
+    if (currentMode === 'reference' && loadedReferenceData?.lungs) {
+      const lungs = loadedReferenceData.lungs;
+      let totalV = 0;
+      let totalF = 0;
+
+      lungs.forEach((lung: any) => {
+        const isLeft = lung.label === 3 || lung.name.toLowerCase().includes('3') || lung.name.toLowerCase().includes('left');
+        const numVerts = lung.vertices.x.length;
+        const numFaces = lung.faces.i.length;
+
+        const geo = new THREE.BufferGeometry();
+        const pos = new Float32Array(numVerts * 3);
+        for (let i = 0; i < numVerts; i++) {
+          pos[i * 3] = lung.vertices.x[i];
+          pos[i * 3 + 1] = lung.vertices.y[i];
+          pos[i * 3 + 2] = lung.vertices.z[i];
+        }
+        geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+
+        const idx: number[] = [];
+        for (let f = 0; f < numFaces; f++) {
+          idx.push(lung.faces.i[f], lung.faces.j[f], lung.faces.k[f]);
+        }
+        geo.setIndex(idx);
+        geo.computeVertexNormals();
+
+        const mat = isLeft ? leftLungMat : rightLungMat;
+        const mesh = new THREE.Mesh(geo, mat);
+        mesh.name = isLeft ? 'Lung_3' : 'Lung_4';
+        mesh.visible = isLeft ? showLeftLung : showRightLung;
+
+        meshGroupRef.current?.add(mesh);
+        totalV += numVerts;
+        totalF += numFaces;
+      });
+
+      setVertexCount(totalV);
+      setFaceCount(totalF);
+
+      // Center meshes
+      const box = new THREE.Box3().setFromObject(meshGroupRef.current);
+      const center = box.getCenter(new THREE.Vector3());
+      meshGroupRef.current.position.sub(center);
+      meshGroupRef.current.rotation.z = 0;
+
+      // Render 12 LUNA16 Nodules
+      if (showNodules && loadedReferenceData.nodules && landmarkGroupRef.current) {
+        landmarkGroupRef.current.position.copy(meshGroupRef.current.position);
+        landmarkGroupRef.current.rotation.z = 0;
+
+        loadedReferenceData.nodules.forEach((nodule: any) => {
+          const radius = Math.max((nodule.diameter_mm || 5.0) / 2.0, 3.2);
+          const sphereGeo = new THREE.SphereGeometry(radius, 16, 16);
+          const isLeft = nodule.center_label === 3;
+          const isRight = nodule.center_label === 4;
+
+          const noduleMat = new THREE.MeshStandardMaterial({
+            color: isLeft ? 0xef4444 : isRight ? 0xf97316 : 0xd946ef,
+            emissive: isLeft ? 0xb91c1c : isRight ? 0xc2410c : 0xa21caf,
+            emissiveIntensity: 0.65,
+            roughness: 0.25,
+            metalness: 0.40,
+          });
+
+          const sphere = new THREE.Mesh(sphereGeo, noduleMat);
+          sphere.position.set(nodule.coordX_mm, nodule.coordY_mm, nodule.coordZ_mm);
+          sphere.userData = {
+            name: `Nodule ${nodule.id}`,
+            coords: [nodule.coordX_mm, nodule.coordY_mm, nodule.coordZ_mm],
+            diameter: nodule.diameter_mm,
+            host: nodule.host_structure,
+            isNodule: true,
+          };
+          landmarkGroupRef.current?.add(sphere);
+        });
+      }
+      return;
+    }
+
+    // CASE B: LIVE RECONSTRUCTION OR OBJ STREAM
     if (objData) {
       const loader = new OBJLoader();
       try {
         const obj = loader.parse(objData);
         let totalVerts = 0;
         let totalFaces = 0;
+
         obj.traverse((child) => {
           if ((child as THREE.Mesh).isMesh) {
             const mesh = child as THREE.Mesh;
-            const isCardiac = mesh.name.toLowerCase().includes('cardiac');
-            mesh.material = isCardiac ? cardiacMaterial : material;
+            const nameLower = (mesh.name || '').toLowerCase();
+            const isLeft = nameLower.includes('lung_3') || nameLower.includes('left');
+            const isRight = nameLower.includes('lung_4') || nameLower.includes('right');
+            const isCardiac = nameLower.includes('cardiac') || nameLower.includes('heart');
+
+            if (isLeft) {
+              mesh.material = leftLungMat;
+              mesh.visible = showLeftLung;
+            } else if (isRight) {
+              mesh.material = rightLungMat;
+              mesh.visible = showRightLung;
+            } else if (isCardiac) {
+              mesh.material = cardiacMaterial;
+              mesh.visible = showHeart;
+            } else {
+              mesh.material = leftLungMat;
+            }
+
             mesh.geometry.computeVertexNormals();
             totalVerts += mesh.geometry.attributes.position.count;
             if (mesh.geometry.index) {
@@ -398,20 +494,16 @@ export const SSM3DReconstructionViewer: React.FC<SSM3DReconstructionViewerProps>
             }
           }
         });
+
         meshGroupRef.current.add(obj);
         setVertexCount(totalVerts);
         setFaceCount(totalFaces || 14758);
 
-        // Center mesh
         const box = new THREE.Box3().setFromObject(obj);
         const center = box.getCenter(new THREE.Vector3());
         meshGroupRef.current.position.sub(center);
         meshGroupRef.current.rotation.z = 0;
-        if (cardiacGroupRef.current) {
-          cardiacGroupRef.current.position.copy(meshGroupRef.current.position);
-          cardiacGroupRef.current.rotation.z = 0;
-          cardiacGroupRef.current.visible = showHeart;
-        }
+
         if (landmarkGroupRef.current) {
           landmarkGroupRef.current.position.copy(meshGroupRef.current.position);
           landmarkGroupRef.current.rotation.z = 0;
@@ -429,21 +521,23 @@ export const SSM3DReconstructionViewer: React.FC<SSM3DReconstructionViewerProps>
       }
       geometry.setAttribute('position', new THREE.BufferAttribute(posArray, 3));
 
-      // Bilateral anatomical coloration, Error Heatmap, or Uncertainty Map
+      // Correct LPS Bilateral Coloration:
+      // In CT LPS: X > 0 is Patient Anatomical Left (Royal Blue: 0.255, 0.412, 0.882)
+      //            X <= 0 is Patient Anatomical Right (Orange: 1.000, 0.647, 0.000)
       if (colorMode === 'bilateral') {
         const colors = new Float32Array(vertices.length * 3);
         for (let i = 0; i < vertices.length; i++) {
           const x = vertices[i][0];
-          if (x < 0) {
-            // Left lung (Ice Silver Platinum with subtle rose-pearl undertone: 0.95, 0.93, 0.97)
-            colors[i * 3] = 0.95;
-            colors[i * 3 + 1] = 0.93;
-            colors[i * 3 + 2] = 0.97;
+          if (x > 0) {
+            // Left lung (Royal Blue)
+            colors[i * 3] = 0.255;
+            colors[i * 3 + 1] = 0.412;
+            colors[i * 3 + 2] = 0.882;
           } else {
-            // Right lung (Warm Champagne Gold / Marigold: 1.0, 0.91, 0.68)
-            colors[i * 3] = 1.0;
-            colors[i * 3 + 1] = 0.91;
-            colors[i * 3 + 2] = 0.68;
+            // Right lung (Orange)
+            colors[i * 3] = 1.000;
+            colors[i * 3 + 1] = 0.647;
+            colors[i * 3 + 2] = 0.000;
           }
         }
         geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
@@ -452,17 +546,14 @@ export const SSM3DReconstructionViewer: React.FC<SSM3DReconstructionViewerProps>
         for (let i = 0; i < vertices.length; i++) {
           const err = vertexErrors[i];
           if (err < 2.0) {
-            // High fidelity (< 2mm): Emerald Green
             colors[i * 3] = 0.16;
-            colors[i * 3 + 1] = 0.8;
+            colors[i * 3 + 1] = 0.80;
             colors[i * 3 + 2] = 0.44;
           } else if (err < 5.0) {
-            // Moderate deviation (2-5mm): Amber Gold
             colors[i * 3] = 0.96;
             colors[i * 3 + 1] = 0.68;
             colors[i * 3 + 2] = 0.12;
           } else {
-            // Significant deviation (>= 5mm): Crimson Red
             colors[i * 3] = 0.92;
             colors[i * 3 + 1] = 0.24;
             colors[i * 3 + 2] = 0.24;
@@ -474,17 +565,14 @@ export const SSM3DReconstructionViewer: React.FC<SSM3DReconstructionViewerProps>
         for (let i = 0; i < vertices.length; i++) {
           const u = uncertainties[i];
           if (u < 4.0) {
-            // High confidence (uncertainty <= 4mm): Cyan
             colors[i * 3] = 0.06;
             colors[i * 3 + 1] = 0.72;
             colors[i * 3 + 2] = 0.84;
           } else if (u < 7.0) {
-            // Moderate uncertainty (4-7mm): Purple
             colors[i * 3] = 0.55;
             colors[i * 3 + 1] = 0.36;
             colors[i * 3 + 2] = 0.92;
           } else {
-            // Boundary variance (>= 7mm): Magenta / Rose
             colors[i * 3] = 0.88;
             colors[i * 3 + 1] = 0.22;
             colors[i * 3 + 2] = 0.65;
@@ -500,10 +588,25 @@ export const SSM3DReconstructionViewer: React.FC<SSM3DReconstructionViewerProps>
       geometry.setIndex(indices);
       geometry.computeVertexNormals();
 
-      const mesh = new THREE.Mesh(geometry, material);
+      const liveMaterial = new THREE.MeshPhysicalMaterial({
+        color: colorMode === 'pleura' ? 0xf4aba6 : colorMode === 'platinum' ? 0xf1f5f9 : 0xffffff,
+        roughness: 0.35,
+        metalness: 0.05,
+        clearcoat: 0.60,
+        clearcoatRoughness: 0.15,
+        transmission: 0.12,
+        ior: 1.34,
+        vertexColors: colorMode !== 'pleura' && colorMode !== 'platinum',
+        transparent: true,
+        opacity: leftOpacity,
+        wireframe: wireframe,
+        side: THREE.DoubleSide,
+      });
+
+      const mesh = new THREE.Mesh(geometry, liveMaterial);
       meshGroupRef.current.add(mesh);
 
-      // Build 3D Watertight Cardiac Silhouette (Heart)
+      // Build 3D Cardiac Silhouette
       let cVertCount = 0;
       let cFaceCount = 0;
       if (cardiacMesh?.vertices && cardiacMesh?.faces && cardiacGroupRef.current) {
@@ -527,7 +630,7 @@ export const SSM3DReconstructionViewer: React.FC<SSM3DReconstructionViewerProps>
         cFaceCount = cardiacMesh.faces.length;
       }
 
-      // Build Reference CT Ground Truth Mesh (Cyan Translucent)
+      // Build Reference CT Ground Truth Mesh Overlay
       if (referenceVertices && referenceFaces && referenceGroupRef.current) {
         const refGeo = new THREE.BufferGeometry();
         const refPos = new Float32Array(referenceVertices.length * 3);
@@ -564,6 +667,7 @@ export const SSM3DReconstructionViewer: React.FC<SSM3DReconstructionViewerProps>
       const center = box.getCenter(new THREE.Vector3());
       meshGroupRef.current.position.sub(center);
       meshGroupRef.current.rotation.z = 0;
+
       if (cardiacGroupRef.current) {
         cardiacGroupRef.current.position.copy(meshGroupRef.current.position);
         cardiacGroupRef.current.rotation.z = 0;
@@ -579,54 +683,46 @@ export const SSM3DReconstructionViewer: React.FC<SSM3DReconstructionViewerProps>
         landmarkGroupRef.current.rotation.z = 0;
       }
     }
-  }, [objData, vertices, faces, referenceVertices, referenceFaces, cardiacMesh, wireframe, colorMode, showHeart, showReferenceCT]);
 
-  useEffect(() => {
-    if (cardiacGroupRef.current) {
-      cardiacGroupRef.current.visible = showHeart;
+    // Render Anatomical Landmarks (Live Mode)
+    if (showLandmarks && landmarks && landmarkGroupRef.current && currentMode === 'live') {
+      const sphereGeo = new THREE.SphereGeometry(3.5, 16, 16);
+      const landmarkMat = new THREE.MeshStandardMaterial({
+        color: 0xf59e0b,
+        emissive: 0xd97706,
+        emissiveIntensity: 0.5,
+        roughness: 0.2,
+        metalness: 0.5,
+      });
+
+      Object.entries(landmarks).forEach(([name, coords]) => {
+        const marker = new THREE.Mesh(sphereGeo, landmarkMat);
+        marker.position.set(coords[0], coords[1], coords[2]);
+        marker.userData = { name, coords };
+        landmarkGroupRef.current?.add(marker);
+      });
     }
-  }, [showHeart]);
-
-  useEffect(() => {
-    if (referenceGroupRef.current) {
-      referenceGroupRef.current.visible = showReferenceCT;
-    }
-  }, [showReferenceCT]);
-
-  // 3. Render Landmark Markers
-  useEffect(() => {
-    if (!landmarkGroupRef.current) return;
-
-    while (landmarkGroupRef.current.children.length > 0) {
-      const child = landmarkGroupRef.current.children[0] as THREE.Mesh;
-      landmarkGroupRef.current.remove(child);
-      if (child.geometry) child.geometry.dispose();
-      if (child.material) (child.material as THREE.Material).dispose();
-    }
-
-    if (!showLandmarks || !landmarks) return;
-
-    // Match offset of meshGroup
-    if (meshGroupRef.current) {
-      landmarkGroupRef.current.position.copy(meshGroupRef.current.position);
-    }
-
-    const sphereGeo = new THREE.SphereGeometry(3.5, 16, 16);
-    const landmarkMat = new THREE.MeshStandardMaterial({
-      color: 0xf59e0b,
-      emissive: 0xd97706,
-      emissiveIntensity: 0.5,
-      roughness: 0.2,
-      metalness: 0.5,
-    });
-
-    Object.entries(landmarks).forEach(([name, coords]) => {
-      const marker = new THREE.Mesh(sphereGeo, landmarkMat);
-      marker.position.set(coords[0], coords[1], coords[2]);
-      marker.userData = { landmarkName: name, coords };
-      landmarkGroupRef.current?.add(marker);
-    });
-  }, [landmarks, showLandmarks, vertexCount]);
+  }, [
+    currentMode,
+    loadedReferenceData,
+    objData,
+    vertices,
+    faces,
+    referenceVertices,
+    referenceFaces,
+    cardiacMesh,
+    wireframe,
+    colorMode,
+    leftOpacity,
+    rightOpacity,
+    showLeftLung,
+    showRightLung,
+    showNodules,
+    showHeart,
+    showReferenceCT,
+    showLandmarks,
+    landmarks,
+  ]);
 
   // View angle preset dispatcher
   const setAnatomicalView = (view: 'AP' | 'PA' | 'RL' | 'LL' | 'SI' | 'OBLIQUE') => {
@@ -672,166 +768,120 @@ export const SSM3DReconstructionViewer: React.FC<SSM3DReconstructionViewerProps>
     if (!rendererRef.current) return;
     const dataUrl = rendererRef.current.domElement.toDataURL('image/png');
     const link = document.createElement('a');
-    link.download = `lungvision_ssm_surface_reconstruction.png`;
+    link.download = `lungvision_3d_${currentMode}_reconstruction.png`;
     link.href = dataUrl;
     link.click();
   };
 
   return (
-    <div className="relative w-full h-[460px] rounded-xl overflow-hidden bg-[#160a28] border border-[#e2e8f0] flex flex-col shadow-inner">
+    <div className="relative w-full h-[520px] rounded-xl overflow-hidden bg-[#110724] border border-[#e2e8f0] flex flex-col shadow-inner select-none">
       {/* 3D Canvas Mount Point */}
       <div ref={mountRef} className="w-full h-full cursor-grab active:cursor-grabbing" />
 
-      {/* Viewport Overlay HUD Header */}
+      {/* Top Header HUD: Mode Switcher & Metric Summary */}
       <div className="absolute top-3 left-3 right-3 flex items-center justify-between pointer-events-none z-20">
-        <div className="flex items-center gap-2 pointer-events-auto bg-white/95 backdrop-blur-md px-3 py-1.5 rounded-lg border border-[#e2e8f0] text-xs shadow-md">
-          <span className="w-2 h-2 rounded-full bg-amber-500 animate-pulse" />
-          <span className="font-semibold text-[#1a082e] font-mono">SSM 3D Surface</span>
-          <span className="text-slate-300">|</span>
-          <span className="text-[#5e4b75]">{vertexCount.toLocaleString()} Vertices</span>
-          <span className="text-slate-300">·</span>
-          <span className="text-[#5e4b75]">{faceCount.toLocaleString()} Triangles</span>
+        <div className="flex items-center gap-2 pointer-events-auto">
+          {/* Mode Selector Tabs */}
+          {showModeToggle && (
+            <div className="flex items-center bg-slate-900/90 backdrop-blur-md p-1 rounded-lg border border-slate-700 shadow-lg text-xs font-mono">
+              <button
+                onClick={() => setCurrentMode('reference')}
+                className={`px-3 py-1 rounded flex items-center gap-1.5 transition-all ${
+                  currentMode === 'reference'
+                    ? 'bg-blue-600 text-white font-semibold shadow-sm'
+                    : 'text-slate-300 hover:text-white hover:bg-slate-800'
+                }`}
+                title="Exact Notebook 3D Benchmark (Series ...712518)"
+              >
+                <CheckCircle2 className="w-3.5 h-3.5" />
+                <span>Reference Parity</span>
+              </button>
+              <button
+                onClick={() => setCurrentMode('live')}
+                className={`px-3 py-1 rounded flex items-center gap-1.5 transition-all ${
+                  currentMode === 'live'
+                    ? 'bg-amber-600 text-white font-semibold shadow-sm'
+                    : 'text-slate-300 hover:text-white hover:bg-slate-800'
+                }`}
+                title="Live Dual-View Radiographic Reconstruction"
+              >
+                <Sparkles className="w-3.5 h-3.5" />
+                <span>Live Neural Model</span>
+              </button>
+            </div>
+          )}
+
+          {/* Compartment Summary Badge */}
+          <div className="bg-white/95 backdrop-blur-md px-3 py-1.5 rounded-lg border border-[#e2e8f0] text-xs shadow-md flex items-center gap-2">
+            <span
+              className={`w-2 h-2 rounded-full ${
+                currentMode === 'reference' ? 'bg-blue-500 animate-pulse' : 'bg-amber-500 animate-pulse'
+              }`}
+            />
+            <span className="font-semibold text-[#1a082e] font-mono">
+              {currentMode === 'reference' ? 'CT Reference Benchmark' : 'SSM Surface'}
+            </span>
+            <span className="text-slate-300">|</span>
+            <span className="text-[#5e4b75]">{vertexCount.toLocaleString()} Verts</span>
+            <span className="text-slate-300">·</span>
+            <span className="text-[#5e4b75]">{faceCount.toLocaleString()} Tris</span>
+          </div>
         </div>
 
-        {/* Viewport Action Controls */}
+        {/* Action Controls Toolbar */}
         <div className="flex items-center gap-1.5 pointer-events-auto bg-white/95 backdrop-blur-md p-1.5 rounded-lg border border-[#e2e8f0] shadow-md">
           {/* Quick Camera Presets */}
           <div className="flex items-center gap-1 mr-1 border-r border-[#e2e8f0] pr-1.5 text-[10px] font-mono">
-            <button
-              onClick={() => setAnatomicalView('AP')}
-              className="px-1.5 py-1 rounded hover:bg-slate-100 text-[#5e4b75] hover:text-amber-800 transition-colors"
-              title="Anterior (Frontal AP View)"
-            >
-              AP
-            </button>
-            <button
-              onClick={() => setAnatomicalView('PA')}
-              className="px-1.5 py-1 rounded hover:bg-slate-100 text-[#5e4b75] hover:text-amber-800 transition-colors"
-              title="Posterior (Dorsal PA View)"
-            >
-              PA
-            </button>
-            <button
-              onClick={() => setAnatomicalView('RL')}
-              className="px-1.5 py-1 rounded hover:bg-slate-100 text-[#5e4b75] hover:text-amber-800 transition-colors"
-              title="Right Lateral View"
-            >
-              RL
-            </button>
-            <button
-              onClick={() => setAnatomicalView('LL')}
-              className="px-1.5 py-1 rounded hover:bg-slate-100 text-[#5e4b75] hover:text-amber-800 transition-colors"
-              title="Left Lateral View"
-            >
-              LL
-            </button>
-            <button
-              onClick={() => setAnatomicalView('SI')}
-              className="px-1.5 py-1 rounded hover:bg-slate-100 text-[#5e4b75] hover:text-amber-800 transition-colors"
-              title="Superior (Top-Down View)"
-            >
-              SI
-            </button>
+            {(['AP', 'PA', 'RL', 'LL', 'SI'] as const).map((v) => (
+              <button
+                key={v}
+                onClick={() => setAnatomicalView(v)}
+                className="px-1.5 py-1 rounded hover:bg-slate-100 text-[#5e4b75] hover:text-amber-800 transition-colors"
+                title={`${v} Anatomical View`}
+              >
+                {v}
+              </button>
+            ))}
           </div>
 
+          {/* Opacity & Compartment Drawer Toggle */}
+          <button
+            onClick={() => setShowControlsDrawer((s) => !s)}
+            className={`px-2 py-1 rounded text-xs font-medium flex items-center gap-1 transition-colors ${
+              showControlsDrawer
+                ? 'bg-blue-100 text-blue-900 font-semibold'
+                : 'text-[#5e4b75] hover:text-[#1a082e] hover:bg-slate-100'
+            }`}
+            title="Adjust Individual Lung Opacities and Visibilities"
+          >
+            <Sliders className="w-3.5 h-3.5" />
+            <span className="hidden sm:inline">Opacity / Controls</span>
+          </button>
+
+          {/* Wireframe Toggle */}
           <button
             onClick={() => setWireframe((w) => !w)}
-            className={`px-2 py-1 rounded text-xs font-medium flex items-center gap-1 transition-colors ${wireframe
-              ? 'bg-amber-100 text-amber-900 font-semibold'
-              : 'text-[#5e4b75] hover:text-[#1a082e] hover:bg-slate-100'
-              }`}
+            className={`px-2 py-1 rounded text-xs font-medium flex items-center gap-1 transition-colors ${
+              wireframe ? 'bg-amber-100 text-amber-900 font-semibold' : 'text-[#5e4b75] hover:text-[#1a082e] hover:bg-slate-100'
+            }`}
             title="Toggle Wireframe Mesh"
           >
             <Layers className="w-3.5 h-3.5" />
             <span className="hidden sm:inline">Wireframe</span>
           </button>
 
-          <button
-            onClick={() => setShowLandmarks((s) => !s)}
-            className={`px-2 py-1 rounded text-xs font-medium flex items-center gap-1 transition-colors ${showLandmarks
-              ? 'bg-amber-100 text-amber-900 font-semibold'
-              : 'text-[#5e4b75] hover:text-[#1a082e] hover:bg-slate-100'
-              }`}
-            title="Toggle Anatomical Landmarks"
-          >
-            {showLandmarks ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
-            <span className="hidden sm:inline">Landmarks</span>
-          </button>
-
-          <button
-            onClick={() => setShowHeart((h) => !h)}
-            className={`px-2 py-1 rounded text-xs font-medium flex items-center gap-1 transition-colors ${showHeart
-              ? 'bg-rose-100 text-rose-950 font-semibold border border-rose-300'
-              : 'text-[#5e4b75] hover:text-[#1a082e] hover:bg-slate-100'
-              }`}
-            title="Toggle 3D Watertight Cardiac Silhouette (Heart)"
-          >
-            <span className="text-xs">🫀</span>
-            <span className="hidden sm:inline">Cardiac Silhouette</span>
-          </button>
-
-          {referenceVertices && (
-            <button
-              onClick={() => setShowReferenceCT((r) => !r)}
-              className={`px-2 py-1 rounded text-xs font-medium flex items-center gap-1 transition-colors ${
-                showReferenceCT
-                  ? 'bg-cyan-100 text-cyan-950 font-semibold border border-cyan-300'
-                  : 'text-[#5e4b75] hover:text-[#1a082e] hover:bg-slate-100'
-              }`}
-              title="Toggle Ground Truth Reference CT Mesh Overlay"
-            >
-              {showReferenceCT ? <Eye className="w-3.5 h-3.5 text-cyan-700" /> : <EyeOff className="w-3.5 h-3.5 text-slate-400" />}
-              <span className="hidden sm:inline">CT Ground Truth (Cyan)</span>
-            </button>
-          )}
-
-          <button
-            onClick={() =>
-              setColorMode((c) => {
-                if (c === 'pleura') return 'bilateral';
-                if (c === 'bilateral') return 'platinum';
-                if (c === 'platinum' && vertexErrors && vertexErrors.length > 0) return 'error_heatmap';
-                if ((c === 'platinum' || c === 'error_heatmap') && uncertainties && uncertainties.length > 0)
-                  return 'uncertainty';
-                return 'pleura';
-              })
-            }
-            className={`px-2 py-1 rounded text-xs font-medium flex items-center gap-1 transition-colors ${
-              colorMode === 'pleura'
-                ? 'bg-rose-100/90 text-rose-950 font-semibold border border-rose-300'
-                : colorMode === 'bilateral'
-                ? 'bg-amber-100/90 text-amber-950 font-semibold border border-amber-300'
-                : colorMode === 'error_heatmap'
-                ? 'bg-emerald-100/90 text-emerald-950 font-semibold border border-emerald-300'
-                : colorMode === 'uncertainty'
-                ? 'bg-purple-100/90 text-purple-950 font-semibold border border-purple-300'
-                : 'text-[#5e4b75] hover:text-[#1a082e] hover:bg-slate-100'
-            }`}
-            title="Cycle Visualization Rendering Modes"
-          >
-            <Palette className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline capitalize">
-              {colorMode === 'pleura'
-                ? 'Visceral Pleura'
-                : colorMode === 'bilateral'
-                ? 'Bilateral'
-                : colorMode === 'error_heatmap'
-                ? 'Error Heatmap'
-                : colorMode === 'uncertainty'
-                ? 'Uncertainty Map'
-                : 'Platinum'}
-            </span>
-          </button>
-
+          {/* 360 Rotation Toggle */}
           <button
             onClick={() => setIsAutoRotating((prev) => !prev)}
-            className={`p-1.5 rounded hover:bg-slate-100 text-xs transition-colors ${isAutoRotating ? 'text-amber-700 bg-amber-50' : 'text-[#5e4b75] hover:text-[#1a082e]'
-              }`}
+            className={`p-1.5 rounded hover:bg-slate-100 text-xs transition-colors ${
+              isAutoRotating ? 'text-amber-700 bg-amber-50' : 'text-[#5e4b75] hover:text-[#1a082e]'
+            }`}
             title={isAutoRotating ? 'Pause 360° Rotation' : 'Start 360° Rotation'}
           >
             {isAutoRotating ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
           </button>
 
+          {/* Snapshot */}
           <button
             onClick={handleExportSnapshot}
             className="p-1.5 rounded hover:bg-slate-100 text-[#5e4b75] hover:text-amber-800 transition-colors"
@@ -840,6 +890,7 @@ export const SSM3DReconstructionViewer: React.FC<SSM3DReconstructionViewerProps>
             <Camera className="w-3.5 h-3.5" />
           </button>
 
+          {/* Reset Camera */}
           <button
             onClick={() => setAnatomicalView('OBLIQUE')}
             className="p-1.5 rounded hover:bg-slate-100 text-[#5e4b75] hover:text-[#1a082e] transition-colors"
@@ -863,73 +914,192 @@ export const SSM3DReconstructionViewer: React.FC<SSM3DReconstructionViewerProps>
         </div>
       </div>
 
-      {/* Interactive Landmark Hover Tooltip */}
+      {/* Opacity & Compartment Control Drawer */}
+      {showControlsDrawer && (
+        <div className="absolute top-16 right-3 pointer-events-auto z-30 bg-slate-900/95 backdrop-blur-md p-3.5 rounded-xl border border-slate-700 shadow-2xl text-white text-xs w-72 space-y-3 font-sans">
+          <div className="flex items-center justify-between border-b border-slate-700 pb-2">
+            <span className="font-semibold text-slate-200 flex items-center gap-1.5">
+              <Sliders className="w-4 h-4 text-amber-400" />
+              Compartment Controls
+            </span>
+            <button
+              onClick={() => setShowControlsDrawer(false)}
+              className="text-slate-400 hover:text-white text-sm"
+            >
+              ✕
+            </button>
+          </div>
+
+          {/* Left Lung Controls */}
+          <div className="space-y-1.5 bg-slate-800/60 p-2.5 rounded-lg border border-slate-700">
+            <div className="flex items-center justify-between">
+              <label className="flex items-center gap-1.5 cursor-pointer font-medium text-blue-300">
+                <input
+                  type="checkbox"
+                  checked={showLeftLung}
+                  onChange={(e) => setShowLeftLung(e.target.checked)}
+                  className="rounded text-blue-600 focus:ring-0"
+                />
+                Left Lung (Royal Blue)
+              </label>
+              <span className="font-mono text-[11px] text-slate-300">{Math.round(leftOpacity * 100)}%</span>
+            </div>
+            <input
+              type="range"
+              min="0"
+              max="1"
+              step="0.05"
+              value={leftOpacity}
+              onChange={(e) => setLeftOpacity(parseFloat(e.target.value))}
+              className="w-full accent-blue-500 cursor-pointer h-1.5 bg-slate-700 rounded-lg"
+            />
+          </div>
+
+          {/* Right Lung Controls */}
+          <div className="space-y-1.5 bg-slate-800/60 p-2.5 rounded-lg border border-slate-700">
+            <div className="flex items-center justify-between">
+              <label className="flex items-center gap-1.5 cursor-pointer font-medium text-orange-300">
+                <input
+                  type="checkbox"
+                  checked={showRightLung}
+                  onChange={(e) => setShowRightLung(e.target.checked)}
+                  className="rounded text-orange-600 focus:ring-0"
+                />
+                Right Lung (Orange)
+              </label>
+              <span className="font-mono text-[11px] text-slate-300">{Math.round(rightOpacity * 100)}%</span>
+            </div>
+            <input
+              type="range"
+              min="0"
+              max="1"
+              step="0.05"
+              value={rightOpacity}
+              onChange={(e) => setRightOpacity(parseFloat(e.target.value))}
+              className="w-full accent-orange-500 cursor-pointer h-1.5 bg-slate-700 rounded-lg"
+            />
+          </div>
+
+          {/* Nodules / Landmarks Toggle */}
+          <div className="flex items-center justify-between pt-1 text-slate-300">
+            <label className="flex items-center gap-1.5 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={currentMode === 'reference' ? showNodules : showLandmarks}
+                onChange={(e) => {
+                  if (currentMode === 'reference') setShowNodules(e.target.checked);
+                  else setShowLandmarks(e.target.checked);
+                }}
+                className="rounded text-rose-600 focus:ring-0"
+              />
+              {currentMode === 'reference' ? 'Show 12 LUNA16 Nodules' : 'Show Anatomical Landmarks'}
+            </label>
+            <span className="text-[10px] text-slate-400 font-mono">
+              {currentMode === 'reference' ? '12 mapped' : 'active'}
+            </span>
+          </div>
+
+          {/* Cardiac Silhouette Toggle */}
+          <div className="flex items-center justify-between pt-1 text-slate-300">
+            <label className="flex items-center gap-1.5 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={showHeart}
+                onChange={(e) => setShowHeart(e.target.checked)}
+                className="rounded text-rose-600 focus:ring-0"
+              />
+              Cardiac Silhouette (Heart)
+            </label>
+          </div>
+
+          {/* Ground Truth CT Reference Toggle */}
+          {referenceVertices && (
+            <div className="flex items-center justify-between pt-1 text-cyan-300">
+              <label className="flex items-center gap-1.5 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={showReferenceCT}
+                  onChange={(e) => setShowReferenceCT(e.target.checked)}
+                  className="rounded text-cyan-500 focus:ring-0"
+                />
+                CT Ground Truth (Cyan)
+              </label>
+            </div>
+          )}
+
+          {/* Color Mode Selector (Live Mode) */}
+          {currentMode === 'live' && (
+            <div className="pt-2 border-t border-slate-700">
+              <label className="block text-[11px] text-slate-400 mb-1">Color Mode</label>
+              <select
+                value={colorMode}
+                onChange={(e) => setColorMode(e.target.value as any)}
+                className="w-full bg-slate-800 border border-slate-700 text-slate-200 rounded px-2 py-1 text-xs"
+              >
+                <option value="bilateral">Bilateral (Royal Blue & Orange)</option>
+                <option value="pleura">Visceral Pleura</option>
+                <option value="platinum">Platinum</option>
+                <option value="error_heatmap">Error Heatmap</option>
+                <option value="uncertainty">Uncertainty Map</option>
+              </select>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Floating HUD Tooltip for Nodules / Landmarks */}
       {hoveredLandmark && (
         <div
-          className="absolute z-30 pointer-events-none bg-white/95 backdrop-blur-md p-2.5 rounded-lg border border-amber-400 text-xs shadow-xl font-mono text-[#1a082e]"
+          className="absolute z-40 pointer-events-none bg-slate-900/95 backdrop-blur-md p-2.5 rounded-lg border border-amber-400 text-xs shadow-2xl font-mono text-white max-w-xs"
           style={{
-            left: `${Math.min(hoveredLandmark.x + 12, 360)}px`,
-            top: `${Math.min(hoveredLandmark.y + 12, 320)}px`,
+            left: `${Math.min(hoveredLandmark.x + 14, 380)}px`,
+            top: `${Math.min(hoveredLandmark.y + 14, 340)}px`,
           }}
         >
-          <div className="flex items-center gap-1.5 text-amber-800 font-bold mb-1">
+          <div className="flex items-center gap-1.5 text-amber-400 font-bold mb-1">
             <MapPin className="w-3.5 h-3.5" />
-            <span>Landmark: {hoveredLandmark.name.replace(/_/g, ' ')}</span>
+            <span>{hoveredLandmark.name}</span>
           </div>
-          <div className="text-[11px] text-[#5e4b75]">
-            Coords: ({hoveredLandmark.coords[0].toFixed(1)}, {hoveredLandmark.coords[1].toFixed(1)}, {hoveredLandmark.coords[2].toFixed(1)}) mm
+          {hoveredLandmark.diameter && (
+            <div className="text-[11px] text-emerald-300 font-semibold">
+              Diameter: {hoveredLandmark.diameter.toFixed(2)} mm
+            </div>
+          )}
+          {hoveredLandmark.host && (
+            <div className="text-[10px] text-slate-300">Host: {hoveredLandmark.host}</div>
+          )}
+          <div className="text-[10px] text-slate-400 mt-0.5">
+            ({hoveredLandmark.coords[0].toFixed(1)}, {hoveredLandmark.coords[1].toFixed(1)}, {hoveredLandmark.coords[2].toFixed(1)}) mm
           </div>
         </div>
       )}
 
-      {/* Visual Mode Active Legend / Overlay Key */}
-      {(colorMode === 'error_heatmap' || colorMode === 'uncertainty' || referenceVertices) && (
+      {/* Reference Provenance Overlay Banner */}
+      {currentMode === 'reference' && (
         <div className="absolute top-14 left-3 pointer-events-none z-20 flex flex-col gap-1.5 font-mono text-[10px]">
-          {referenceVertices && showReferenceCT && (
-            <div className="bg-slate-900/85 backdrop-blur-md px-2.5 py-1 rounded border border-cyan-500/50 text-cyan-200 flex items-center gap-2 shadow-sm">
-              <span className="w-2 h-2 rounded-full bg-cyan-400" />
-              <span>Ground Truth CT (Cyan, 45% Opacity)</span>
+          <div className="bg-slate-900/90 backdrop-blur-md px-3 py-1.5 rounded-lg border border-blue-500/60 text-blue-200 shadow-md">
+            <div className="font-semibold text-blue-400 flex items-center gap-1.5">
+              <CheckCircle2 className="w-3.5 h-3.5 text-blue-400" />
+              <span>VERIFIED REFERENCE CASE: LIDC-IDRI Series ...712518</span>
             </div>
-          )}
-          {colorMode === 'error_heatmap' && (
-            <div className="bg-slate-900/85 backdrop-blur-md px-2.5 py-1.5 rounded border border-slate-700 text-slate-200 flex items-center gap-3 shadow-sm">
-              <span className="font-semibold text-slate-400">SURFACE ERROR:</span>
-              <span className="flex items-center gap-1 text-emerald-400">
-                <span className="w-2 h-2 rounded-full bg-emerald-500" /> &lt;2mm
-              </span>
-              <span className="flex items-center gap-1 text-amber-400">
-                <span className="w-2 h-2 rounded-full bg-amber-500" /> 2-5mm
-              </span>
-              <span className="flex items-center gap-1 text-rose-400">
-                <span className="w-2 h-2 rounded-full bg-rose-500" /> &gt;5mm
-              </span>
+            <div className="text-[10px] text-slate-300 mt-0.5">
+              Left: 2,480.8 mL · Right: 2,543.0 mL · Total: 5,023.8 mL (0.31% discrepancy)
             </div>
-          )}
-          {colorMode === 'uncertainty' && (
-            <div className="bg-slate-900/85 backdrop-blur-md px-2.5 py-1.5 rounded border border-slate-700 text-slate-200 flex items-center gap-3 shadow-sm">
-              <span className="font-semibold text-slate-400">UNCERTAINTY:</span>
-              <span className="flex items-center gap-1 text-cyan-400">
-                <span className="w-2 h-2 rounded-full bg-cyan-500" /> Low (≤4mm)
-              </span>
-              <span className="flex items-center gap-1 text-purple-400">
-                <span className="w-2 h-2 rounded-full bg-purple-500" /> Mid (4-7mm)
-              </span>
-              <span className="flex items-center gap-1 text-pink-400">
-                <span className="w-2 h-2 rounded-full bg-pink-500" /> High (&gt;7mm)
-              </span>
+            <div className="text-[9px] text-slate-400 mt-0.5">
+              Left (Royal Blue, 7,171 V) · Right (Orange, 7,131 V) · Watertight: True
             </div>
-          )}
+          </div>
         </div>
       )}
 
-      {/* Orbit Controls Guide Bottom Pill & Active View Indicator */}
+      {/* Bottom Orbit Guide & Active View */}
       <div className="absolute bottom-3 left-3 right-3 flex items-center justify-between pointer-events-none z-20">
-        <div className="bg-white/90 backdrop-blur-md px-2.5 py-1 rounded text-[10px] text-[#5e4b75] border border-[#e2e8f0] font-mono shadow-xs">
-          Left click: Rotate · Right click: Pan · Scroll: Zoom
+        <div className="bg-slate-900/85 backdrop-blur-md px-2.5 py-1 rounded text-[10px] text-slate-300 border border-slate-700 font-mono shadow-xs">
+          Left Drag: Rotate · Right Drag: Pan · Scroll: Zoom
         </div>
 
-        <div className="text-[10px] font-mono text-amber-900 bg-amber-50/95 backdrop-blur-md px-2.5 py-1 rounded border border-amber-300 flex items-center gap-1.5 shadow-xs font-semibold">
-          <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse" />
+        <div className="text-[10px] font-mono text-amber-300 bg-slate-900/90 backdrop-blur-md px-2.5 py-1 rounded border border-amber-500/50 flex items-center gap-1.5 shadow-xs font-semibold">
+          <span className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse" />
           <span>VIEW: {activeViewName.toUpperCase()}</span>
         </div>
       </div>

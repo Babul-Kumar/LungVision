@@ -115,6 +115,26 @@ export const ctApi = {
     const baseUrl = import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:8000';
     return `${baseUrl}/api/v1/ct/${scanId}/interactive-viewer`;
   },
+
+  getReferenceMeshObj: async (structure: string = 'lungs'): Promise<string> => {
+    const res = await apiClient.get<string>(`/api/v1/ct/reference/mesh?structure=${structure}`, {
+      responseType: 'text',
+      headers: {
+        Accept: 'text/plain',
+      },
+    });
+    return res.data;
+  },
+
+  getReferenceModelData: async (): Promise<any> => {
+    const res = await apiClient.get<any>('/api/v1/ct/reference/model-data');
+    return res.data;
+  },
+
+  getReferenceMetrics: async (): Promise<any> => {
+    const res = await apiClient.get<any>('/api/v1/ct/reference/metrics');
+    return res.data;
+  },
 };
 
 

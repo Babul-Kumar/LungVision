@@ -82,7 +82,7 @@ def test_phase7_architecture_and_parameter_count():
     assert trainable_params == 8071942, f"Expected 8071942 parameters, got {trainable_params}"
 
     # Verify strict state-dict loading with zero missing/unexpected keys
-    ckpt_data = torch.load(CHECKPOINT_PATH, map_location="cpu")
+    ckpt_data = torch.load(CHECKPOINT_PATH, map_location="cpu", weights_only=False)
     state_dict = ckpt_data["model_state_dict"] if "model_state_dict" in ckpt_data else ckpt_data
     missing, unexpected = model.load_state_dict(state_dict, strict=True)
     assert len(missing) == 0, f"Missing keys: {missing}"

@@ -1111,51 +1111,31 @@ export const DualViewXRayPage: React.FC = () => {
                   )
                 }
               >
-                {!reconstructionResult ? (
-                  <div className="h-[460px] border border-dashed border-[#e2e8f0] rounded-xl flex flex-col items-center justify-center p-8 text-center bg-slate-50/50">
-                    <Box className="w-12 h-12 text-amber-600 mb-3 animate-pulse" />
-                    <p className="font-semibold text-[#1a082e] text-sm">3D Surface Reconstruction Ready</p>
-                    <p className="text-xs text-[#5e4b75] mt-1.5 max-w-sm">
-                      Click the "Reconstruct 3D Lung Surface" button above to optimize the Statistical Shape Model against frontal and lateral radiographic silhouettes.
-                    </p>
-                    <Button
-                      variant="primary"
-                      size="sm"
-                      onClick={executeReconstruction}
-                      disabled={isReconstructing}
-                      isLoading={isReconstructing}
-                      className="mt-4"
-                    >
-                      <Sparkles className="w-3.5 h-3.5 mr-1" />
-                      <span>Execute 3D Reconstruction</span>
-                    </Button>
-                  </div>
-                ) : (
-                  <SSM3DReconstructionViewer
-                    vertices={
-                      selectedStructure === 'left_lung' && patientReconstructionResult?.left_lung_mesh?.vertices
-                        ? patientReconstructionResult.left_lung_mesh.vertices
-                        : selectedStructure === 'right_lung' && patientReconstructionResult?.right_lung_mesh?.vertices
-                        ? patientReconstructionResult.right_lung_mesh.vertices
-                        : patientReconstructionResult?.surface_mesh.vertices || reconstructionResult.surface_mesh.vertices
-                    }
-                    faces={
-                      selectedStructure === 'left_lung' && patientReconstructionResult?.left_lung_mesh?.faces
-                        ? patientReconstructionResult.left_lung_mesh.faces
-                        : selectedStructure === 'right_lung' && patientReconstructionResult?.right_lung_mesh?.faces
-                        ? patientReconstructionResult.right_lung_mesh.faces
-                        : patientReconstructionResult?.surface_mesh.faces || reconstructionResult.surface_mesh.faces
-                    }
-                    referenceVertices={patientReconstructionResult?.reference_ct_mesh?.vertices}
-                    referenceFaces={patientReconstructionResult?.reference_ct_mesh?.faces}
-                    vertexErrors={patientReconstructionResult?.comparison_metrics?.vertex_errors}
-                    uncertainties={patientReconstructionResult?.surface_mesh?.uncertainties_mm}
-                    cardiacMesh={reconstructionResult.cardiac_mesh}
-                    landmarks={reconstructionResult.surface_mesh.landmarks}
-                    onExportObj={handleExportObj}
-                    isExporting={isExportingObj}
-                  />
-                )}
+                <SSM3DReconstructionViewer
+                  initialMode={reconstructionResult ? 'live' : 'reference'}
+                  vertices={
+                    selectedStructure === 'left_lung' && patientReconstructionResult?.left_lung_mesh?.vertices
+                      ? patientReconstructionResult.left_lung_mesh.vertices
+                      : selectedStructure === 'right_lung' && patientReconstructionResult?.right_lung_mesh?.vertices
+                      ? patientReconstructionResult.right_lung_mesh.vertices
+                      : patientReconstructionResult?.surface_mesh.vertices || reconstructionResult?.surface_mesh?.vertices
+                  }
+                  faces={
+                    selectedStructure === 'left_lung' && patientReconstructionResult?.left_lung_mesh?.faces
+                      ? patientReconstructionResult.left_lung_mesh.faces
+                      : selectedStructure === 'right_lung' && patientReconstructionResult?.right_lung_mesh?.faces
+                      ? patientReconstructionResult.right_lung_mesh.faces
+                      : patientReconstructionResult?.surface_mesh.faces || reconstructionResult?.surface_mesh?.faces
+                  }
+                  referenceVertices={patientReconstructionResult?.reference_ct_mesh?.vertices}
+                  referenceFaces={patientReconstructionResult?.reference_ct_mesh?.faces}
+                  vertexErrors={patientReconstructionResult?.comparison_metrics?.vertex_errors}
+                  uncertainties={patientReconstructionResult?.surface_mesh?.uncertainties_mm}
+                  cardiacMesh={reconstructionResult?.cardiac_mesh}
+                  landmarks={reconstructionResult?.surface_mesh?.landmarks}
+                  onExportObj={handleExportObj}
+                  isExporting={isExportingObj}
+                />
               </Card>
             </div>
 

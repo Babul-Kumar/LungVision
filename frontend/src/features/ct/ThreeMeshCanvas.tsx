@@ -262,54 +262,84 @@ export const ThreeMeshCanvas: React.FC<ThreeMeshCanvasProps> = ({
           }
 
           let totalVerts = 0;
-          let meshColor = 0xf4aba6; // Organic visceral pleura living pulmonary pink
-          let opacity = 0.94;
-          let clearcoatVal = 0.65;
-          let roughnessVal = 0.32;
-          let metalnessVal = 0.04;
-          let transmissionVal = 0.16;
 
-          if (structure.includes('heart')) {
-            meshColor = 0xbe123c; // Crimson burgundy rose for heart
-            opacity = 0.96;
-            clearcoatVal = 0.6;
-            roughnessVal = 0.25;
-            transmissionVal = 0.05;
-          } else if (structure.includes('airway') || structure.includes('trachea')) {
-            meshColor = 0xf59e0b; // Rich Marigold amber for airways
-            opacity = 0.95;
-            clearcoatVal = 0.5;
-            roughnessVal = 0.35;
-            transmissionVal = 0.08;
-          } else if (structure.includes('left_lung')) {
-            meshColor = 0xf1f5f9; // Ice silver platinum left lung
-            opacity = 0.94;
-          } else if (structure.includes('right_lung')) {
-            meshColor = 0xfef3c7; // Warm champagne gold right lung
-            opacity = 0.94;
-          }
-
-          const material = new THREE.MeshPhysicalMaterial({
-            color: meshColor,
-            roughness: roughnessVal,
-            metalness: metalnessVal,
-            clearcoat: clearcoatVal,
-            clearcoatRoughness: 0.12,
-            transmission: transmissionVal,
+          // Signature Notebook Color & Material Settings:
+          // Left lung (Label 3): royalblue (#4169E1), opacity 0.65
+          // Right lung (Label 4): orange (#FFA500), opacity 0.65
+          const leftLungMaterial = new THREE.MeshPhysicalMaterial({
+            color: 0x4169e1, // Royal Blue
+            roughness: 0.35,
+            metalness: 0.05,
+            clearcoat: 0.60,
+            clearcoatRoughness: 0.15,
+            transmission: 0.12,
             ior: 1.34,
-            reflectivity: 0.5,
-            sheen: 0.4,
-            sheenColor: new THREE.Color(0xffccd5),
             transparent: true,
-            opacity: opacity,
+            opacity: 0.65,
             side: THREE.DoubleSide,
-            wireframe: false,
           });
+
+          const rightLungMaterial = new THREE.MeshPhysicalMaterial({
+            color: 0xffa500, // Vibrant Orange
+            roughness: 0.35,
+            metalness: 0.05,
+            clearcoat: 0.60,
+            clearcoatRoughness: 0.15,
+            transmission: 0.12,
+            ior: 1.34,
+            transparent: true,
+            opacity: 0.65,
+            side: THREE.DoubleSide,
+          });
+
+          const cardiacMaterial = new THREE.MeshPhysicalMaterial({
+            color: 0xbe123c, // Deep crimson burgundy for heart
+            roughness: 0.28,
+            metalness: 0.04,
+            clearcoat: 0.65,
+            clearcoatRoughness: 0.12,
+            transmission: 0.05,
+            transparent: true,
+            opacity: 0.92,
+            side: THREE.DoubleSide,
+          });
+
+          const airwayMaterial = new THREE.MeshPhysicalMaterial({
+            color: 0xf59e0b, // Amber gold for airways
+            roughness: 0.35,
+            metalness: 0.04,
+            clearcoat: 0.50,
+            clearcoatRoughness: 0.15,
+            transparent: true,
+            opacity: 0.90,
+            side: THREE.DoubleSide,
+          });
+
+          const defaultMaterial = structure.includes('left')
+            ? leftLungMaterial
+            : structure.includes('right')
+            ? rightLungMaterial
+            : structure.includes('heart')
+            ? cardiacMaterial
+            : structure.includes('airway') || structure.includes('trachea')
+            ? airwayMaterial
+            : leftLungMaterial;
 
           obj.traverse((child) => {
             if ((child as THREE.Mesh).isMesh) {
               const mesh = child as THREE.Mesh;
-              mesh.material = material;
+              const nameLower = (mesh.name || '').toLowerCase();
+              if (nameLower.includes('lung_3') || nameLower.includes('left')) {
+                mesh.material = leftLungMaterial;
+              } else if (nameLower.includes('lung_4') || nameLower.includes('right')) {
+                mesh.material = rightLungMaterial;
+              } else if (nameLower.includes('cardiac') || nameLower.includes('heart')) {
+                mesh.material = cardiacMaterial;
+              } else if (nameLower.includes('airway') || nameLower.includes('trachea')) {
+                mesh.material = airwayMaterial;
+              } else {
+                mesh.material = defaultMaterial;
+              }
               mesh.geometry.computeVertexNormals();
               totalVerts += mesh.geometry.attributes.position.count;
             }

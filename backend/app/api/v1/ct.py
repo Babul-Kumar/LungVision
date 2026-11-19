@@ -39,6 +39,40 @@ async def upload_ct_scan(
 
 
 @router.get(
+    "/reference/mesh",
+    summary="Stream Authoritative Reference 3D Surface Mesh (OBJ)"
+)
+async def get_reference_mesh(
+    structure: str = Query("lungs", description="Anatomical structure: 'lungs', 'left_lung', 'right_lung'"),
+    download: bool = Query(False, description="If true, sets attachment header for file download")
+):
+    """Streams the verified authoritative Wavefront OBJ mesh directly from Viewer Result."""
+    obj_data = await run_in_threadpool(ct_service.get_reference_mesh_obj, structure=structure)
+    headers = {}
+    if download:
+        headers["Content-Disposition"] = f'attachment; filename="lungvision_reference_{structure}.obj"'
+    return PlainTextResponse(content=obj_data, media_type="text/plain", headers=headers)
+
+
+@router.get(
+    "/reference/model-data",
+    summary="Get Reference 3D Model Data JSON"
+)
+async def get_reference_model_data():
+    """Returns the verified reference 3D model data with vertex coordinates, face indices, colors, and 12 LUNA16 nodules."""
+    return await run_in_threadpool(ct_service.get_reference_model_data)
+
+
+@router.get(
+    "/reference/metrics",
+    summary="Get Reference Volumetry & Topology Quality Metrics"
+)
+async def get_reference_metrics():
+    """Returns certified volumetric and mesh quality validation metrics from notebook audits."""
+    return await run_in_threadpool(ct_service.get_reference_metrics)
+
+
+@router.get(
     "/{scan_id}",
     response_model=CTMetadataResponse,
     summary="Get CT Scan Summary"
