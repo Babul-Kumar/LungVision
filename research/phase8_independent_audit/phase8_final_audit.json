@@ -4,6 +4,7 @@
   "timestamp": "2026-11-19T14:45:00Z",
   "git_branch": "phase8-independent-audit",
   "base_commit": "f19384f",
+  "audit_commit": "a4f8784",
   "frozen_model": {
     "checkpoint_id": "msd121_224_weighted_bce_direct",
     "architecture": "MultiScaleDenseNet121",
