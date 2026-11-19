@@ -15,6 +15,7 @@ import json
 import math
 import os
 import time
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
@@ -25,6 +26,7 @@ import trimesh
 from backend.app.config import BASE_DIR, settings
 from backend.app.core.errors import ResourceNotFoundError
 from backend.app.core.logging import logger
+from backend.app.schemas.reconstruction import ReconstructionProvenance, ReconstructionState
 
 
 SSM_MODEL_PATH = BASE_DIR / "data" / "3d_reconstruction" / "ssm_lung_pca_v1.json"
@@ -468,6 +470,25 @@ class SSMReconstructionService:
             surface_mesh_dict["vertices"] = [[round(c, 3) for c in v] for v in reconstructed_verts.tolist()]
             surface_mesh_dict["faces"] = self.faces.tolist()
 
+        provenance = ReconstructionProvenance(
+            reconstruction_mode=ReconstructionState.LEGACY_SSM,
+            geometry_source="PARAMETRIC_SSM_BASELINE (ssm_lung_pca_v1.json)",
+            template_identifier="ssm_lung_pca_v1",
+            template_version="1.0.0",
+            template_hash_sha256="92714969943dbdaf081c7b11b90a7b85e0023649fbf9594cfb1ce8e783746df3",
+            reconstruction_method="PROJECTION_SSM_OPTIMIZATION (L-BFGS-B)",
+            patient_id="PROJECTION_FIT",
+            shape_coefficients=[round(float(c), 4) for c in optimal_b],
+            optimization_status="CONVERGED" if res.success else "PARTIAL",
+            mesh_topology_status="PARAMETRIC_PRIOR",
+            volume_calculation_method="DISCRETE_GAUSS_DIVERGENCE_SURFACE_INTEGRATION",
+            uncertainty_metadata={
+                "mean_vertex_uncertainty_mm": round(mean_uncertainty_mm, 2),
+                "max_vertex_uncertainty_mm": round(max_uncertainty_mm, 2)
+            },
+            timestamp_utc=datetime.now(timezone.utc).isoformat()
+        )
+
         result_payload: Dict[str, Any] = {
             "success": True,
             "status": "converged" if res.success else "partial",
@@ -484,6 +505,7 @@ class SSMReconstructionService:
             },
             "volumetry": volumes,
             "surface_mesh": surface_mesh_dict,
+            "provenance": provenance,
             "disclaimer": "SSM surface reconstruction represents macroscopic organ boundary geometry. Internal Hounsfield Unit density is not synthesized."
         }
 

@@ -88,6 +88,30 @@ export interface MeshDescriptor {
   topology_audit?: MeshTopologyAudit;
 }
 
+export type ReconstructionState =
+  | 'REFERENCE_CT'
+  | 'ANATOMICAL_BASELINE'
+  | 'PATIENT_SPECIFIC'
+  | 'LEGACY_SSM'
+  | 'RECONSTRUCTION_PENDING'
+  | 'RECONSTRUCTION_FAILED';
+
+export interface ReconstructionProvenance {
+  reconstruction_mode: ReconstructionState;
+  geometry_source: string;
+  template_identifier: string;
+  template_version: string;
+  template_hash_sha256: string;
+  reconstruction_method: string;
+  patient_id?: string;
+  shape_coefficients?: number[];
+  optimization_status: string;
+  mesh_topology_status: string;
+  volume_calculation_method: string;
+  uncertainty_metadata?: Record<string, any>;
+  timestamp_utc: string;
+}
+
 export interface SSMReconstructionResponse {
   success: boolean;
   status: string;
@@ -98,6 +122,7 @@ export interface SSMReconstructionResponse {
   volumetry: OrganVolumetry;
   surface_mesh: MeshDescriptor;
   cardiac_mesh?: CardiacMeshDescriptor;
+  provenance?: ReconstructionProvenance;
   disclaimer?: string;
 }
 
@@ -178,5 +203,6 @@ export interface DualViewReconstructionResponse {
     confidence_margin_pct: number;
   };
   mesh_verification_status?: string;
+  provenance?: ReconstructionProvenance;
   disclaimer?: string;
 }

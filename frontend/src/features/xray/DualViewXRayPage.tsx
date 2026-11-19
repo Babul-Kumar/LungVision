@@ -195,18 +195,24 @@ export const DualViewXRayPage: React.FC = () => {
     };
   }, [location.state]);
 
-  // Fetch SSM Model Metadata on mount
+  // Fetch SSM Model Metadata and Canonical Anatomical Baseline on mount
   useEffect(() => {
     let isCancelled = false;
-    const fetchInfo = async () => {
+    const fetchInitialData = async () => {
       try {
-        const info = await reconstructionApi.getModelInfo();
-        if (!isCancelled) setSsmModelInfo(info);
+        const [info, baseline] = await Promise.all([
+          reconstructionApi.getModelInfo().catch(() => null),
+          reconstructionApi.getCanonicalBaseline().catch(() => null),
+        ]);
+        if (!isCancelled) {
+          if (info) setSsmModelInfo(info);
+          if (baseline) setPatientReconstructionResult(baseline);
+        }
       } catch (err) {
-        console.warn('SSM model metadata not available yet:', err);
+        console.warn('Reconstruction initialization warning:', err);
       }
     };
-    fetchInfo();
+    fetchInitialData();
     return () => {
       isCancelled = true;
     };
@@ -357,6 +363,9 @@ export const DualViewXRayPage: React.FC = () => {
         } catch (pErr) {
           console.warn('Patient-specific reconstruction endpoint fallback:', pErr);
         }
+      } else {
+        // If no radiographs uploaded, switch to legacy parametric prior optimization
+        setPatientReconstructionResult(null);
       }
 
       // 2. Also run projection optimization fit for full telemetry compatibility
@@ -1115,7 +1124,7 @@ export const DualViewXRayPage: React.FC = () => {
                 }
               >
                 <SSM3DReconstructionViewer
-                  initialMode={reconstructionResult ? 'live' : 'reference'}
+                  initialMode={patientReconstructionResult || reconstructionResult ? 'live' : 'reference'}
                   leftLungMesh={patientReconstructionResult?.left_lung_mesh}
                   rightLungMesh={patientReconstructionResult?.right_lung_mesh}
                   volumetry={patientReconstructionResult?.volumetry || reconstructionResult?.volumetry}
@@ -1138,11 +1147,12 @@ export const DualViewXRayPage: React.FC = () => {
                   vertexErrors={patientReconstructionResult?.comparison_metrics?.vertex_errors}
                   uncertainties={patientReconstructionResult?.surface_mesh?.uncertainties_mm}
                   cardiacMesh={reconstructionResult?.cardiac_mesh}
-                  landmarks={reconstructionResult?.surface_mesh?.landmarks}
+                  landmarks={patientReconstructionResult?.surface_mesh?.landmarks || reconstructionResult?.surface_mesh?.landmarks}
                   onExportObj={handleExportObj}
                   isExporting={isExportingObj}
                   meshVerificationStatus={patientReconstructionResult?.mesh_verification_status}
                   topologyAudit={patientReconstructionResult?.surface_mesh?.topology_audit}
+                  provenance={patientReconstructionResult?.provenance || reconstructionResult?.provenance}
                 />
               </Card>
             </div>

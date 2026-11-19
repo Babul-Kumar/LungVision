@@ -79,6 +79,7 @@ async def fit_ssm_from_projections(
             volumetry=result["volumetry"],
             surface_mesh=result["surface_mesh"],
             cardiac_mesh=result.get("cardiac_mesh"),
+            provenance=result.get("provenance"),
             disclaimer=result["disclaimer"]
         )
     except Exception as e:
@@ -190,4 +191,24 @@ async def reconstruct_patient_specific_3d(
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=f"Patient-specific 3D reconstruction failed: {str(e)}"
+        )
+
+
+@router.get(
+    "/3d/canonical-baseline",
+    response_model=DualViewReconstructionResponse,
+    summary="Retrieve Canonical Undeformed 3D Anatomical Baseline Template",
+    description="Returns the un-deformed 14,302-vertex CT canonical template mesh with explicit ANATOMICAL_BASELINE provenance."
+)
+async def get_canonical_anatomical_baseline() -> DualViewReconstructionResponse:
+    """Returns canonical reference template without patient-specific deformation."""
+    try:
+        response = await run_in_threadpool(
+            patient_reconstruction_service.get_anatomical_baseline
+        )
+        return response
+    except Exception as e:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Failed to retrieve canonical baseline template: {str(e)}"
         )

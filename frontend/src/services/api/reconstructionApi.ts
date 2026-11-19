@@ -36,6 +36,13 @@ export const reconstructionApi = {
     return res.data;
   },
 
+  getCanonicalBaseline: async (): Promise<DualViewReconstructionResponse> => {
+    const res = await apiClient.get<DualViewReconstructionResponse>(
+      '/api/v1/reconstruction/3d/canonical-baseline'
+    );
+    return res.data;
+  },
+
   getTemplateMeshObj: async (): Promise<string> => {
     const res = await apiClient.get<string>('/api/v1/reconstruction/ssm/template-mesh', {
       headers: { Accept: 'text/plain' },

@@ -4,9 +4,37 @@ Schema: backend/app/schemas/reconstruction.py
 Version: 5.0.0
 """
 
+from enum import Enum
 from typing import Any, Dict, List, Optional
 from pydantic import BaseModel, Field
 from backend.app.schemas.common import StandardResponse
+
+
+class ReconstructionState(str, Enum):
+    """Authoritative state model for 3D thoracic reconstruction workflows (Phase 8.3)."""
+    REFERENCE_CT = "REFERENCE_CT"
+    ANATOMICAL_BASELINE = "ANATOMICAL_BASELINE"
+    PATIENT_SPECIFIC = "PATIENT_SPECIFIC"
+    LEGACY_SSM = "LEGACY_SSM"
+    RECONSTRUCTION_PENDING = "RECONSTRUCTION_PENDING"
+    RECONSTRUCTION_FAILED = "RECONSTRUCTION_FAILED"
+
+
+class ReconstructionProvenance(BaseModel):
+    """Rigorous scientific geometry provenance tracking contract (Phase 8.3)."""
+    reconstruction_mode: ReconstructionState = Field(..., description="Active reconstruction state")
+    geometry_source: str = Field(..., description="Origin of 3D geometry")
+    template_identifier: str = Field(default="lungvision_canonical_ct_v1", description="Identifier of base template")
+    template_version: str = Field(default="1.0.0", description="Version of template mesh")
+    template_hash_sha256: str = Field(default="704e2dad249c71a7377ccbf8cb71b3d4b7fddddda85ab1f3ba2a4fb2aaf9d28a", description="SHA-256 of combined canonical mesh")
+    reconstruction_method: str = Field(..., description="Method used to produce mesh")
+    patient_id: Optional[str] = Field(default=None, description="Anonymized patient identifier")
+    shape_coefficients: List[float] = Field(default_factory=list, description="Deformation mode coefficients applied to template")
+    optimization_status: str = Field(default="CONVERGED", description="Optimizer status")
+    mesh_topology_status: str = Field(default="VERIFIED", description="Topological status from MeshTopologyAudit")
+    volume_calculation_method: str = Field(default="DISCRETE_GAUSS_DIVERGENCE_SURFACE_INTEGRATION", description="Method used for volumetry")
+    uncertainty_metadata: Dict[str, Any] = Field(default_factory=dict, description="Uncertainty bounds and confidence metrics")
+    timestamp_utc: str = Field(..., description="ISO 8601 UTC timestamp of synthesis")
 
 
 class ModeDescriptor(BaseModel):
@@ -115,6 +143,7 @@ class SSMReconstructionResponse(StandardResponse):
     volumetry: OrganVolumetry
     surface_mesh: MeshDescriptor
     cardiac_mesh: Optional[CardiacMeshDescriptor] = None
+    provenance: Optional[ReconstructionProvenance] = None
 
 
 class SSMDeformRequest(BaseModel):
@@ -189,4 +218,5 @@ class DualViewReconstructionResponse(StandardResponse):
     comparison_metrics: Optional[ComparisonMetrics] = None
     uncertainty: Dict[str, float]
     mesh_verification_status: str = Field(default="VERIFIED", description="Overall topological verification status across reconstructed meshes")
+    provenance: Optional[ReconstructionProvenance] = None
     disclaimer: str

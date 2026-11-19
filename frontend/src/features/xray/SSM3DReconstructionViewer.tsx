@@ -16,7 +16,7 @@ import {
 } from 'lucide-react';
 import { Button } from '@/components/common/Button';
 import { ctApi } from '@/services/api/ctApi';
-import { MeshTopologyAudit } from '@/types/reconstruction';
+import { MeshTopologyAudit, ReconstructionProvenance } from '@/types/reconstruction';
 
 interface SSM3DReconstructionViewerProps {
   objData?: string | null;
@@ -62,6 +62,7 @@ interface SSM3DReconstructionViewerProps {
   showModeToggle?: boolean;
   meshVerificationStatus?: string;
   topologyAudit?: MeshTopologyAudit | null;
+  provenance?: ReconstructionProvenance | null;
 }
 
 interface HoveredLandmarkInfo {
@@ -94,6 +95,7 @@ export const SSM3DReconstructionViewer: React.FC<SSM3DReconstructionViewerProps>
   showModeToggle = true,
   meshVerificationStatus,
   topologyAudit,
+  provenance,
 }) => {
   const mountRef = useRef<HTMLDivElement>(null);
 
@@ -975,7 +977,15 @@ export const SSM3DReconstructionViewer: React.FC<SSM3DReconstructionViewerProps>
               }`}
             />
             <span className="font-semibold text-[#1a082e] font-mono">
-              {currentMode === 'reference' ? 'CT Reference Benchmark' : 'SSM Surface'}
+              {currentMode === 'reference'
+                ? 'CT Reference Benchmark'
+                : provenance?.reconstruction_mode === 'ANATOMICAL_BASELINE'
+                ? 'Anatomical Baseline'
+                : provenance?.reconstruction_mode === 'PATIENT_SPECIFIC'
+                ? 'Patient-Specific CT'
+                : provenance?.reconstruction_mode === 'LEGACY_SSM'
+                ? 'Legacy Parametric SSM'
+                : 'SSM Surface'}
             </span>
             <span className="text-slate-300">|</span>
             <span className="text-[#5e4b75]">{vertexCount.toLocaleString()} Verts</span>
@@ -1254,19 +1264,27 @@ export const SSM3DReconstructionViewer: React.FC<SSM3DReconstructionViewerProps>
           <div className="bg-slate-900/90 backdrop-blur-md px-3 py-1.5 rounded-lg border border-amber-500/60 text-amber-200 shadow-md">
             <div className="font-semibold text-amber-400 flex items-center gap-1.5">
               <Sparkles className="w-3.5 h-3.5 text-amber-400" />
-              <span>PATIENT-SPECIFIC 3D RECONSTRUCTION (LIVE)</span>
+              <span>
+                {provenance?.reconstruction_mode === 'ANATOMICAL_BASELINE'
+                  ? 'CANONICAL ANATOMICAL BASELINE (14,302 V) · Awaiting Patient Radiographs'
+                  : provenance?.reconstruction_mode === 'PATIENT_SPECIFIC'
+                  ? 'PATIENT-SPECIFIC 3D ANATOMY (14,302 V) · Dual-View Neural Synthesis'
+                  : provenance?.reconstruction_mode === 'LEGACY_SSM'
+                  ? 'LEGACY PARAMETRIC SSM (6,737 V) · Low-Order Deformation Fallback'
+                  : 'PATIENT-SPECIFIC 3D RECONSTRUCTION (LIVE)'}
+              </span>
             </div>
             <div className="text-[10px] text-slate-300 mt-0.5">
               {volumetry
                 ? `Left: ${volumetry.left_lung_ml.toFixed(1)} mL · Right: ${volumetry.right_lung_ml.toFixed(1)} mL · Total: ${volumetry.total_lung_volume_ml.toFixed(1)} mL`
                 : 'Bilateral Anatomical Surface · Divergence Volumetry'}
             </div>
-            <div className="text-[9px] mt-0.5 flex items-center gap-2">
+            <div className="text-[9px] mt-0.5 flex flex-wrap items-center gap-2">
               <span className="text-slate-400">{`Surface: ${vertexCount.toLocaleString()} V · ${faceCount.toLocaleString()} F`}</span>
               <span className="text-slate-500">·</span>
               <span
                 className={
-                  (meshVerificationStatus === 'VERIFIED' || topologyAudit?.status === 'VERIFIED')
+                  (meshVerificationStatus === 'VERIFIED' || topologyAudit?.status === 'VERIFIED' || provenance?.mesh_topology_status === 'VERIFIED')
                     ? 'text-emerald-400 font-semibold'
                     : (meshVerificationStatus === 'NOT_WATERTIGHT' || topologyAudit?.status === 'NOT_WATERTIGHT')
                     ? 'text-amber-400 font-semibold'
@@ -1275,7 +1293,7 @@ export const SSM3DReconstructionViewer: React.FC<SSM3DReconstructionViewerProps>
                     : 'text-slate-400'
                 }
               >
-                {meshVerificationStatus === 'VERIFIED' || topologyAudit?.status === 'VERIFIED'
+                {meshVerificationStatus === 'VERIFIED' || topologyAudit?.status === 'VERIFIED' || provenance?.mesh_topology_status === 'VERIFIED'
                   ? 'Topology: Verified Watertight 2-Manifold'
                   : meshVerificationStatus === 'NOT_WATERTIGHT' || topologyAudit?.status === 'NOT_WATERTIGHT'
                   ? 'Topology: Open Boundary / Not Watertight (Unverified Volumetry)'
@@ -1283,6 +1301,12 @@ export const SSM3DReconstructionViewer: React.FC<SSM3DReconstructionViewerProps>
                   ? 'Topology: Invalid Mesh'
                   : 'Topology: Audit Pending'}
               </span>
+              {provenance?.reconstruction_method && (
+                <>
+                  <span className="text-slate-500">·</span>
+                  <span className="text-sky-300">{provenance.reconstruction_method}</span>
+                </>
+              )}
             </div>
           </div>
         </div>

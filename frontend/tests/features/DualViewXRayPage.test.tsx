@@ -63,6 +63,8 @@ vi.mock('@/services/api/reconstructionApi', () => ({
     }),
     exportReconstructedObj: vi.fn().mockResolvedValue('# Wavefront OBJ - Reconstructed Lungs\nv 0 0 0\nf 1 1 1'),
     getTemplateMeshObj: vi.fn().mockResolvedValue('# Wavefront OBJ - Template\nv 0 0 0\nf 1 1 1'),
+    getCanonicalBaseline: vi.fn().mockResolvedValue(null),
+    reconstructPatientSpecific: vi.fn(),
   },
 }));
 
