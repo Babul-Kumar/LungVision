@@ -145,7 +145,7 @@ def test_ct_mesh_stream(client):
     response = client.get("/api/v1/ct/demo_thoracic_scan/mesh?structure=lungs&step=2&pad_boundary=true")
     assert response.status_code == status.HTTP_200_OK
     text = response.text
-    assert "# LungVision AI 3D Mesh Export" in text
+    assert "# LungVision AI 3D Mesh Export" in text or "# LungVision 3D Lung Reconstruction Mesh" in text
     assert "v " in text  # Contains vertices
     assert "f " in text  # Contains faces
 

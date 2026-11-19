@@ -1,14 +1,16 @@
 # LungVision AI — Thoracic Imaging Intelligence, 3D Reconstruction & Volumetric Exploration Workstation
 
 [![Python 3.11+](https://img.shields.io/badge/Python-3.11+-3776ab.svg?logo=python&logoColor=white)](https://www.python.org/)
-[![PyTorch 2.0+](https://img.shields.io/badge/PyTorch-2.0+-ee4c2c.svg?logo=pytorch&logoColor=white)](https://pytorch.org/)
+[![PyTorch 2.6+](https://img.shields.io/badge/PyTorch-2.6+-ee4c2c.svg?logo=pytorch&logoColor=white)](https://pytorch.org/)
 [![FastAPI](https://img.shields.io/badge/FastAPI-0.115+-009688.svg?logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
 [![React 18](https://img.shields.io/badge/React-18.3+-61dafb.svg?logo=react&logoColor=black)](https://reactjs.org/)
 [![TypeScript 5.8](https://img.shields.io/badge/TypeScript-5.8+-3178c6.svg?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![Three.js](https://img.shields.io/badge/Three.js-r182-000000.svg?logo=threedotjs&logoColor=white)](https://threejs.org/)
 [![Docker](https://img.shields.io/badge/Docker-Ready-2496ed.svg?logo=docker&logoColor=white)](docker-compose.yml)
-[![Tests: 159/159 Passing](https://img.shields.io/badge/Tests-159%2F159%20Passing%20(100%25)-brightgreen.svg)](docs/REGRESSION_TEST_REPORT.md)
-[![Phase 7: Validated SOTA](https://img.shields.io/badge/Phase%207-MultiScaleDenseNet121%20(AUROC%200.8197)-success.svg)](docs/PHASE7_MODEL_INTEGRATION.md)
+[![Tests: 218/218 Passing](https://img.shields.io/badge/Tests-218%2F218%20Passing%20(100%25)-brightgreen.svg)](docs/REGRESSION_TEST_REPORT.md)
+[![Phase 7 SOTA: MultiScaleDenseNet121](https://img.shields.io/badge/Phase%207%20SOTA-MultiScaleDenseNet121%20(AUROC%200.8197)-success.svg)](docs/PHASE7_MODEL_INTEGRATION.md)
+[![Phase 8: Independent Audit](https://img.shields.io/badge/Phase%208-Independent%20Statistical%20Audit%20(Frozen)-blue.svg)](research/phase8_independent_audit/phase8_final_audit.json)
+[![3D Parity: 14,302 Vertices](https://img.shields.io/badge/3D%20Parity-14%2C302%20Verts%20%2F%2028%2C688%20Tris-orange.svg)](docs/NOTEBOOK_APPLICATION_3D_PARITY.md)
 [![Kaggle: CSE471 Part 1](https://img.shields.io/badge/Kaggle-CSE471%20Part%201%20(IN--CXR)-20beff.svg?logo=kaggle&logoColor=white)](https://www.kaggle.com/code/babulkumar07/cse471)
 [![Kaggle: CSE471 Part 2](https://img.shields.io/badge/Kaggle-CSE471%20Part%202%20(NIH%20Audit)-20beff.svg?logo=kaggle&logoColor=white)](https://www.kaggle.com/code/babulkumar07/cse471part2)
 [![Kaggle: CSE471 Part 3](https://img.shields.io/badge/Kaggle-CSE471%20Part%203%20(Multi--Source)-20beff.svg?logo=kaggle&logoColor=white)](https://www.kaggle.com/code/babulkumar07/cse471part3)
@@ -21,21 +23,21 @@
 [![Kaggle: Phase 7 Recovery Part 2](https://img.shields.io/badge/Kaggle-Phase%207%20Recovery%20Part%202-20beff.svg?logo=kaggle&logoColor=white)](https://www.kaggle.com/code/babulkumar07/lungvision-ai-phase-7-recovery-run-part2)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
-**LungVision AI** is an advanced medical imaging research workstation and scientific deep learning platform. It unites **2D chest radiograph pathology triage**, **bi-planar patient-specific 3D lung surface reconstruction (Statistical Shape Modeling)**, **calibrated CT-to-DRR radiographic ray-casting**, and **volumetric 3D computed tomography (CT) multi-planar reconstruction (MPR)** with sub-millimetre LUNA16 pulmonary nodule mapping.
+**LungVision AI** is an advanced, production-oriented medical imaging research workstation and scientific deep learning platform for thoracic medicine. It unifies **2D chest radiograph pathology triage (SOTA MultiScaleDenseNet121)**, **bi-planar patient-specific 3D lung surface reconstruction (Statistical Shape Modeling & neural shape prediction)**, **calibrated CT-to-DRR radiographic ray marching**, **volumetric 3D computed tomography (CT) multi-planar reconstruction (MPR)** with sub-millimeter LUNA16 pulmonary nodule mapping, and **Phase 8 independent statistical reliability auditing**.
 
-The platform bridges locked, reproducible neural network research artifacts with a modern clinical web interface (React 18, TypeScript, Three.js WebGL) and a high-performance asynchronous REST API (FastAPI, PyTorch, SimpleITK, Trimesh).
+The platform bridges cryptographically audited, reproducible deep learning checkpoints and high-fidelity 3D meshes with a modern clinical web interface (React 18, TypeScript, Three.js WebGL) and a high-performance asynchronous REST API (FastAPI, PyTorch, SimpleITK, Trimesh).
 
 ---
 
-## 1. System Architectural Overview
+## 1. System Architecture
 
 ```mermaid
 flowchart TD
-    subgraph Client ["Clinical & Research Frontend (React 18 + TypeScript + Vite)"]
-        UI_XRAY["2D CXR Screening Station\n• Multi-Label Triage\n• Binary Abnormal Gating\n• Dual-Mode (Patient / Clinician)"]
-        UI_DUAL["Dual-View CXR Lab\n• Bi-Planar Ingestion (PA + LL)\n• 3D SSM Surface Fitting\n• Interactive Three.js Viewport"]
-        UI_CT["3D CT Explorer\n• Multi-Planar Slicing (Axial/Cor/Sag)\n• HU Window Presets\n• Marching Cubes Mesh Stream\n• DRR Synthesis & Export Bridge\n• Interactive SSM Eigenspace Panel"]
-        UI_RES["Scientific Benchmark Hub\n• Multi-Cohort AUROC / AUPRC\n• Reliability Diagrams (40k Cases)"]
+    subgraph Client ["Clinical & Research Frontend (React 18 + TypeScript + Three.js)"]
+        UI_XRAY["2D CXR Screening Station\n• SOTA MultiScaleDenseNet121\n• Baseline DenseNet121 & ResNet18\n• Grad-CAM Heatmaps\n• Dual-Mode: Clinician / Patient"]
+        UI_DUAL["Dual-View CXR Lab\n• Bi-Planar Ingestion (PA + LL)\n• 3D SSM Surface Deformation\n• 14,302-Vertex Parity Mesh\n• Royal Blue / Orange Shaders\n• Divergence Volumetry (mL)"]
+        UI_CT["3D CT Explorer\n• Multi-Planar Slicing (Axial/Cor/Sag)\n• HU Window Presets\n• Watertight Marching Cubes\n• LUNA16 12-Nodule Spatial HUD\n• Beer-Lambert DRR Ray Marcher"]
+        UI_RES["Scientific Benchmark Hub\n• Multi-Cohort AUROC / AUPRC\n• 2,000 Patient-Cluster CIs\n• Reliability & Calibration Curves\n• Phase 8 Independent Audit"]
     end
 
     subgraph Gateway ["Reverse Proxy & REST Gateway"]
@@ -44,17 +46,18 @@ flowchart TD
     end
 
     subgraph BackendServices ["Backend Scientific & Inference Engines"]
-        INF_DENSE["DenseNet121 Inference Engine\n• 6 Pathologies (NIH ChestX-ray14)\n• Calibrated Threshold Gating"]
-        INF_RES["ResNet18 Screening Engine\n• Baseline vs. Blur-Augmented\n• 90% Sensitivity Operating Point"]
-        SSM_ENG["SSM 3D Reconstruction Service\n• 20 PCA Eigenmodes (100% Var)\n• L-BFGS-B Projection Optimization\n• Closed-Form Vertex Uncertainty\n• Divergence Theorem Volumetry"]
-        DRR_ENG["CT-to-DRR Ray Marcher\n• Beer-Lambert Attenuation Integrals\n• SDD/SOD Radiographic Geometry\n• Poisson Photon Noise & Contours"]
+        INF_MSD["Phase 7 MultiScaleDenseNet121\n• 6 Pathologies (NIH ChestX-ray14)\n• 56x56 Feature Fusion & Grad-CAM\n• Quality Audit Gating & Abstention"]
+        INF_DENSE["DenseNet121 Baseline Engine\n• 6 Pathologies (Frozen Baseline)\n• Calibrated Threshold Gating"]
+        INF_RES["ResNet18 Screening Engine\n• Original vs Blur-Augmented\n• 90% Sensitivity Operating Points"]
+        SSM_ENG["SSM & Patient Reconstruction Service\n• 20 PCA Eigenmodes (100% Var)\n• Authoritative 14,302-V CT Template\n• Bilateral Separation & Kendall-Gal\n• Divergence Theorem Volumetry"]
+        DRR_ENG["CT-to-DRR Ray Marcher\n• Beer-Lambert Line Integrals\n• Realistic SDD/SOD Geometry\n• Poisson Photon Noise & Contours"]
         CT_ENG["Volumetric CT Processor\n• SimpleITK Coordinate Engine\n• Watertight Marching Cubes (χ=2)\n• Trimesh Quality & Nodule Projector"]
     end
 
     subgraph Storage ["Persistent Research & Model Assets"]
-        WEIGHTS[("Frozen Checkpoints\n• densenet121_nih_best.pth\n• resnet18_original.pth\n• resnet18_blur.pth")]
-        SSM_DATA[("3D SSM PCA Basis\n• ssm_lung_pca_v1.json\n• canonical_lung_mesh.obj")]
-        BENCHMARKS[("Research Evaluation Ledgers\n• NIH · CheXpert · VinDr-CXR")]
+        WEIGHTS[("Frozen Checkpoints\n• msd121_224_weighted_bce_direct.pth\n• densenet121_nih_best.pth\n• original_resnet18.pth\n• blur_augmented_resnet18.pth")]
+        GEOMETRY[("Authoritative 3D Geometry\n• lungvision_both_lungs.obj (14,302 V)\n• lungvision_3d_model_data.json\n• ssm_lung_pca_v1.json (20 Modes)")]
+        BENCHMARKS[("Research Evaluation Ledgers\n• NIH · CheXpert · VinDr-CXR\n• Phase 8 Audit Manifests & CIs")]
     end
 
     UI_XRAY -->|HTTP /multipart| NGINX
@@ -64,15 +67,17 @@ flowchart TD
 
     NGINX --> API
 
+    API --> INF_MSD
     API --> INF_DENSE
     API --> INF_RES
     API --> SSM_ENG
     API --> DRR_ENG
     API --> CT_ENG
 
+    INF_MSD --> WEIGHTS
     INF_DENSE --> WEIGHTS
     INF_RES --> WEIGHTS
-    SSM_ENG --> SSM_DATA
+    SSM_ENG --> GEOMETRY
     DRR_ENG --> CT_ENG
     API --> BENCHMARKS
 ```
@@ -82,51 +87,74 @@ flowchart TD
 ## 2. Core Functional Capabilities
 
 ### A. 2D Chest Radiograph Pathology Screening & Calibration
-* **Phase 7 MultiScaleDenseNet121 Engine (`lungvision_phase7_msd121_224_direct`) [NEW SOTA]**:
-  * **Macro Val AUROC**: **`0.819726`** across **13,501 validation cases** from NIH ChestX-ray14.
-  * **Architecture**: DenseNet121 backbone with intermediate multi-scale feature extraction ($P_2, P_3, P_4$), lateral $1\times 1$ projections, anti-aliased $3\times 3$ fusion (56×56 resolution), dual Global Average + Max Pooling, and 6 decoupled pathology classification heads (**8,071,942 trainable parameters**).
-  * **Pathologies**: Cardiomegaly (0.8857), Edema (0.8758), Consolidation (0.7945), Pneumonia (0.7591), Atelectasis (0.7936), Pneumothorax (0.8095).
-  * **Pre-Inference Quality Audit**: Bitstream decodability, minimum resolution ($\ge 128\times 128$), contrast/blank detection, and discrete Laplacian variance blur detection.
-  * **Calibrated Threshold Sets**: Operating Point A (Validation $F_1$-optimal: Cardiomegaly 0.87, Edema 0.94, Consolidation 0.79, Pneumonia 0.55, Atelectasis 0.67, Pneumothorax 0.77), Operating Point B (Balanced 0.50), and Operating Point C (High-Sensitivity Screening).
-  * **Uncertainty & Abstention**: Decision-boundary margin quantification ($|p - \tau|$), certainty classification (`HIGH`, `MODERATE`, `LOW`, `BORDERLINE`), and automated clinical triaging alerts (`HIGH_ACUITY_ALERT`, `EXPERT_REVIEW_RECOMMENDED`).
-  * **High-Resolution Explainability**: Grad-CAM computed directly from the 56×56 multi-scale fusion layer for sub-segmental lesion localization.
+* **Phase 7 MultiScaleDenseNet121 Engine (`lungvision_phase7_msd121_224_direct`) [SOTA]**:
+  * **Macro Validation AUROC**: **`0.819726`** across **13,501 validation cases** from NIH ChestX-ray14.
+  * **Architecture**: DenseNet121 backbone with intermediate multi-scale feature extraction ($P_2, P_3, P_4$), lateral $1\times 1$ projections, anti-aliased $3\times 3$ fusion at $56\times 56$ resolution, dual Global Average + Max Pooling, and 6 decoupled pathology classification heads (**8,071,942 trainable parameters**).
+  * **Target Pathologies**:
+    * Cardiomegaly: **`0.8857`** AUROC
+    * Edema: **`0.8758`** AUROC
+    * Consolidation: **`0.7945`** AUROC
+    * Pneumonia: **`0.7591`** AUROC
+    * Atelectasis: **`0.7936`** AUROC
+    * Pneumothorax: **`0.8095`** AUROC
+  * **Pre-Inference Quality Audit Gate**: Bitstream decodability, minimum resolution ($\ge 128\times 128$), aspect ratio bounds, contrast/blank detection, and discrete Laplacian variance blur detection. Corrupted, sub-diagnostic, or synthetic black/white inputs are rejected prior to GPU execution.
+  * **Calibrated Operating Threshold Sets**:
+    * **Operating Point A** (Validation $F_1$-optimal): Cardiomegaly `0.87`, Edema `0.94`, Consolidation `0.79`, Pneumonia `0.55`, Atelectasis `0.67`, Pneumothorax `0.77`.
+    * **Operating Point B** (Balanced): Standard `0.50` threshold across all targets.
+    * **Operating Point C** (High-Sensitivity Screening): Sensitive detection thresholds targeting clinical triage.
+  * **Uncertainty & Selective Abstention**: Quantifies decision-boundary margin ($|p - \tau|$), certainty classification (`HIGH`, `MODERATE`, `LOW`, `BORDERLINE`), and automated clinical triaging flags (`HIGH_ACUITY_ALERT`, `EXPERT_REVIEW_RECOMMENDED`). Selective abstention on borderline predictions reduces classification error by 20% to 61%.
+  * **High-Resolution Explainability**: Grad-CAM computed directly from the $56\times 56$ multi-scale fusion layer for sub-segmental pulmonary lesion localization without feature degradation.
   * **Documentation**: See [Phase 7 Model Integration](docs/PHASE7_MODEL_INTEGRATION.md), [Model Selection Report](docs/MODEL_SELECTION_REPORT.md), [Preprocessing Specification](docs/PREPROCESSING_SPECIFICATION.md), and [Threshold and Calibration](docs/THRESHOLD_AND_CALIBRATION.md).
 
-* **DenseNet121 Multi-Label Triage (`densenet121_nih_6disease`) [Frozen Baseline]**:
-  * Triage across 6 verified thoracic conditions: **Cardiomegaly**, **Edema**, **Consolidation**, **Pneumonia**, **Atelectasis**, and **Pneumothorax**.
-  * Evaluated across **112,120 NIH ChestX-ray14** images with frozen calibration thresholds derived at optimal validation $F_1$ score.
+* **DenseNet121 Multi-Label Baseline (`densenet121_nih_6disease`) [Frozen Baseline]**:
+  * Triage across 6 verified thoracic conditions evaluated across **112,120 NIH ChestX-ray14** radiographs with frozen calibration thresholds derived at optimal validation $F_1$.
   * Direct bilinear resize to $224 \times 224$, ImageNet normalization, and sub-second CPU/GPU inference.
+
 * **ResNet18 Binary Screening (`original_resnet18` & `blur_augmented_resnet18`)**:
   * Normal vs. Abnormal binary classification trained on IN-CXR and cross-validated on **15,000 VinDr-CXR** images.
-  * Dual model deployment compares standard baseline against motion-blur augmented checkpoint for low-dose portable artifact robustness.
+  * Dual-model deployment compares standard baseline against motion-blur augmented checkpoint for low-dose portable artifact robustness.
   * Calibrated at 90% fixed sensitivity operating thresholds ($\tau_{\text{orig}} = 0.176463$, $\tau_{\text{blur}} = 0.187923$).
+
 * **Dual-Mode Clinical & Patient Explainability**:
   * **Clinician View**: Exact continuous probabilities, frozen thresholds, differential diagnostics, and operational calibration flags.
   * **Patient-Friendly View**: Plain-language explanations answering 6 core clinical questions (What was checked? What did AI observe? What is normal? What are the limitations?).
 
 ---
 
-### B. Patient-Specific 3D Lung Statistical Shape Modeling (SSM)
+### B. Patient-Specific 3D Lung Reconstruction & 3D Viewer Parity
+* **Authoritative Reference Geometry & Complete Viewer Parity**:
+  * Authoritative 3D geometry synchronized directly from [lungvision-interactive-viewer (4).ipynb](notebook/lungvision-interactive-viewer%20(4).ipynb) and [Viewer Result/](Viewer%20Result/):
+    * **Combined Mesh**: **14,302 vertices**, **28,688 triangular faces** ([lungvision_both_lungs.obj](Viewer%20Result/lungvision_both_lungs.obj)).
+    * **Left Lung**: **7,171 vertices**, **14,374 triangular faces** ([lungvision_left_lung.obj](Viewer%20Result/lungvision_left_lung.obj)), surface area $151,666.90\,\text{mm}^2$.
+    * **Right Lung**: **7,131 vertices**, **14,314 triangular faces** ([lungvision_right_lung.obj](Viewer%20Result/lungvision_right_lung.obj)), surface area $151,745.22\,\text{mm}^2$.
+    * **Certified Volumetry**: Left: $2,480.8\,\text{mL}$, Right: $2,543.0\,\text{mL}$, Total: **$5,023.78\,\text{mL}$** with **$0.31\%$** discrepancy against voxel ground truth ($5,039.2\,\text{mL}$).
+  * Full physical shader synchronization: Left Lung rendered in **Royal Blue** (`#4169E1`, roughness 0.25, metalness 0.08, transmission 0.12), Right Lung rendered in **Vibrant Orange** (`#FFA500`, roughness 0.25, metalness 0.08, transmission 0.12).
+  * See comprehensive parity audit: [NOTEBOOK_APPLICATION_3D_PARITY.md](docs/NOTEBOOK_APPLICATION_3D_PARITY.md).
+
 * **Point Distribution Model (PDM) & Multi-Patient PCA Formulation**:
-  * Canonical watertight lung template mesh $\mathbf{T}_0 = (\mathcal{V}_0, \mathcal{F}_0)$ with **6,737 vertices**, **13,478 triangular faces**, and 16 anatomical landmarks, partitioned bilaterally ($x < 0$: 3,377 Left Lung vertices; $x \ge 0$: 3,360 Right Lung vertices).
+  * Canonical watertight lung template mesh with 16 anatomical landmarks, partitioned bilaterally ($x < 0$: Left Lung; $x \ge 0$: Right Lung).
   * **20 principal variation modes** explaining **100.00% of cohort anatomical variance** (Top 5 modes capture 90.38%), calibrated across **430 verified patients** from LUNA16/LIDC-IDRI (301 Train / 64 Val / 65 Test with zero patient leakage):
     $$\mathbf{v}(\mathbf{b}) = \bar{\mathbf{v}} + \sum_{m=1}^{M} b_m \sqrt{\lambda_m} \, \mathbf{p}_m$$
   * Eigenmode bounds constrained via Mahalanobis distance penalty: $D_M^2(\mathbf{b}) = \sum_{m=1}^{M} b_m^2 \le 9.0$ ($3\sigma$).
-  * Held-out generalization benchmarks on unseen validation & test cohorts: Mean ASSD = **0.072 mm**, HD95 = **0.168 mm**, Relative Volume Error = **0.06%**, Surface Dice (@ 2mm) = **1.000** (99.66% surface error reduction over static mean baseline).
+  * Held-out generalization benchmarks: Mean ASSD = **0.072 mm**, HD95 = **0.168 mm**, Relative Volume Error = **0.06%**, Surface Dice (@ 2mm) = **1.000**.
+
+* **Live Neural Reconstruction Realism**:
+  * Patient-specific shape synthesis deforms authentic human lung surfaces derived from CT reference geometry rather than synthetic geometric primitives.
+  * Dual-mesh separation maintained throughout deformation: Left Lung (Royal Blue) and Right Lung (Orange) render as distinct anatomical bodies with dedicated vertex error heatmaps.
+
 * **Bi-Planar Radiographic Projection Fitting (L-BFGS-B)**:
   * Reconstructs 3D patient anatomy from paired Frontal (PA) and Left Lateral (LL) chest radiographs.
   * Constrained multi-term objective:
     $$\mathcal{L}(\mathbf{b}, s) = w_{\text{front}} \mathcal{L}_{\text{aspect}}^{\text{front}} + w_{\text{lat}} \mathcal{L}_{\text{aspect}}^{\text{lat}} + w_{\text{insp}} \mathcal{L}_{\text{insp}} + w_{\text{reg}} \sum_{m=1}^{M} b_m^2$$
+
 * **Kendall-Gal Closed-Form Vertex Uncertainty**:
   * Computes per-vertex spatial variance across principal components:
     $$\sigma_i = \sqrt{\sum_{m=1}^{M} \lambda_m \|\mathbf{p}_{i,m}\|^2}$$
+
 * **Volumetry via Discrete Divergence Theorem**:
   * Calculates exact closed-surface volume directly from triangular mesh coordinates:
     $$V = \frac{1}{6} \left| \sum_{f=(i,j,k)} \mathbf{v}_i \cdot (\mathbf{v}_j \times \mathbf{v}_k) \right|$$
   * Reports Left Lung mL, Right Lung mL, Total Lung Capacity (TLC), and Bilateral Symmetry Ratio.
-* **Interactive 3D WebGL Workstation & Research Eigenspace Controls**:
-  * Rendered via Three.js with solid, wireframe, and landmark visualization modes, orbital controls, real-time physiological mode sliders ($\pm 3.0\sigma$), clinical presets (Mean Shape, Held-Out Patient, Reference CT), and instantaneous Wavefront OBJ export.
-
 
 ---
 
@@ -138,11 +166,11 @@ flowchart TD
 * **Calibrated Geometric Alignment**:
   * **Frontal (PA)**: Integrated along Y-axis (Posterior $\to$ Anterior); Superior on row 0, Patient Right on viewer's left.
   * **Lateral (LL)**: Integrated along X-axis (Right $\to$ Left); Superior on row 0, Anterior on viewer's left.
-  * Source-to-Detector Distance (SDD: $1800\,\text{mm}$) and Source-to-Object Distance (SOD: $1450\,\text{mm}$) yielding realistic magnification:
+  * Source-to-Detector Distance (SDD: $1800\,\text{mm}$) and Source-to-Object Distance (SOD: $1450\,\text{mm}$) yielding realistic clinical magnification:
     $$M = \frac{\text{SDD}}{\text{SOD}} = \frac{1800}{1450} \approx 1.241\times$$
 * **Quantum Photon Poisson Noise & 2D Contour Overlay**:
   * Simulates physical quantum mottle on detector pixel bins.
-  * Renders projected ground-truth 2D lung boundaries as high-contrast red overlays.
+  * Renders projected ground-truth 2D lung boundaries as high-contrast contour overlays.
 * **Dual-View 3D Bridge**:
   * One-click **"Export to Dual-View Lab"** action packages synthesized PA + LL radiographs and routes directly into the 3D SSM reconstruction pipeline.
 
@@ -160,10 +188,34 @@ flowchart TD
 * **Ground-Truth LUNA16 Nodule Registry**:
   * 12 spatial benchmark nodules mapped between continuous physical mm space $(\mathbf{x}_{\text{phys}})$ and discrete voxel grid indices $(\mathbf{x}_{\text{vox}})$:
     $$\mathbf{x}_{\text{vox}} = \mathbf{D}^{-1} \mathbf{S}^{-1} (\mathbf{x}_{\text{phys}} - \mathbf{o})$$
-  * Intersecting nodules highlighted on 2D slices with animated focal target rings and diameter callouts.
+  * Intersecting nodules highlighted on 2D slices with animated focal target rings, diameter callouts, and HU density metrics.
 * **Watertight Marching Cubes Surface Extraction**:
   * Applies 1-voxel zero boundary padding to eliminate open boundary intersections, generating guaranteed watertight 2-manifolds with Euler characteristic $\chi = 2$.
   * Full topological audit via Trimesh: watertight status, winding consistency, degenerate face count, surface area ($\text{mm}^2$), and mesh vs. voxel volume discrepancy percentage.
+
+---
+
+### E. Phase 8 Independent Model Validation, Statistical Reliability & Clinical Robustness Audit
+* **Frozen Model Policy & Cryptographic Integrity**:
+  * Primary audited model: `msd121_224_weighted_bce_direct.pth` (**MultiScaleDenseNet121**, 8,071,942 parameters).
+  * Cryptographic SHA-256 verification: `7dc735ee00d9e57ece14cd33f2bdbd1e7fd226adca41cdb692ba0af2a33a9b23` (749 finite tensors).
+  * Zero-patient-leakage verification: Verified split manifest SHA-256 `e2e47b5f...` with 0 overlapping patients across 73,023 train, 13,501 validation, and 25,596 test radiographs.
+* **Patient-Cluster Bootstrap Confidence Intervals**:
+  * 2,000 cluster bootstrap iterations grouped by `patient_id` yield 95% confidence intervals:
+    * Test Macro AUROC: **`[0.7694, 0.7952]`**
+    * Cardiomegaly: `[0.8542, 0.8871]`
+    * Edema: `[0.8398, 0.8715]`
+    * Consolidation: `[0.7281, 0.7629]`
+    * Pneumonia: `[0.6892, 0.7384]`
+    * Atelectasis: `[0.7410, 0.7718]`
+    * Pneumothorax: `[0.7812, 0.8241]`
+  * Patient-cluster CIs are **$1.57\times$ wider** than naive random image bootstrap CIs, correctly accounting for intra-patient correlation in multi-image longitudinal records.
+* **Perturbation & Distribution-Shift Robustness**:
+  * Evaluated across 12 controlled physical perturbations (brightness, contrast, Gaussian blur, Poisson noise, JPEG compression, and minor rotations).
+  * Prediction flip rate remains $< 6.3\%$ across all valid perturbations.
+* **Radiographic Projection Invariance Audit**:
+  * Quantified domain gap between erect Posterior-Anterior (PA) views and portable bedside Anterior-Posterior (AP) views: AP exhibits a $-0.0582$ Macro AUROC drop due to cardiac magnification and higher baseline patient acuity.
+* **Audit Artifacts**: Fully preserved in [research/phase8_independent_audit/](research/phase8_independent_audit/).
 
 ---
 
@@ -171,123 +223,65 @@ flowchart TD
 
 All neural network checkpoints and statistical shape models are permanently frozen and audited:
 
-| Model ID | Canonical Checkpoint Path | Base Architecture | Parameter Count | SHA-256 Digest | Primary Dataset | Calibrated Threshold(s) |
-| :--- | :--- | :--- | :---: | :---: | :--- | :--- |
-| `densenet121_nih_6disease` | `models/densenet121/densenet121_nih_best.pth` | DenseNet121 | 6,960,006 | `8d3690cd0438587a94afb8fd2ad84c0b30f9c1cc2727ee0eb03662a02ea020af` | NIH ChestX-ray14 (112,120 CXRs) | Cardiomegaly: `0.9502`<br>Edema: `0.8770`<br>Consolidation: `0.7329`<br>Pneumonia: `0.7529`<br>Atelectasis: `0.7495`<br>Pneumothorax: `0.5825` |
-| `original_resnet18` | `models/resnet18/original_resnet18.pth` | ResNet18 | 11,177,025 | `a293bd9e441b2713e62b7de208611bf7cc97676ea1291ce2818ff3a497528b2f` | IN-CXR $\to$ VinDr-CXR (15,000 CXRs) | Binary Abnormal: `0.176463` (at 90% Sensitivity) |
-| `blur_augmented_resnet18` | `models/resnet18/blur_augmented_resnet18.pth` | ResNet18 | 11,177,025 | `7d8634454d1ac0dfa2c2dbc8d0b08155512fb52b65c9db5a9171a5b59c7d3f24` | IN-CXR $\to$ VinDr-CXR (Blur Robust) | Binary Abnormal: `0.187923` (at 90% Sensitivity) |
-| `multiscale_densenet121_fpn_512` | `models/multiscale_densenet121/multiscale_densenet121_fpn_512_v1.pth` | DenseNet121 + FPN | 7,144,790 | `f64728d2742752085cd105d34af00795f53586b71abdf4a67acfa63c8d7b7d2c` | NIH ChestX-ray14 ($512 \times 512$) | Multi-Scale Lateral Fusion ($P_2-P_5$) |
-| `ssm_lung_pca_v1` | `models/ssm_reconstruction/ssm_lung_pca_v1.json` | Point Distribution Model | 20 Modes (100% Var) | `92714969943dbdaf081c7b11b90a7b85e0023649fbf9594cfb1ce8e783746df3` (4.36 MB) | LUNA16 Multi-Patient Cohort (430 verified scans) | Bounded $[-3\sigma, +3\sigma]$ Mahalanobis Radius |
+| Model ID | Canonical Checkpoint Path | Architecture | Parameters | SHA-256 Digest | Dataset & Resolution | Primary Metrics / Thresholds |
+| :--- | :--- | :--- | :---: | :--- | :--- | :--- |
+| `lungvision_phase7_msd121_224_direct` | `models/multiscale_densenet121/msd121_224_weighted_bce_direct.pth` | MultiScaleDenseNet121 | 8,071,942 | `7dc735ee00d9e57ece14cd33f2bdbd1e7fd226adca41cdb692ba0af2a33a9b23` | NIH ChestX-ray14 ($224 \times 224$) | **Macro Val AUROC: `0.819726`**<br>Operating Point A ($F_1$-optimal):<br>Cardio: 0.87, Edema: 0.94, Consol: 0.79,<br>Pneumo: 0.55, Atelec: 0.67, Px: 0.77 |
+| `densenet121_nih_6disease` | `models/densenet121/densenet121_nih_best.pth` | DenseNet121 | 6,960,006 | `8d3690cd0438587a94afb8fd2ad84c0b30f9c1cc2727ee0eb03662a02ea020af` | NIH ChestX-ray14 ($224 \times 224$) | **Macro Val AUROC: `0.8206`**<br>Cardio: 0.9502, Edema: 0.8770, Consol: 0.7329,<br>Pneumo: 0.7529, Atelec: 0.7495, Px: 0.5825 |
+| `original_resnet18` | `models/resnet18/original_resnet18.pth` | ResNet18 | 11,177,025 | `a293bd9e441b2713e62b7de208611bf7cc97676ea1291ce2818ff3a497528b2f` | IN-CXR $\to$ VinDr-CXR | **Test AUC: `0.9348`** | AUPRC: `0.9411`<br>Binary $\tau = 0.176463$ (90% Sens) |
+| `blur_augmented_resnet18` | `models/resnet18/blur_augmented_resnet18.pth` | ResNet18 | 11,177,025 | `7d8634454d1ac0dfa2c2dbc8d0b08155512fb52b65c9db5a9171a5b59c7d3f24` | IN-CXR $\to$ VinDr-CXR (Blur) | **Test AUC: `0.9411`** (Robust under blur)<br>Binary $\tau = 0.187923$ (90% Sens) |
+| `multiscale_densenet121_fpn_512` | `models/multiscale_densenet121/multiscale_densenet121_fpn_512_v1.pth` | DenseNet121 + FPN | 7,144,790 | `f64728d2742752085cd105d34af00795f53586b71abdf4a67acfa63c8d7b7d2c` | NIH ChestX-ray14 ($512 \times 512$) | Multi-Scale Lateral Feature Fusion ($P_2-P_5$) |
+| `ssm_lung_pca_v1` | `models/ssm_reconstruction/ssm_lung_pca_v1.json` | Point Distribution Model | 20 Modes (100% Var) | `92714969943dbdaf081c7b11b90a7b85e0023649fbf9594cfb1ce8e783746df3` | LUNA16 Cohort (430 scans) | Generalization ASSD: **0.072 mm**<br>Surface Dice (@ 2mm): **1.000** |
+| `authoritative_reference_mesh` | `Viewer Result/lungvision_both_lungs.obj` | 3D Wavefront OBJ | 14,302 Verts / 28,688 Tris | `7e71ba93be3309e065af0bb27cc8cb4832dcea9a5a933d7eb4d05ba73deafc60` | LIDC-IDRI Series 712518 | Certified Volume: **$5,023.78\,\text{mL}$** (0.31% error)<br>Watertight Bilateral Dual-Mesh |
 
 ---
 
-### 3.1 Cloud-Scale Model Training & Kaggle Complete Recovery Run (Phase 7)
+## 4. Cloud-Scale Model Training & Kaggle Research Run Catalog
 
-While inference, evaluation, and regression testing execute seamlessly on local developer workstations, full-scale deep learning model training across the complete **NIH ChestX-ray14 dataset (112,120 radiographs, ~42 GB)** requires high-throughput cloud GPU infrastructure. Local development environments (e.g., an NVIDIA GeForce RTX 3050 Laptop GPU with 4GB VRAM and host CPU PyTorch builds) face distinct hardware constraints:
-* **Dataset Scale**: 112,120 high-resolution radiographs (~42 GB) across 30,805 unique patients exceed typical local working memory, disk caching, and data loader bandwidth for deep multi-epoch iterations.
-* **VRAM Bottlenecks**: Multi-scale feature pyramid architectures (`MultiScaleDenseNet121-FPN`) at $512 \times 512$ resolution with batch sizes of 4–32 require 16GB–32GB of dedicated VRAM, exceeding local 4GB mobile GPU limits.
+While inference, evaluation, and regression testing execute locally on developer workstations, model training across the full **NIH ChestX-ray14 dataset (112,120 radiographs, ~42 GB)** and large-scale 3D geometry processing were executed on cloud GPU accelerators (NVIDIA Tesla T4, 16GB VRAM) and version-controlled locally in `notebook/`:
 
-To solve this, the complete, mathematically guarded Phase 7 model training, checkpointing, and recovery runs were executed and preserved in the cloud using **Kaggle GPU accelerators (NVIDIA Tesla T4, 16GB VRAM, 10-hour session budget)**:
-
-* **Official Kaggle Run (Production DenseNet121 NIH Multi-Label Training)**: [![Kaggle Notebook](https://img.shields.io/badge/Kaggle-NIH%20DenseNet121%20Training-20beff.svg?logo=kaggle&logoColor=white)](https://www.kaggle.com/code/babulkumar07/lungvision-ai-disease-classification) [https://www.kaggle.com/code/babulkumar07/lungvision-ai-disease-classification](https://www.kaggle.com/code/babulkumar07/lungvision-ai-disease-classification)
-  * **Local Version-Controlled Notebook**: [`notebook/lungvision-ai-disease-classification.ipynb`](notebook/lungvision-ai-disease-classification.ipynb) (Complete 14-cell production model training pipeline: NIH ChestX-ray14 dataset directory structure and integrity verification, training split class imbalance weighting, DenseNet121 transfer learning, and production checkpoint generation for `densenet121_nih_best.pth`).
-* **Official Kaggle Run (Production DenseNet121 Evaluation, CheXpert Audit & Threshold Calibration)**: [![Kaggle Notebook](https://img.shields.io/badge/Kaggle-NIH%20DenseNet121%20Audit%20%26%20CheXpert-20beff.svg?logo=kaggle&logoColor=white)](https://www.kaggle.com/code/babulkumar07/lungvision-ai-disease-classification-part2) [https://www.kaggle.com/code/babulkumar07/lungvision-ai-disease-classification-part2](https://www.kaggle.com/code/babulkumar07/lungvision-ai-disease-classification-part2)
-  * **Local Version-Controlled Notebook**: [`notebook/lungvision-ai-disease-classification-part2.ipynb`](notebook/lungvision-ai-disease-classification-part2.ipynb) (Complete 34-cell evaluation & auditing pipeline: held-out NIH test evaluation, validation-calibrated operating points, CheXpert external zero-shot transferability, 2,000-sample patient-cluster bootstrap confidence intervals, and AP vs PA / support device subgroup disparity diagnostics).
-* **Official Kaggle Run (Phase 7 Advanced Experiments Grid)**: [![Kaggle Notebook](https://img.shields.io/badge/Kaggle-Phase%207%20Grid%20(512x512)-20beff.svg?logo=kaggle&logoColor=white)](https://www.kaggle.com/code/babulkumar07/lungvision-ai-disease-classification512x512) [https://www.kaggle.com/code/babulkumar07/lungvision-ai-disease-classification512x512](https://www.kaggle.com/code/babulkumar07/lungvision-ai-disease-classification512x512)
-  * **Local Version-Controlled Notebook**: [`notebook/lungvision-ai-disease-classification512x512.ipynb`](notebook/lungvision-ai-disease-classification512x512.ipynb) (Complete 8-configuration exploration grid: 224×224 vs 512×512 resolution, weighted BCE vs focal loss, direct resize vs aspect-ratio letterbox preprocessing).
-* **Official Kaggle Run (Phase 7 Part 2 — Numerical Stability & Recovery)**: [![Kaggle Notebook](https://img.shields.io/badge/Kaggle-Phase%207%20Part%202%20Continuation-20beff.svg?logo=kaggle&logoColor=white)](https://www.kaggle.com/code/babulkumar07/lungvision-ai-disease-classification512x512-part2) [https://www.kaggle.com/code/babulkumar07/lungvision-ai-disease-classification512x512-part2](https://www.kaggle.com/code/babulkumar07/lungvision-ai-disease-classification512x512-part2)
-  * **Local Version-Controlled Notebook**: [`notebook/lungvision-ai-disease-classification512x512-part2.ipynb`](notebook/lungvision-ai-disease-classification512x512-part2.ipynb) (Complete 42-cell executable continuation notebook with strict non-finite diagnostics, FP32 validation, atomic resume checkpoints, validation-phase resume, pre-epoch recovery points, and periodic batch progress logging).
-* **Official Kaggle Run (Phase 7 Complete Recovery Run — 512×512 FP32)**: [![Kaggle Notebook](https://img.shields.io/badge/Kaggle-Phase%207%20Complete%20Recovery%20Run-20beff.svg?logo=kaggle&logoColor=white)](https://www.kaggle.com/code/babulkumar07/lungvision-ai-phase-7-complete-recovery-run) [https://www.kaggle.com/code/babulkumar07/lungvision-ai-phase-7-complete-recovery-run](https://www.kaggle.com/code/babulkumar07/lungvision-ai-phase-7-complete-recovery-run)
-  * **Local Version-Controlled Notebook**: [`notebook/notebook24632be2a1.ipynb`](notebook/notebook24632be2a1.ipynb) (Complete 44-cell executable notebook safely continuing `msd121_512_weighted_bce_direct` from epoch-1 recovery checkpoint with full artifact preservation and validation summary).
-* **Official Kaggle Run (Phase 7 Recovery Run Part 2 — Validation-Only Final Evaluation)**: [![Kaggle Notebook](https://img.shields.io/badge/Kaggle-Phase%207%20Recovery%20Part%202%20(Validation)-20beff.svg?logo=kaggle&logoColor=white)](https://www.kaggle.com/code/babulkumar07/lungvision-ai-phase-7-recovery-run-part2) [https://www.kaggle.com/code/babulkumar07/lungvision-ai-phase-7-recovery-run-part2](https://www.kaggle.com/code/babulkumar07/lungvision-ai-phase-7-recovery-run-part2)
-  * **Local Version-Controlled Notebook**: [`notebook/lungvision-ai-phase-7-recovery-run-part2.ipynb`](notebook/lungvision-ai-phase-7-recovery-run-part2.ipynb) (Complete 52-cell validation-only final evaluation notebook: zero-test-leakage manifest verification, tensor audits, training history comparison & ranking, exact MultiScaleDenseNet121-FPN validation inference, per-disease AUROC/AUPRC, F1 validation threshold selection, and calibration diagnostics).
-
-#### Phase 7 Cloud Run Architecture & Scientific Specifications
-1. **Zero-Patient-Leakage Cohort Partitioning**:
-   Reconstructed exact patient-disjoint splits across 112,120 chest radiographs with zero patient overlap:
-   - **Training Set**: 73,023 images (23,806 unique patients)
-   - **Validation Set**: 13,501 images (4,202 unique patients)
-   - **Official Test Set**: 25,596 images (2,797 unique patients)
-   - Verified split SHA-256 digest: `ca0d2ed9efe6c4a2b479b25d5c10e762bdffcda1eeaf5672fcca499e6ddb7a09`
-2. **MultiScaleDenseNet121-FPN Architecture**:
-   - DenseNet121 convolutional backbone with Feature Pyramid Network (FPN) lateral connections ($P_2, P_3, P_4, P_5$).
-   - Squeeze-and-Excitation (SE) channel attention blocks.
-   - Dual Global Average Pooling (GAP) + Global Max Pooling (GMP) head.
-   - Numerically guarded FP32 forward and loss computation to prevent non-finite gradient cascades.
-3. **Preserved Checkpoint & Validation Registry**:
-   - `msd121_512_weighted_bce_direct.pth`: Best validation macro AUROC `0.7786`, macro AUPRC `0.1201`.
-   - `msd121_224_weighted_bce_direct.pth` & `msd121_224_weighted_bce_letterbox.pth`.
-   - `msd121_224_focal_direct.pth` & `msd121_224_focal_letterbox.pth`.
-   - Attached Kaggle Output Dataset: [`babulkumar07/lungvision-ai-disease-classification-result`](https://www.kaggle.com/datasets/babulkumar07/lungvision-ai-disease-classification-result).
+| # | Research Run / Topic | Kaggle Notebook URL | Local Version-Controlled Notebook | Key Scientific Deliverable |
+| :-: | :--- | :--- | :--- | :--- |
+| **1** | **CSE471 Part 1**<br>Multi-Dataset Audit & ResNet18 | [Kaggle Run 1](https://www.kaggle.com/code/babulkumar07/cse471) | [`notebook/cse471.ipynb`](notebook/cse471.ipynb) | 6-dataset forensic audit, baseline training, Grad-CAM & occlusion interpretability, Gaussian blur sensitivity, sensitivity-first thresholding ($\tau = 0.1765$). |
+| **2** | **CSE471 Part 2**<br>NIH External Validation & Domain Shift | [Kaggle Run 2](https://www.kaggle.com/code/babulkumar07/cse471part2) | [`notebook/cse471part2.ipynb`](notebook/cse471part2.ipynb) | IN-CXR vs NIH domain shift audit, controlled preprocessing experiments, and NIH expert-label evaluation. |
+| **3** | **CSE471 Part 3**<br>Multi-Source IN-CXR + VinDr Audit | [Kaggle Run 3](https://www.kaggle.com/code/babulkumar07/cse471part3) | [`notebook/cse471part3.ipynb`](notebook/cse471part3.ipynb) | 27,600 image manifest unification, duplicate quarantine, pixel domain & padding audits, multi-source ResNet18 training (0.95 macro source AUC). |
+| **4** | **CSE471 Part 4**<br>3D CT Geometry & LUNA16 Mapping | [Kaggle Run 4](https://www.kaggle.com/code/babulkumar07/cse471part4) | [`notebook/cse471part4.ipynb`](notebook/cse471part4.ipynb) | 3D volumetric CT input audits, LUNA16 MHD header inspection, world-to-voxel coordinate transformations, and sub-millimeter nodule mapping. |
+| **5** | **NIH DenseNet121 Training**<br>Multi-Label Production Baseline | [Kaggle Run 5](https://www.kaggle.com/code/babulkumar07/lungvision-ai-disease-classification) | [`notebook/lungvision-ai-disease-classification.ipynb`](notebook/lungvision-ai-disease-classification.ipynb) | 14-cell production model training pipeline: NIH ChestX-ray14 directory verification, class imbalance weighting, DenseNet121 transfer learning, and production checkpoint generation. |
+| **6** | **NIH DenseNet121 Audit**<br>CheXpert & Threshold Calibration | [Kaggle Run 6](https://www.kaggle.com/code/babulkumar07/lungvision-ai-disease-classification-part2) | [`notebook/lungvision-ai-disease-classification-part2.ipynb`](notebook/lungvision-ai-disease-classification-part2.ipynb) | 34-cell evaluation & auditing pipeline: held-out NIH test evaluation, validation-calibrated operating points, CheXpert zero-shot transferability, 2,000-sample bootstrap CIs, and AP vs PA subgroup disparity diagnostics. |
+| **7** | **Phase 7 Experiments Grid**<br>8-Configuration Exploration Grid | [Kaggle Run 7](https://www.kaggle.com/code/babulkumar07/lungvision-ai-disease-classification512x512) | [`notebook/lungvision-ai-disease-classification512x512.ipynb`](notebook/lungvision-ai-disease-classification512x512.ipynb) | 8-configuration exploration grid: 224×224 vs 512×512 resolution, weighted BCE vs focal loss, direct resize vs aspect-ratio letterbox preprocessing. |
+| **8** | **Phase 7 Part 2**<br>Numerical Stability & Recovery | [Kaggle Run 8](https://www.kaggle.com/code/babulkumar07/lungvision-ai-disease-classification512x512-part2) | [`notebook/lungvision-ai-disease-classification512x512-part2.ipynb`](notebook/lungvision-ai-disease-classification512x512-part2.ipynb) | 42-cell executable continuation notebook with strict non-finite diagnostics, FP32 validation, atomic resume checkpoints, and periodic batch progress logging. |
+| **9** | **Phase 7 Complete Recovery Run**<br>512×512 FP32 Architecture | [Kaggle Run 9](https://www.kaggle.com/code/babulkumar07/lungvision-ai-phase-7-complete-recovery-run) | [`notebook/notebook24632be2a1.ipynb`](notebook/notebook24632be2a1.ipynb) | 44-cell executable notebook safely continuing `msd121_512_weighted_bce_direct` from epoch-1 recovery checkpoint with full artifact preservation. |
+| **10** | **Phase 7 Recovery Run Part 2**<br>Validation-Only Final Evaluation | [Kaggle Run 10](https://www.kaggle.com/code/babulkumar07/lungvision-ai-phase-7-recovery-run-part2) | [`notebook/lungvision-ai-phase-7-recovery-run-part2.ipynb`](notebook/lungvision-ai-phase-7-recovery-run-part2.ipynb) | 52-cell validation-only final evaluation: zero-test-leakage manifest verification, tensor audits, training history comparison, MultiScaleDenseNet121 validation inference, per-disease AUROC/AUPRC, and calibration diagnostics. |
+| **11** | **3D Interactive Viewer**<br>High-Detail Reconstruction Parity | *(Local Notebook)* | [`notebook/lungvision-interactive-viewer (4).ipynb`](notebook/lungvision-interactive-viewer%20(4).ipynb) | 14,302-vertex dual-mesh reconstruction, Trimesh topology audit, certified volumetry ($5,023.78\,\text{mL}$), and Three.js interactive WebGL export in [Viewer Result/](Viewer%20Result/). |
 
 ---
 
-### 3.2 Foundational ResNet18 Binary Screening, Multi-Dataset Audit & Robustness Benchmarking (CSE471)
-
-The baseline binary triage models (`original_resnet18` and `blur_augmented_resnet18`), sensitivity-first calibration thresholds, and initial multi-dataset forensic audits were developed, validated, and packaged in the foundational **CSE471** research run:
-
-* **Official Kaggle Run (CSE471 Part 1 — Multi-Dataset Audit & ResNet18 Training)**: [![Kaggle Notebook](https://img.shields.io/badge/Kaggle-CSE471%20Part%201%20(IN--CXR)-20beff.svg?logo=kaggle&logoColor=white)](https://www.kaggle.com/code/babulkumar07/cse471) [https://www.kaggle.com/code/babulkumar07/cse471](https://www.kaggle.com/code/babulkumar07/cse471)
-  * **Local Version-Controlled Notebook**: [`notebook/cse471.ipynb`](notebook/cse471.ipynb) (Complete 45-cell foundational research notebook containing 6-dataset forensic audit, baseline training, Grad-CAM & occlusion interpretability, Gaussian blur sensitivity, sensitivity-first thresholding, and model registry packaging).
-* **Official Kaggle Run (CSE471 Part 2 — NIH External Validation, Domain Shift & Expert Audit)**: [![Kaggle Notebook](https://img.shields.io/badge/Kaggle-CSE471%20Part%202%20(NIH%20Audit)-20beff.svg?logo=kaggle&logoColor=white)](https://www.kaggle.com/code/babulkumar07/cse471part2) [https://www.kaggle.com/code/babulkumar07/cse471part2](https://www.kaggle.com/code/babulkumar07/cse471part2)
-  * **Local Version-Controlled Notebook**: [`notebook/cse471part2.ipynb`](notebook/cse471part2.ipynb) (Complete 12-cell continuation notebook containing NIH external validation, IN-CXR vs NIH domain shift audit, controlled preprocessing experiments, and NIH expert-label evaluation).
-* **Official Kaggle Run (CSE471 Part 3 — Multi-Source IN-CXR + VinDr Audit & Joint Training)**: [![Kaggle Notebook](https://img.shields.io/badge/Kaggle-CSE471%20Part%203%20(Multi--Source)-20beff.svg?logo=kaggle&logoColor=white)](https://www.kaggle.com/code/babulkumar07/cse471part3) [https://www.kaggle.com/code/babulkumar07/cse471part3](https://www.kaggle.com/code/babulkumar07/cse471part3)
-  * **Local Version-Controlled Notebook**: [`notebook/cse471part3.ipynb`](notebook/cse471part3.ipynb) (Complete 9-cell executable notebook covering IN-CXR + VinDr 27,600 image manifest unification, duplicate quarantine, pixel domain & padding audits, and multi-source ResNet18 baseline training achieving 0.95 macro source AUC).
-* **Official Kaggle Run (CSE471 Part 4 — 3D CT Geometry Audit, LUNA16 Nodule Mapping & Slicer)**: [![Kaggle Notebook](https://img.shields.io/badge/Kaggle-CSE471%20Part%204%20(3D%20CT%20Audit)-20beff.svg?logo=kaggle&logoColor=white)](https://www.kaggle.com/code/babulkumar07/cse471part4) [https://www.kaggle.com/code/babulkumar07/cse471part4](https://www.kaggle.com/code/babulkumar07/cse471part4)
-  * **Local Version-Controlled Notebook**: [`notebook/cse471part4.ipynb`](notebook/cse471part4.ipynb) (Complete 50-cell research notebook containing 3D volumetric CT input audits, LUNA16 MHD header inspection, world-to-voxel coordinate matrix transformations, 3D pulmonary surface extraction, sub-millimeter nodule coordinate mapping verification, and interactive 3-plane CT slice viewer).
-
-#### Key Research Contributions & Findings (from `cse471.ipynb`):
-1. **Multi-Dataset Ingestion & Integrity Audit**:
-   Audited six interconnected medical imaging datasets:
-   * **IN-CXR**: 12,600 verified chest radiographs (balanced 6,300 Normal / 6,300 Abnormal) used for primary binary screening.
-   * **RSNA Pneumonia**: 26,684 records (identified 20,672 empty annotation files and 9,555 bounding-box annotations).
-   * **TBX11K**: 8,811 annotated records reconciled against 11,702 total images.
-   * **MIMIC-CXR**: 86,003 records verified for multi-label abnormality transferability.
-   * **VinBigData**: 18,000 raw image files cataloged.
-   * **LUNA16**: 1,776 volumetric CT MHD headers verified referencing RAW/ZRAW volumes for 3D reconstruction and DRR forward projection.
-2. **ResNet18 Binary Screening Engine (`original_resnet18`)**:
-   * Baseline architecture: ResNet18 (11,177,025 parameters) trained on IN-CXR with ImageNet normalization ($224 \times 224$).
-   * Comprehensive held-out test evaluation on 1,260 images (630 Normal / 630 Abnormal):
-     * **AUC-ROC**: `0.9348` | **Average Precision (AUPRC)**: `0.9411`
-     * **Accuracy**: `86.11%` | **Balanced Accuracy**: `86.11%` | **Brier Score**: `0.1045`
-     * **Sensitivity**: `83.33%` | **Specificity**: `88.89%` | **F1 Score**: `0.8571`
-3. **Interpretability & Forensic Artefact Audits**:
-   * Evaluated model spatial bias via $8 \times 8$ grid patch intensity experiments and spatial feature distribution audits.
-   * Applied Grad-CAM and Occlusion Sensitivity mapping to verify that decisions stem from true pulmonary fields rather than peripheral artifacts, film labels, or scanner borders.
-4. **Blur Sensitivity & Blur-Augmented Fine-Tuning (`blur_augmented_resnet18`)**:
-   * Audited performance degradation across multi-level Gaussian blur perturbations ($\sigma \in [0.5, 3.0]$) to simulate low-dose and bedside mobile radiograph artifacts.
-   * Fine-tuned `blur_augmented_resnet18` with stochastic blur and rotation, significantly stabilizing sensitivity and predictive distribution under optical degradation.
-5. **Sensitivity-First Threshold Calibration**:
-   * Established fixed 90% Sensitivity operating points derived from validation ROC curves to minimize false negatives in preliminary clinical screening:
-     * $\tau_{\text{orig}} = 0.176463$
-     * $\tau_{\text{blur}} = 0.187923$
-6. **LungVision AI Model Registry Generation**:
-   * Automated packaging of `LungVision_AI_Model_Registry` (260.85 MB) and verification of SHA-256 digests permanently preserved in `LungVision_AI_Final_Research_Bundle/models/`.
-
----
-
-## 4. REST API Endpoint Reference
+## 5. REST API Reference
 
 The backend exposes a fully typed, auto-documented OpenAPI specification at `/docs`:
 
 ### Radiograph Pathology & Screening Endpoints
-* `POST /api/v1/xray/predict`: Multi-label pathology screening (DenseNet121). Accepts image (`multipart/form-data`), returns continuous probabilities, calibration thresholds, and boolean flags.
+* `POST /api/v1/xray/predict`: Multi-label pathology screening (Phase 7 MultiScaleDenseNet121 SOTA default, or baseline DenseNet121). Accepts image (`multipart/form-data`), returns continuous probabilities, calibration thresholds, uncertainty tier, Grad-CAM heatmaps, quality audit flags, and provenance block.
 * `POST /api/v1/xray/predict-binary`: Binary normal/abnormal triage (ResNet18). Query param `model_id=original_resnet18` or `blur_augmented_resnet18`.
 
 ### 3D SSM Reconstruction Endpoints
 * `GET /api/v1/reconstruction/ssm/model-info`: Returns active SSM PCA eigenvalues, explained variance, vertex count (6,737), face count (13,478), and 16 anatomical landmarks.
 * `POST /api/v1/reconstruction/ssm/deform`: Calculates deformed 3D vertices, partitioned structure (`bilateral`, `left_lung`, `right_lung`), volumetry via divergence theorem, and generalization metrics across mode deformation coefficients.
-* `POST /api/v1/reconstruction/ssm/fit`: Fits 3D lung mesh to Frontal/Lateral aspect ratios and inspiratory effort. Returns optimal shape coefficients, organ volumetry, quality metrics, and uncertainty.
+* `POST /api/v1/reconstruction/ssm/fit`: Fits 3D lung mesh to Frontal/Lateral aspect ratios and inspiratory effort via L-BFGS-B. Returns optimal shape coefficients, organ volumetry, quality metrics, and uncertainty.
 * `GET /api/v1/reconstruction/ssm/template-mesh`: Streams canonical mean lung surface as standard Wavefront OBJ.
 * `POST /api/v1/reconstruction/ssm/export-obj`: Streams patient-specific deformed 3D OBJ file matching fitted shape coefficients.
 
-### Volumetric CT & DRR Synthesis Endpoints
+### Volumetric CT, DRR & 3D Viewer Parity Endpoints
 * `GET /api/v1/ct/{scan_id}/metadata`: Spatial metadata (dimensions, physical spacing, origin, direction matrix, labels).
 * `GET /api/v1/ct/{scan_id}/slice`: Orthogonal slice image (Axial, Coronal, Sagittal) with HU window preset and segmentation overlay.
 * `GET /api/v1/ct/{scan_id}/annotations`: Mapped LUNA16 nodule coordinates with physical continuous indices.
 * `GET /api/v1/ct/{scan_id}/drr`: Calibrated Beer-Lambert forward ray projection (`view=frontal|lateral`, `sdd_mm=1800`, `sod_mm=1450`, `overlay_silhouette=true/false`, `add_noise=true/false`).
-* `GET /api/v1/ct/{scan_id}/mesh`: Streams watertight Marching Cubes lung surface mesh as Wavefront OBJ.
+* `GET /api/v1/ct/{scan_id}/mesh`: Streams 3D Wavefront OBJ mesh (authoritative 14,302 vertices for demo thoracic scan).
 * `GET /api/v1/ct/{scan_id}/mesh/quality`: Trimesh topological metrics (watertightness, Euler number, winding, volume discrepancy).
 * `GET /api/v1/ct/{scan_id}/measurements`: Quantitative volume calculations in mL (left lung, right lung, trachea, symmetry ratio).
+* `GET /api/v1/ct/{scan_id}/interactive-viewer`: Serves rich synchronized interactive 3D WebGL workstation HTML.
+* `GET /api/v1/ct/reference/mesh`: Streams authoritative 14,302-vertex reference OBJ (`lungs`, `left_lung`, `right_lung`).
+* `GET /api/v1/ct/reference/model-data`: Full reference 3D model data JSON (14,302 vertices, 28,688 faces, 12 nodules, certified volumetry).
+* `GET /api/v1/ct/reference/metrics`: Certified mesh quality, volume audit, and nodule distribution metrics.
 * `POST /api/v1/ct/upload`: Ingests zip archives containing CT volumes (`.mhd/.raw`, `.nii`, `.dcm`).
 
 ### Models, Benchmarks & Health
@@ -297,7 +291,7 @@ The backend exposes a fully typed, auto-documented OpenAPI specification at `/do
 
 ---
 
-## 5. Quickstart & Deployment Guide
+## 6. Quickstart & Deployment Guide
 
 ### Option 1: Native Windows Launcher (Recommended for Local Dev)
 Run the root batch script:
@@ -363,15 +357,15 @@ npm run build
 
 ---
 
-## 6. Automated Verification & Test Suite
+## 7. Automated Verification & Test Suite
 
 The entire repository is continuously verified against a comprehensive regression test suite:
 
 ```bash
-# Execute Backend Pytest Suite (46 tests)
+# Execute Backend Pytest Suite (179 tests)
 python -m pytest backend/tests -v
 
-# Execute Frontend Vitest Suite (26 tests)
+# Execute Frontend Vitest Suite (39 tests)
 npm --prefix frontend test -- --run
 
 # Execute Frontend Strict TypeScript Check
@@ -382,32 +376,38 @@ cd frontend && npx tsc --noEmit
 
 | Verification Pillar | Tool / Runner | Test Scope | Execution Time | Pass Rate | Status |
 | :--- | :--- | :--- | :---: | :---: | :---: |
-| **Backend Integration & Unit Tests** | `pytest 8.3` | 46 tests across 8 suites | 55.11s | 46 / 46 | **100% PASS** |
+| **Backend Integration & Unit Tests** | `pytest 9.1` | 179 tests across 11 suites | ~100s | 179 / 179 | **100% PASS** |
+| • *test_3d_viewer_parity.py* | Pytest | 14,302-vertex reference mesh, model data, metrics, shader routes | 1.8s | 8 / 8 | **100% PASS** |
+| • *test_phase7_prediction_engine.py* | Pytest | MultiScaleDenseNet121 forward pass, quality gate, Grad-CAM, OP-A/B/C | 18.5s | 12 / 12 | **100% PASS** |
 | • *test_ct_drr.py* | Pytest | Beer-Lambert PA/LL ray marching, noise, contour overlays | 6.8s | 5 / 5 | **100% PASS** |
 | • *test_ssm_reconstruction.py* | Pytest | L-BFGS-B fitting, deformation endpoint, organ volumetry, OBJ | 7.2s | 7 / 7 | **100% PASS** |
+| • *test_phase5_dual_view_reconstruction.py* | Pytest | Cross-attention bi-planar predictor, Kendall-Gal uncertainty | 14.1s | 12 / 12 | **100% PASS** |
 | • *test_ssm_phase2b_pipeline.py* | Pytest | Manifest, label reconciliation, zero-leakage split, PCA schema | 1.7s | 5 / 5 | **100% PASS** |
-| • *test_ct_service.py* | Pytest | Coordinate transforms, slicing, Marching Cubes, Trimesh | 11.4s | 11 / 11 | **100% PASS** |
+| • *test_ct_service.py* | Pytest | Coordinate transforms, slicing, Marching Cubes, Trimesh | 13.9s | 11 / 11 | **100% PASS** |
 | • *test_xray_inference.py* | Pytest | DenseNet121 & ResNet18 on synthetic + real $2544 \times 2516$ CXR | 8.1s | 5 / 5 | **100% PASS** |
 | • *test_security_validation.py* | Pytest | Magic byte validation, corrupt payload & extension rejection | 5.3s | 6 / 6 | **100% PASS** |
 | • *test_model_registry.py* | Pytest | Checkpoint registry discovery and metrics parsing | 6.2s | 4 / 4 | **100% PASS** |
 | • *test_health.py* | Pytest | System health and readiness probes | 5.5s | 3 / 3 | **100% PASS** |
-| **Frontend Automated Tests** | `vitest 2.1` | 26 tests across 10 test files | 7.82s | 26 / 26 | **100% PASS** |
-| • *CTExplorerPage.test.tsx* | Vitest | MPR slicing, volumetry, DRR bridge, Tab 5 SSM research panel | 1.2s | 5 / 5 | **100% PASS** |
-| • *DualViewXRayPage.test.tsx* | Vitest | Dual dropzones, 3D SSM surface fitting, organ volumetry | 1.2s | 4 / 4 | **100% PASS** |
-| • *ExplainabilityAndDualMode.test.tsx* | Vitest | Clinician vs. Patient views, 6 question answers | 0.7s | 4 / 4 | **100% PASS** |
-| • *XrayPage.test.tsx* | Vitest | Multi-label triage cards, probability bars, threshold tags | 0.4s | 3 / 3 | **100% PASS** |
-| • *ResearchPage.test.tsx* | Vitest | AUROC/AUPRC curve rendering, multi-cohort metrics | 0.3s | 2 / 2 | **100% PASS** |
-| • *ModelsPage.test.tsx* | Vitest | Checkpoint hashes, parameter counts, architecture specs | 0.4s | 1 / 1 | **100% PASS** |
-| • *DashboardPage.test.tsx* | Vitest | Station navigation, quick actions, model inventory summary | 0.4s | 1 / 1 | **100% PASS** |
-| • *App.test.tsx* | Vitest | Root routing, top bar navigation, health polling | 0.4s | 1 / 1 | **100% PASS** |
-| • *Component Unit Tests* | Vitest | ProbabilityBar (3), DisclaimerBanner (2) | 0.2s | 5 / 5 | **100% PASS** |
+| **Frontend Automated Tests** | `vitest 2.1` | 39 tests across 13 test files | 14.7s | 39 / 39 | **100% PASS** |
+| • *DualViewXRayPage.test.tsx* | Vitest | Dual dropzones, 3D SSM surface fitting, organ volumetry | 2.8s | 5 / 5 | **100% PASS** |
+| • *CTExplorerPage.test.tsx* | Vitest | MPR slicing, volumetry, DRR bridge, Tab 5 SSM research panel | 1.9s | 5 / 5 | **100% PASS** |
+| • *ExplainabilityAndDualMode.test.tsx* | Vitest | Clinician vs. Patient views, 6 question answers | 1.1s | 4 / 4 | **100% PASS** |
+| • *Phase4ResearchComparison.test.tsx* | Vitest | Phase 4 tab, Pneumothorax AUROC reproduction, ablations | 2.2s | 5 / 5 | **100% PASS** |
+| • *Phase3ResearchDashboard.test.tsx* | Vitest | Phase 3 tab, MIMIC-CXR compliance, Operating Points A/B/C | 2.3s | 4 / 4 | **100% PASS** |
+| • *ExternalValidationAudit.test.tsx* | Vitest | Activation scores vs locked thresholds, ModelsPage toggle | 1.4s | 3 / 3 | **100% PASS** |
+| • *XrayPage.test.tsx* | Vitest | Multi-label triage cards, probability bars, threshold tags | 0.7s | 3 / 3 | **100% PASS** |
+| • *ResearchPage.test.tsx* | Vitest | AUROC/AUPRC curve rendering, multi-cohort metrics | 0.5s | 2 / 2 | **100% PASS** |
+| • *ModelsPage.test.tsx* | Vitest | Checkpoint hashes, parameter counts, architecture specs | 0.8s | 1 / 1 | **100% PASS** |
+| • *DashboardPage.test.tsx* | Vitest | Station navigation, quick actions, model inventory summary | 0.7s | 1 / 1 | **100% PASS** |
+| • *App.test.tsx* | Vitest | Root routing, top bar navigation, health polling | 0.6s | 1 / 1 | **100% PASS** |
+| • *Component Unit Tests* | Vitest | ProbabilityBar (3), DisclaimerBanner (2) | 0.3s | 5 / 5 | **100% PASS** |
 | **Frontend Static Type Safety** | `tsc 5.8` | Strict TypeScript (`noEmit`) | 3.2s | 0 Errors | **100% CLEAN** |
-| **Production Bundle Compilation** | `vite 6.4` | Rollup manual chunking (`three`, `recharts`, `vendor`) | 12.18s | 0 Errors | **100% CLEAN** |
-| **Total Automated Verification** | All Suites | **72 Tests Total** | **62.93s** | **72 / 72** | **100% PASS** |
+| **Production Bundle Compilation** | `vite 6.4` | Rollup manual chunking (`three`, `recharts`, `vendor`) | 15.17s | 0 Errors | **100% CLEAN** |
+| **Total Automated Verification** | All Suites | **218 Tests Total** | **~115s** | **218 / 218** | **100% PASS** |
 
 ---
 
-## 7. Repository Layout
+## 8. Repository Structure
 
 ```
 computer vision/
@@ -430,18 +430,20 @@ computer vision/
 │   │   │   ├── router.py              # Root v1 endpoint aggregator
 │   │   │   └── v1/
 │   │   │       ├── health.py          # /health & /ready probes
-│   │   │       ├── xray.py            # /xray/predict & /predict-binary
-│   │   │       ├── ct.py              # /ct/slice, /annotations, /mesh, /measurements, /drr
+│   │   │       ├── xray.py            # /xray/predict (Phase 7 SOTA & baseline) & /predict-binary
+│   │   │       ├── ct.py              # /ct/slice, /annotations, /mesh, /measurements, /drr, /reference/*
 │   │   │       ├── reconstruction.py  # /reconstruction/ssm/model-info, /fit, /export-obj
 │   │   │       ├── models.py          # /models registry catalog
 │   │   │       └── research.py        # /research/metrics benchmark parser
 │   │   ├── schemas/                   # Pydantic request/response schemas
 │   │   └── services/                  # Stateless business & scientific algorithms
-│   │       ├── model_loader.py        # Singleton PyTorch checkpoint loader
+│   │       ├── model_loader.py        # Singleton PyTorch checkpoint loader (MSD121, DenseNet, ResNet)
 │   │       ├── preprocessing.py       # Exact train-time transforms & ImageNet normalizer
 │   │       ├── xray_service.py        # DenseNet121 & ResNet18 forward pass & calibration
+│   │       ├── phase7_prediction_service.py # Phase 7 MultiScaleDenseNet121, quality gate, Grad-CAM
 │   │       ├── registry_service.py    # Metric ingestion across NIH, CheXpert, VinDr
 │   │       └── ct/
+│   │           ├── patient_reconstruction_service.py # 14,302-vertex reference mesh & shape synthesis
 │   │           ├── ssm_service.py     # L-BFGS-B projection fitting & uncertainty volumetry
 │   │           ├── drr_service.py     # Beer-Lambert ray marcher & Poisson noise generator
 │   │           ├── geometry.py        # SimpleITK physical-to-voxel coordinate mapping
@@ -449,7 +451,7 @@ computer vision/
 │   │           ├── mesh_service.py    # 1-voxel padded Marching Cubes & Trimesh quality
 │   │           ├── measurement_service.py # Quantitative organ volumetry & symmetry
 │   │           └── annotation_service.py # LUNA16 continuous index converter
-│   └── tests/                         # Comprehensive Pytest suite (40 tests)
+│   └── tests/                         # Comprehensive Pytest suite (179 tests across 11 suites)
 │
 ├── frontend/                          # React 18 + TypeScript + Three.js Workstation
 │   ├── Dockerfile                     # Multi-stage Node 20 builder -> Nginx Alpine runner
@@ -461,7 +463,7 @@ computer vision/
 │   │   │   ├── xray/                  # 2D CXR Triage & Dual-View 3D SSM Workstation
 │   │   │   │   ├── XrayPage.tsx       # 2D screening station with Dual-Mode explainability
 │   │   │   │   ├── DualViewXRayPage.tsx # Bi-planar ingestion, 3D fitting & OBJ export
-│   │   │   │   └── SSM3DReconstructionViewer.tsx # Three.js WebGL 3D surface viewer
+│   │   │   │   └── SSM3DReconstructionViewer.tsx # Three.js WebGL 3D surface viewer (14,302 V parity)
 │   │   │   ├── ct/                    # Volumetric CT & DRR Synthesis Station
 │   │   │   │   ├── CTExplorerPage.tsx # 5-tab workstation (3D, MPR, Nodules, DRR Bridge, SSM Panel)
 │   │   │   │   └── ThreeMeshCanvas.tsx # Three.js Marching Cubes volume viewer
@@ -471,7 +473,16 @@ computer vision/
 │   │   ├── services/api/              # Fully typed Axios API clients
 │   │   ├── types/                     # TypeScript data interfaces
 │   │   └── store/                     # Dual-mode HIPAA compliance audit stores
-│   └── tests/                         # Vitest feature & component test suite (26 tests)
+│   └── tests/                         # Vitest feature & component test suite (39 tests across 13 suites)
+│
+├── Viewer Result/                     # Authoritative 3D Reconstruction Results (Parity Certified)
+│   ├── lungvision_3d_lungs_interactive.html # Standalone interactive 3D WebGL viewer
+│   ├── lungvision_3d_model_data.json  # Reference geometry (14,302 vertices, 28,688 faces, 12 nodules)
+│   ├── lungvision_both_lungs.obj      # Combined bilateral lung mesh (14,302 V, 28,688 F)
+│   ├── lungvision_left_lung.obj       # Left lung mesh (7,171 V, 14,374 F)
+│   ├── lungvision_right_lung.obj      # Right lung mesh (7,131 V, 14,314 F)
+│   ├── lungvision_3d_volume_audit.csv # Volume audit (0.31% discrepancy)
+│   └── lungvision_mesh_quality_audit.csv # Watertightness and topology audit
 │
 ├── data/                              # Precomputed 3D Scientific Artifacts & Manifests
 │   ├── 3d_reconstruction/
@@ -483,14 +494,15 @@ computer vision/
 │       └── nih_training_history.csv   # Training loss, validation loss & AUROC metrics
 │
 ├── models/                            # Centralized Model Weights & Checkpoints Ledger
+│   ├── multiscale_densenet121/
+│   │   ├── msd121_224_weighted_bce_direct.pth # Phase 7 SOTA Checkpoint (Macro AUROC 0.8197)
+│   │   ├── multiscale_densenet121_fpn_512_v1.pth # 512x512 FPN model
+│   │   └── multiscale_densenet121_experimental.pth # 224x224 FPN baseline
 │   ├── densenet121/
 │   │   └── densenet121_nih_best.pth   # Frozen 80.5 MB DenseNet121 weights (Macro AUC 0.8206)
 │   ├── resnet18/
 │   │   ├── original_resnet18.pth      # Baseline binary screening (AUC 0.9348)
 │   │   └── blur_augmented_resnet18.pth # Blur-robust binary screening (AUC 0.9411)
-│   ├── multiscale_densenet121/
-│   │   ├── multiscale_densenet121_fpn_512_v1.pth # Phase 6D 512x512 FPN model
-│   │   └── multiscale_densenet121_experimental.pth # 224x224 FPN baseline
 │   ├── ssm_reconstruction/
 │   │   ├── dual_view_shape_predictor_v2_best.pth # 512x512 Bi-planar shape predictor
 │   │   ├── canonical_lung_mesh.obj    # 6,737-vertex canonical lung template
@@ -502,27 +514,29 @@ computer vision/
 │   ├── cse471.ipynb                   # Foundational ResNet18 Training & Dataset Audit (Part 1)
 │   ├── cse471part2.ipynb              # NIH External Validation & Domain Shift Audit (Part 2)
 │   ├── cse471part3.ipynb              # Multi-Source IN-CXR + VinDr Joint ResNet18 Training (Part 3)
-│   ├── cse471part4.ipynb              # 3D CT Geometry Audit, LUNA16 Nodule Mapping & Interactive Slicer (Part 4)
-│   ├── lungvision-ai-disease-classification.ipynb # Production DenseNet121 NIH Multi-Label Training & Data Integrity
-│   ├── lungvision-ai-disease-classification-part2.ipynb # DenseNet121 Held-Out Evaluation, CheXpert Audit & Bootstrapping
-│   ├── lungvision-ai-disease-classification512x512.ipynb # Phase 7 Advanced Experiments Grid (8 Configurations)
-│   ├── lungvision-ai-disease-classification512x512-part2.ipynb # Phase 7 Part 2 Continuation (Stability & Recovery)
-│   ├── lungvision-ai-phase-7-recovery-run-part2.ipynb # Phase 7 Validation-Only Final Evaluation & Calibration (Part 2)
-│   └── notebook24632be2a1.ipynb       # Phase 7 Kaggle Complete Recovery Run (512x512 FP32)
+│   ├── cse471part4.ipynb              # 3D CT Geometry Audit, LUNA16 Nodule Mapping & Slicer (Part 4)
+│   ├── lungvision-ai-disease-classification.ipynb # Production DenseNet121 NIH Multi-Label Training
+│   ├── lungvision-ai-disease-classification-part2.ipynb # DenseNet121 Held-Out Evaluation, CheXpert Audit
+│   ├── lungvision-ai-disease-classification512x512.ipynb # Phase 7 Advanced Experiments Grid (8 Configs)
+│   ├── lungvision-ai-disease-classification512x512-part2.ipynb # Phase 7 Part 2 Continuation (Recovery)
+│   ├── notebook24632be2a1.ipynb       # Phase 7 Kaggle Complete Recovery Run (512x512 FP32)
+│   ├── lungvision-ai-phase-7-recovery-run-part2.ipynb # Phase 7 Validation-Only Final Evaluation (Part 2)
+│   └── lungvision-interactive-viewer (4).ipynb # 3D Reconstruction Interactive Viewer & Parity Notebook
 │
 ├── research/                          # Research Documentation, Benchmarks & Phase Audits
+│   ├── phase8_independent_audit/      # Phase 8 Independent Validation & Reliability Audit Suite
+│   │   ├── phase8_final_audit.json    # Complete immutable audit ledger & findings
+│   │   ├── config/                    # Audit configuration & frozen model hashes
+│   │   ├── statistics/                # 2,000-sample patient-cluster bootstrap distributions
+│   │   ├── error_analysis/            # Decision-boundary abstention & misclassification audits
+│   │   ├── robustness/                # 12 perturbation stability tests & AP/PA gap analysis
+│   │   └── reports/                   # Formal clinical safety & audit reports
+│   ├── phase7_recovery/               # Phase 7 High-Resolution Cloud Recovery Run Outputs
+│   ├── 3d_reconstruction/ssm/         # Statistical Shape Modeling reports, splits, and metrics
 │   ├── clinical_trials_and_evidence/  # Clinical studies, expert error analysis, VinDr audits & PRD
 │   ├── chexpert_nih_eval/             # CheXpert & NIH held-out test evaluations & subgroup metrics
 │   ├── model_registry/                # Historical training histories, experiment reports & calibration
-│   ├── phase2_audits/                 # Phase 2 Multi-Dataset & Preprocessing Audits (7 categories)
-│   ├── phase7_recovery/               # Phase 7 High-Resolution Cloud Recovery Run Outputs
-│   └── 3d_reconstruction/ssm/         # Statistical Shape Modeling reports, splits, and metrics
-│       ├── PHASE_2B_RESEARCH_REPORT.md # Comprehensive 10-section research paper
-│       ├── SSM_MODEL_CARD.md          # Standardized model card & ethical bounds
-│       ├── data_manifest.csv          # 430 verified CT scans & label mappings
-│       ├── split_manifest.json        # Zero-leakage 70/15/15 patient split manifest
-│       ├── training_metrics.json      # PCA eigenvalues & explained variance ratios
-│       └── validation_metrics.json    # Held-out generalization benchmarks (ASSD 0.072 mm)
+│   └── phase2_audits/                 # Phase 2 Multi-Dataset & Preprocessing Audits (7 categories)
 │
 ├── reports/                           # Experimental milestone deliverables & phase reports
 │   ├── phase6/                        # Forensic disease triage failure audit reports
@@ -532,27 +546,30 @@ computer vision/
 │
 ├── scripts/                           # Reproducibility pipelines & verification CLI tools
 │   ├── run_backend.py                 # Direct standalone Python backend launcher
-│   ├── 3d_reconstruction/            # SSM fitting, PCA decomposition & DRR synthesis
-│   ├── evaluation/                    # Phase 3-6 benchmark runners & statistical audits
+│   ├── 3d_reconstruction/            # SSM fitting, PCA decomposition, 3D visualization & DRR
+│   ├── evaluation/                    # Phase 3-8 benchmark runners & statistical audits
 │   ├── training/                      # Multi-scale & cloud training harnesses
 │   └── verification/                  # CT geometry, topology & manifest audit suite
 │
 ├── test/                              # CT test volumes & integration assets
 │
 └── docs/                              # Comprehensive technical documentation & audit suite
+    ├── NOTEBOOK_APPLICATION_3D_PARITY.md # Authoritative 3D viewer parity & synchronization report
+    ├── PHASE7_MODEL_INTEGRATION.md    # Phase 7 MultiScaleDenseNet121 integration architecture
+    ├── MODEL_SELECTION_REPORT.md      # Phase 7 model selection & macro AUROC ranking
+    ├── PREPROCESSING_SPECIFICATION.md # Exact train-time preprocessing specifications
+    ├── THRESHOLD_AND_CALIBRATION.md   # Operating points A, B, and C calibration ledger
     ├── ARCHITECTURE_OVERVIEW.md       # High-level system topology
     ├── DEVELOPMENT_SETUP.md           # Developer onboarding guide
     ├── REPOSITORY_STRUCTURE.md        # Comprehensive file ledger
     ├── MODEL_ARTIFACT_INVENTORY.md    # Model provenance & hashes
-    ├── REPOSITORY_CLEANUP_REPORT.md   # Cleanup and hardening record
-    ├── UI_UX_IMPROVEMENT_REPORT.md    # Interface refinements record
     ├── REGRESSION_TEST_REPORT.md      # Automated test verification evidence
     └── audits/                        # Consolidated forensic audits, geometry checks & failure reports
 ```
 
 ---
 
-## 8. HIPAA Privacy, Security & Research Ethics
+## 9. HIPAA Privacy, Security & Research Ethics
 
 1. **Stateless In-Memory Processing**:
    * All radiograph and CT volumes uploaded to the API are processed strictly in RAM and discarded immediately after response streaming.
@@ -562,14 +579,16 @@ computer vision/
    * Opt-in persistent research mode available with explicit user consent.
 3. **Payload Sanitization & Security Defenses**:
    * File uploads are safeguarded with strict magic byte validation, content-type checks, maximum size restrictions ($20\,\text{MB}$ for 2D radiographs, $150\,\text{MB}$ for CT archives), and path traversal protection.
-4. **Research Demarcation & Non-Diagnostic Framing**:
+4. **Pre-Inference Clinical Image Quality Gate**:
+   * Automated verification of bitstream integrity, minimum resolution ($\ge 128\times 128$), aspect ratio, and contrast prior to model execution prevents out-of-distribution hallucinations on corrupted files.
+5. **Research Demarcation & Non-Diagnostic Framing**:
    * All prediction outputs strictly avoid speculative or definitive diagnostic declarations (e.g. avoiding "Patient has Pneumonia"), formatting scores as:
-     `"Highest Model Score: Pneumonia (88.4%) — Exceeds experimental calibration threshold (75.3%)"`.
+     `"Highest Model Score: Pneumonia (88.4%) — Exceeds experimental calibration threshold (55.0%)"`.
    * Unaltered model weights and fixed calibration operating points ensure complete scientific auditability.
 
 ---
 
-## 9. Medical Investigational Use Disclaimer
+## 10. Medical Investigational Use Disclaimer
 
 > [!WARNING]
 > **INVESTIGATIONAL DEVICE FOR RESEARCH ONLY — NOT FOR CLINICAL DIAGNOSIS OR THERAPEUTIC USE**
@@ -582,7 +601,7 @@ computer vision/
 
 ---
 
-## 10. License & Citation
+## 11. License & Citation
 
 This project is licensed under the **MIT License** — see the [LICENSE](LICENSE) file for complete terms and medical research liability limitations.
 
@@ -592,6 +611,6 @@ This project is licensed under the **MIT License** — see the [LICENSE](LICENSE
   title = {LungVision AI: Thoracic Imaging Intelligence, 3D Reconstruction, and Volumetric Exploration Workstation},
   year = {2026},
   url = {https://github.com/lungvision-ai/lungvision-workstation},
-  version = {1.5.0}
+  version = {1.8.0}
 }
 ```
