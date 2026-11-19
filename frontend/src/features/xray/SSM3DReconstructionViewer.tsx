@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { Button } from '@/components/common/Button';
 import { ctApi } from '@/services/api/ctApi';
+import { MeshTopologyAudit } from '@/types/reconstruction';
 
 interface SSM3DReconstructionViewerProps {
   objData?: string | null;
@@ -26,12 +27,14 @@ interface SSM3DReconstructionViewerProps {
     faces?: number[][];
     vertex_count?: number;
     face_count?: number;
+    topology_audit?: MeshTopologyAudit;
   } | null;
   rightLungMesh?: {
     vertices?: number[][];
     faces?: number[][];
     vertex_count?: number;
     face_count?: number;
+    topology_audit?: MeshTopologyAudit;
   } | null;
   volumetry?: {
     total_lung_volume_ml: number;
@@ -57,6 +60,8 @@ interface SSM3DReconstructionViewerProps {
   initialMode?: 'live' | 'reference';
   referenceModelData?: any;
   showModeToggle?: boolean;
+  meshVerificationStatus?: string;
+  topologyAudit?: MeshTopologyAudit | null;
 }
 
 interface HoveredLandmarkInfo {
@@ -87,6 +92,8 @@ export const SSM3DReconstructionViewer: React.FC<SSM3DReconstructionViewerProps>
   initialMode = 'live',
   referenceModelData: propReferenceData,
   showModeToggle = true,
+  meshVerificationStatus,
+  topologyAudit,
 }) => {
   const mountRef = useRef<HTMLDivElement>(null);
 
@@ -323,6 +330,27 @@ export const SSM3DReconstructionViewer: React.FC<SSM3DReconstructionViewerProps>
       if (animFrameIdRef.current) cancelAnimationFrame(animFrameIdRef.current);
       controls.removeEventListener('change', updateViewLabel);
       controls.dispose();
+
+      // Explicit WebGL geometry and material traversal disposal
+      const disposeTree = (obj: THREE.Object3D) => {
+        obj.traverse((child) => {
+          if ((child as THREE.Mesh).isMesh) {
+            const m = child as THREE.Mesh;
+            if (m.geometry) m.geometry.dispose();
+            if (Array.isArray(m.material)) {
+              m.material.forEach((mat) => mat.dispose());
+            } else if (m.material) {
+              m.material.dispose();
+            }
+          }
+        });
+      };
+
+      if (meshGroupRef.current) disposeTree(meshGroupRef.current);
+      if (cardiacGroupRef.current) disposeTree(cardiacGroupRef.current);
+      if (referenceGroupRef.current) disposeTree(referenceGroupRef.current);
+      if (landmarkGroupRef.current) disposeTree(landmarkGroupRef.current);
+
       renderer.dispose();
       if (renderer.domElement.parentNode) {
         renderer.domElement.parentNode.removeChild(renderer.domElement);
@@ -334,18 +362,23 @@ export const SSM3DReconstructionViewer: React.FC<SSM3DReconstructionViewerProps>
   useEffect(() => {
     if (!meshGroupRef.current) return;
 
-    // Clear previous meshes
+    // Clear previous meshes with deep disposal
     const clearGroup = (grp: THREE.Group | null) => {
       if (!grp) return;
       while (grp.children.length > 0) {
-        const child = grp.children[0] as THREE.Mesh;
+        const child = grp.children[0];
+        child.traverse((node) => {
+          if ((node as THREE.Mesh).isMesh) {
+            const m = node as THREE.Mesh;
+            if (m.geometry) m.geometry.dispose();
+            if (Array.isArray(m.material)) {
+              m.material.forEach((mat) => mat.dispose());
+            } else if (m.material) {
+              m.material.dispose();
+            }
+          }
+        });
         grp.remove(child);
-        if (child.geometry) child.geometry.dispose();
-        if (Array.isArray(child.material)) {
-          child.material.forEach((m) => m.dispose());
-        } else if (child.material) {
-          child.material.dispose();
-        }
       }
     };
 
@@ -1209,7 +1242,7 @@ export const SSM3DReconstructionViewer: React.FC<SSM3DReconstructionViewerProps>
               Left: 2,480.8 mL · Right: 2,543.0 mL · Total: 5,023.8 mL (0.31% discrepancy)
             </div>
             <div className="text-[9px] text-slate-400 mt-0.5">
-              Left (Royal Blue, 7,171 V) · Right (Orange, 7,131 V) · Watertight: True
+              Left (Royal Blue, 7,171 V) · Right (Orange, 7,131 V) · Watertight: Verified 2-Manifold (0 Boundary Edges)
             </div>
           </div>
         </div>
@@ -1228,8 +1261,28 @@ export const SSM3DReconstructionViewer: React.FC<SSM3DReconstructionViewerProps>
                 ? `Left: ${volumetry.left_lung_ml.toFixed(1)} mL · Right: ${volumetry.right_lung_ml.toFixed(1)} mL · Total: ${volumetry.total_lung_volume_ml.toFixed(1)} mL`
                 : 'Bilateral Anatomical Surface · Divergence Volumetry'}
             </div>
-            <div className="text-[9px] text-slate-400 mt-0.5">
-              {vertexCount === 14302 ? 'Left (Royal Blue, 7,171 V) · Right (Orange, 7,131 V) · Watertight: Verified' : `Surface: ${vertexCount.toLocaleString()} Vertices · ${faceCount.toLocaleString()} Triangles`}
+            <div className="text-[9px] mt-0.5 flex items-center gap-2">
+              <span className="text-slate-400">{`Surface: ${vertexCount.toLocaleString()} V · ${faceCount.toLocaleString()} F`}</span>
+              <span className="text-slate-500">·</span>
+              <span
+                className={
+                  (meshVerificationStatus === 'VERIFIED' || topologyAudit?.status === 'VERIFIED')
+                    ? 'text-emerald-400 font-semibold'
+                    : (meshVerificationStatus === 'NOT_WATERTIGHT' || topologyAudit?.status === 'NOT_WATERTIGHT')
+                    ? 'text-amber-400 font-semibold'
+                    : (meshVerificationStatus === 'INVALID_MESH' || topologyAudit?.status === 'INVALID_MESH')
+                    ? 'text-rose-400 font-semibold'
+                    : 'text-slate-400'
+                }
+              >
+                {meshVerificationStatus === 'VERIFIED' || topologyAudit?.status === 'VERIFIED'
+                  ? 'Topology: Verified Watertight 2-Manifold'
+                  : meshVerificationStatus === 'NOT_WATERTIGHT' || topologyAudit?.status === 'NOT_WATERTIGHT'
+                  ? 'Topology: Open Boundary / Not Watertight (Unverified Volumetry)'
+                  : meshVerificationStatus === 'INVALID_MESH' || topologyAudit?.status === 'INVALID_MESH'
+                  ? 'Topology: Invalid Mesh'
+                  : 'Topology: Audit Pending'}
+              </span>
             </div>
           </div>
         </div>

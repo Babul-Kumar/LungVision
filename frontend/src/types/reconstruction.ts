@@ -63,6 +63,21 @@ export interface CardiacMeshDescriptor {
   faces?: number[][];
 }
 
+export interface MeshTopologyAudit {
+  status: 'VERIFIED' | 'NOT_WATERTIGHT' | 'INVALID_MESH' | 'NOT_CHECKED' | 'VERIFICATION_FAILED';
+  is_watertight: boolean;
+  is_manifold: boolean;
+  is_winding_consistent: boolean;
+  boundary_edge_count: number;
+  non_manifold_edge_count: number;
+  degenerate_face_count: number;
+  duplicate_face_count: number;
+  connected_component_count: number;
+  euler_number: number;
+  has_finite_coordinates: boolean;
+  details?: string;
+}
+
 export interface MeshDescriptor {
   vertex_count: number;
   face_count: number;
@@ -70,6 +85,7 @@ export interface MeshDescriptor {
   vertices?: number[][];
   faces?: number[][];
   uncertainties_mm?: number[];
+  topology_audit?: MeshTopologyAudit;
 }
 
 export interface SSMReconstructionResponse {
@@ -161,5 +177,6 @@ export interface DualViewReconstructionResponse {
     max_uncertainty_mm: number;
     confidence_margin_pct: number;
   };
+  mesh_verification_status?: string;
   disclaimer?: string;
 }

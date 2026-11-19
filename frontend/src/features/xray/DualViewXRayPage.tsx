@@ -1141,6 +1141,8 @@ export const DualViewXRayPage: React.FC = () => {
                   landmarks={reconstructionResult?.surface_mesh?.landmarks}
                   onExportObj={handleExportObj}
                   isExporting={isExportingObj}
+                  meshVerificationStatus={patientReconstructionResult?.mesh_verification_status}
+                  topologyAudit={patientReconstructionResult?.surface_mesh?.topology_audit}
                 />
               </Card>
             </div>

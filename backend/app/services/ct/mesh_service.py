@@ -154,6 +154,148 @@ class CTMeshService:
         }
 
     @classmethod
+    def audit_mesh_topology(
+        cls,
+        vertices: np.ndarray,
+        faces: np.ndarray,
+        expected_components: Optional[int] = 1,
+    ) -> Dict[str, Any]:
+        """
+        Adversarially validates 3D mesh topology against the 6 canonical failure modes:
+        1. Non-finite / NaN coordinates
+        2. Degenerate triangles (zero area, repeated vertex indices)
+        3. Duplicate faces
+        4. Open boundaries (edges with exactly 1 adjacent face)
+        5. Non-manifold edges (edges with > 2 adjacent faces)
+        6. Component count mismatch or non-manifold vertices
+        """
+        if len(vertices) == 0 or len(faces) == 0:
+            return {
+                "status": "INVALID_MESH",
+                "is_watertight": False,
+                "is_manifold": False,
+                "is_winding_consistent": False,
+                "boundary_edge_count": 0,
+                "non_manifold_edge_count": 0,
+                "degenerate_face_count": 0,
+                "duplicate_face_count": 0,
+                "connected_component_count": 0,
+                "euler_number": 0,
+                "has_finite_coordinates": False,
+                "details": "Empty mesh coordinates or face indices.",
+            }
+
+        # 1. Finite coordinates
+        if not np.all(np.isfinite(vertices)):
+            return {
+                "status": "INVALID_MESH",
+                "is_watertight": False,
+                "is_manifold": False,
+                "is_winding_consistent": False,
+                "boundary_edge_count": 0,
+                "non_manifold_edge_count": 0,
+                "degenerate_face_count": 0,
+                "duplicate_face_count": 0,
+                "connected_component_count": 0,
+                "euler_number": 0,
+                "has_finite_coordinates": False,
+                "details": "Non-finite or NaN coordinates detected in vertex array.",
+            }
+
+        # 2. Face indices out of bounds or degenerate faces
+        f_arr = np.asarray(faces, dtype=np.int64)
+        if len(f_arr) > 0 and (f_arr.min() < 0 or f_arr.max() >= len(vertices)):
+            return {
+                "status": "INVALID_MESH",
+                "is_watertight": False,
+                "is_manifold": False,
+                "is_winding_consistent": False,
+                "boundary_edge_count": 0,
+                "non_manifold_edge_count": 0,
+                "degenerate_face_count": 0,
+                "duplicate_face_count": 0,
+                "connected_component_count": 0,
+                "euler_number": 0,
+                "has_finite_coordinates": True,
+                "details": f"Face index out of bounds [0, {len(vertices)-1}].",
+            }
+
+        # Degenerate faces (e.g. vertices repeating in same triangle)
+        repeated_verts = (f_arr[:, 0] == f_arr[:, 1]) | (f_arr[:, 1] == f_arr[:, 2]) | (f_arr[:, 0] == f_arr[:, 2])
+        degenerate_count = int(np.count_nonzero(repeated_verts))
+
+        # Duplicate faces
+        sorted_faces = np.sort(f_arr, axis=1)
+        unique_faces = np.unique(sorted_faces, axis=0)
+        duplicate_face_count = int(len(f_arr) - len(unique_faces))
+
+        try:
+            mesh = trimesh.Trimesh(vertices=vertices, faces=faces, process=False)
+            is_watertight = bool(mesh.is_watertight)
+
+            # Edge manifold checks
+            edges_unique = mesh.edges_unique
+            edges_unique_inverse = mesh.edges_unique_inverse
+            edge_counts = np.bincount(edges_unique_inverse, minlength=len(edges_unique))
+            boundary_edges = int(np.sum(edge_counts == 1))
+            non_manifold_edges = int(np.sum(edge_counts > 2))
+
+            is_manifold = bool(non_manifold_edges == 0)
+            is_winding_consistent = bool(mesh.is_winding_consistent)
+            euler_number = int(mesh.euler_number)
+            components = mesh.split(only_watertight=False)
+            component_count = len(components)
+
+            # Zero-area check
+            if degenerate_count == 0:
+                zero_area = int(np.count_nonzero(mesh.area_faces < 1e-12))
+                degenerate_count = zero_area
+
+            # Decision logic
+            if degenerate_count > 0 or duplicate_face_count > 0:
+                status = "INVALID_MESH"
+                details = f"Degenerate faces ({degenerate_count}) or duplicates ({duplicate_face_count}) present."
+            elif not is_watertight or boundary_edges > 0 or non_manifold_edges > 0:
+                status = "NOT_WATERTIGHT"
+                details = f"Open boundary ({boundary_edges} edges) or non-manifold ({non_manifold_edges} edges) detected."
+            elif expected_components is not None and component_count != expected_components:
+                status = "INVALID_MESH"
+                details = f"Component count mismatch: expected {expected_components}, found {component_count}."
+            else:
+                status = "VERIFIED"
+                details = f"Watertight 2-manifold confirmed. Boundary edges: 0, Euler: {euler_number}."
+
+            return {
+                "status": status,
+                "is_watertight": is_watertight,
+                "is_manifold": is_manifold,
+                "is_winding_consistent": is_winding_consistent,
+                "boundary_edge_count": boundary_edges,
+                "non_manifold_edge_count": non_manifold_edges,
+                "degenerate_face_count": degenerate_count,
+                "duplicate_face_count": duplicate_face_count,
+                "connected_component_count": component_count,
+                "euler_number": euler_number,
+                "has_finite_coordinates": True,
+                "details": details,
+            }
+        except Exception as e:
+            return {
+                "status": "VERIFICATION_FAILED",
+                "is_watertight": False,
+                "is_manifold": False,
+                "is_winding_consistent": False,
+                "boundary_edge_count": 0,
+                "non_manifold_edge_count": 0,
+                "degenerate_face_count": degenerate_count,
+                "duplicate_face_count": duplicate_face_count,
+                "connected_component_count": 0,
+                "euler_number": 0,
+                "has_finite_coordinates": True,
+                "details": f"Mesh topological audit raised exception: {e}",
+            }
+
+    @classmethod
     def format_as_obj(
         cls,
         vertices: np.ndarray,

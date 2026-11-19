@@ -45,8 +45,10 @@ from backend.app.schemas.reconstruction import (
     DualViewReconstructionRequest,
     DualViewReconstructionResponse,
     MeshDescriptor,
+    MeshTopologyAudit,
     OrganVolumetry,
 )
+from backend.app.services.ct.mesh_service import CTMeshService
 
 SSM_MODEL_PATH = BASE_DIR / "data" / "3d_reconstruction" / "ssm_lung_pca_v2.json"
 CHECKPOINT_PATH = BASE_DIR / "data" / "checkpoints" / "dual_view_shape_predictor_best.pth"
@@ -712,12 +714,27 @@ class PatientReconstructionService:
             comb_v = np.vstack([left_v, right_v])
             comb_f = np.vstack([left_f, right_f + len(left_v)])
 
+            audit_l_dict = CTMeshService.audit_mesh_topology(left_v, left_f, expected_components=1)
+            audit_r_dict = CTMeshService.audit_mesh_topology(right_v, right_f, expected_components=1)
+            audit_comb_dict = CTMeshService.audit_mesh_topology(comb_v, comb_f, expected_components=2)
+
+            audit_l = MeshTopologyAudit(**audit_l_dict)
+            audit_r = MeshTopologyAudit(**audit_r_dict)
+            audit_comb = MeshTopologyAudit(**audit_comb_dict)
+
+            overall_mesh_status = (
+                "VERIFIED"
+                if (audit_l.status == "VERIFIED" and audit_r.status == "VERIFIED" and audit_comb.status == "VERIFIED")
+                else "NOT_WATERTIGHT"
+            )
+
             left_mesh = MeshDescriptor(
                 vertex_count=len(left_v),
                 face_count=len(left_f),
                 landmarks={k: v for k, v in landmarks.items() if "Left" in k},
                 vertices=left_v.round(2).tolist() if request.include_mesh_geometry else None,
                 faces=left_f.tolist() if request.include_mesh_geometry else None,
+                topology_audit=audit_l,
             )
             right_mesh = MeshDescriptor(
                 vertex_count=len(right_v),
@@ -725,6 +742,7 @@ class PatientReconstructionService:
                 landmarks={k: v for k, v in landmarks.items() if "Right" in k},
                 vertices=right_v.round(2).tolist() if request.include_mesh_geometry else None,
                 faces=right_f.tolist() if request.include_mesh_geometry else None,
+                topology_audit=audit_r,
             )
 
             surface_mesh = MeshDescriptor(
@@ -734,6 +752,7 @@ class PatientReconstructionService:
                 vertices=comb_v.round(2).tolist() if request.include_mesh_geometry else None,
                 faces=comb_f.tolist() if request.include_mesh_geometry else None,
                 uncertainties_mm=[round(u, 2) for u in uncertainty_info.get("vertex_sigmas", [])],
+                topology_audit=audit_comb,
             )
 
             predicted_verts_for_eval = comb_v
@@ -744,6 +763,10 @@ class PatientReconstructionService:
             volumetry = self.compute_volumetry(vertices)
             left_mesh, right_mesh = self.extract_lung_submeshes(vertices)
 
+            audit_comb_dict = CTMeshService.audit_mesh_topology(vertices, faces, expected_components=None)
+            audit_comb = MeshTopologyAudit(**audit_comb_dict)
+            overall_mesh_status = audit_comb.status
+
             surface_mesh = MeshDescriptor(
                 vertex_count=len(vertices),
                 face_count=len(faces),
@@ -751,6 +774,7 @@ class PatientReconstructionService:
                 vertices=vertices.round(2).tolist() if request.include_mesh_geometry else None,
                 faces=faces.tolist() if request.include_mesh_geometry else None,
                 uncertainties_mm=[round(u, 2) for u in uncertainty_info.get("vertex_sigmas", [])],
+                topology_audit=audit_comb,
             )
             predicted_verts_for_eval = vertices
             reference_verts_for_eval = self.mean_shape
@@ -795,6 +819,7 @@ class PatientReconstructionService:
                 "max_uncertainty_mm": uncertainty_info["max_uncertainty_mm"],
                 "confidence_margin_pct": uncertainty_info["confidence_margin_pct"],
             },
+            mesh_verification_status=overall_mesh_status,
             disclaimer="Estimated Anatomical Surface Reconstruction — Research Use Only. Not a Diagnostic CT Scan.",
         )
 

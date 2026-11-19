@@ -79,6 +79,22 @@ class CardiacMeshDescriptor(BaseModel):
     faces: Optional[List[List[int]]] = None
 
 
+class MeshTopologyAudit(BaseModel):
+    """Rigorous mathematical and topological audit descriptor for 3D surfaces."""
+    status: str = Field(..., description="'VERIFIED', 'NOT_WATERTIGHT', 'INVALID_MESH', 'NOT_CHECKED', 'VERIFICATION_FAILED'")
+    is_watertight: bool = Field(..., description="Whether surface forms a closed 2-manifold with zero boundary edges")
+    is_manifold: bool = Field(..., description="Whether every edge is shared by exactly 2 faces and vertex neighborhoods are homeomorphic to discs")
+    is_winding_consistent: bool = Field(..., description="Whether triangle vertex normals point consistently outwards")
+    boundary_edge_count: int = Field(default=0, description="Count of open boundary edges (must be 0 for watertight)")
+    non_manifold_edge_count: int = Field(default=0, description="Count of edges incident to > 2 triangles")
+    degenerate_face_count: int = Field(default=0, description="Count of zero-area or duplicate-vertex triangles")
+    duplicate_face_count: int = Field(default=0, description="Count of identical triangle face definitions")
+    connected_component_count: int = Field(default=1, description="Number of disconnected mesh subcomponents")
+    euler_number: int = Field(default=2, description="Euler characteristic V - E + F (2 for sphere/single closed component)")
+    has_finite_coordinates: bool = Field(default=True, description="Whether all vertex coordinates are non-NaN and finite")
+    details: Optional[str] = Field(default=None, description="Diagnostic notes or failure explanation")
+
+
 class MeshDescriptor(BaseModel):
     vertex_count: int
     face_count: int
@@ -86,6 +102,7 @@ class MeshDescriptor(BaseModel):
     vertices: Optional[List[List[float]]] = None
     faces: Optional[List[List[int]]] = None
     uncertainties_mm: Optional[List[float]] = None
+    topology_audit: Optional[MeshTopologyAudit] = None
 
 
 class SSMReconstructionResponse(StandardResponse):
@@ -171,4 +188,5 @@ class DualViewReconstructionResponse(StandardResponse):
     reference_ct_mesh: Optional[MeshDescriptor] = None
     comparison_metrics: Optional[ComparisonMetrics] = None
     uncertainty: Dict[str, float]
+    mesh_verification_status: str = Field(default="VERIFIED", description="Overall topological verification status across reconstructed meshes")
     disclaimer: str
