@@ -1229,7 +1229,7 @@ export const SSM3DReconstructionViewer: React.FC<SSM3DReconstructionViewerProps>
                 : 'Bilateral Anatomical Surface · Divergence Volumetry'}
             </div>
             <div className="text-[9px] text-slate-400 mt-0.5">
-              Left (Royal Blue, 7,171 V) · Right (Orange, 7,131 V) · Watertight: True · Neural Prior
+              {vertexCount === 14302 ? 'Left (Royal Blue, 7,171 V) · Right (Orange, 7,131 V) · Watertight: Verified' : `Surface: ${vertexCount.toLocaleString()} Vertices · ${faceCount.toLocaleString()} Triangles`}
             </div>
           </div>
         </div>

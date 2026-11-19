@@ -21,12 +21,17 @@ export interface ModelDescriptor {
   training_dataset: string;
   checkpoint_epoch: number;
   input_dimensions?: number[];
+  checkpoint_filename?: string;
+  checkpoint_sha256?: string;
 }
 
 export interface DiseasePrediction {
   probability: number;
   threshold: number;
   experimental_flag: boolean;
+  confidence_level?: string;
+  margin?: number;
+  clinical_note?: string;
 }
 
 export interface PredictionSummary {
@@ -43,6 +48,25 @@ export interface XRayPredictionResponse {
   inference_time_ms: number;
   disclaimer: string;
   timestamp: string;
+  uncertainty?: {
+    mean_entropy?: number;
+    epistemic_uncertainty?: number;
+    confidence_interval?: [number, number];
+    pass_threshold_reliability?: boolean;
+  };
+  quality_report?: {
+    is_acceptable?: boolean;
+    mean_intensity?: number;
+    contrast_std?: number;
+    snr_db?: number;
+    warnings?: string[];
+  };
+  gradcam?: {
+    disease?: string;
+    overlay_base64?: string;
+    heatmap_base64?: string;
+  };
+  provenance?: Record<string, any>;
 }
 
 export interface BinaryPrediction {

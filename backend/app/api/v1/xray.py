@@ -1,3 +1,4 @@
+from typing import Optional
 from fastapi import APIRouter, File, Form, Query, UploadFile, status
 from starlette.concurrency import run_in_threadpool
 from backend.app.config import settings
@@ -20,7 +21,9 @@ async def predict_xray_multilabel(
     model_id: str = Form(
         "densenet121_nih_6disease",
         description="Target model: 'densenet121_nih_6disease' (frozen baseline) or 'lungvision_phase7_msd121_224_direct'"
-    )
+    ),
+    generate_cam: bool = Form(False, description="Generate high-resolution Grad-CAM visual explainability heatmap"),
+    cam_target_disease: Optional[str] = Form(None, description="Optional target disease for Grad-CAM"),
 ) -> XRayMultiLabelResponse:
     """Executes multi-label screening across 6 thoracic pathologies using DenseNet121 or Phase 7 MultiScaleDenseNet121.
     
@@ -36,7 +39,13 @@ async def predict_xray_multilabel(
     """
     content = await file.read()
     validate_image_file(file, content, settings.MAX_IMAGE_SIZE_BYTES)
-    return await run_in_threadpool(xray_service.predict_multilabel, content, model_id=model_id)
+    return await run_in_threadpool(
+        xray_service.predict_multilabel,
+        content,
+        model_id=model_id,
+        generate_cam=generate_cam,
+        cam_target_disease=cam_target_disease
+    )
 
 
 @router.post(

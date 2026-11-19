@@ -1,7 +1,7 @@
 import csv
 import time
 from pathlib import Path
-from typing import Dict, List, Tuple
+from typing import Any, Dict, List, Optional, Tuple
 import torch
 from backend.app.config import settings
 from backend.app.core.errors import ModelNotLoadedError, ResourceNotFoundError
@@ -70,14 +70,24 @@ class XRayService:
                 logger.warning(f"Error reading thresholds CSV ({e}), using default verified constants.")
         return DEFAULT_NIH_THRESHOLDS.copy()
 
-    def predict_multilabel(self, image_bytes: bytes, model_id: str = "densenet121_nih_6disease") -> XRayMultiLabelResponse:
+    def predict_multilabel(
+        self,
+        image_bytes: bytes,
+        model_id: str = "densenet121_nih_6disease",
+        generate_cam: bool = False,
+        cam_target_disease: Optional[str] = None
+    ) -> XRayMultiLabelResponse:
         """Executes 6-disease multi-label classification on a chest radiograph."""
         start_time = time.perf_counter()
 
         # Route to Phase 7 MultiScaleDenseNet121 if requested
         if model_id in ("phase7", "lungvision_phase7", "lungvision_phase7_msd121_224_direct", "msd121_224_weighted_bce_direct"):
             from backend.app.inference.prediction_engine import prediction_engine
-            res = prediction_engine.predict(image_bytes)
+            res = prediction_engine.predict(
+                image_bytes,
+                generate_cam=generate_cam,
+                cam_target_disease=cam_target_disease
+            )
             if res.get("status") == "REJECTED":
                 raise ValueError(res.get("error", "Image rejected by quality screening"))
 
@@ -92,6 +102,10 @@ class XRayService:
                 prob = float(detail.get("probability", 0.0))
                 thresh = float(detail.get("threshold", 0.50))
                 flag = bool(detail.get("is_positive", False))
+                conf_level = detail.get("confidence_level")
+                margin_val = round(float(detail.get("margin", 0.0)), 4) if detail.get("margin") is not None else None
+                clin_note = detail.get("clinical_note")
+
                 if flag:
                     flagged_count += 1
                 if prob > highest_prob:
@@ -100,7 +114,10 @@ class XRayService:
                 predictions_dict[disease] = DiseasePrediction(
                     probability=round(prob, 4),
                     threshold=round(thresh, 4),
-                    experimental_flag=flag
+                    experimental_flag=flag,
+                    confidence_level=conf_level,
+                    margin=margin_val,
+                    clinical_note=clin_note
                 )
 
             return XRayMultiLabelResponse(
@@ -110,7 +127,9 @@ class XRayService:
                     task="Multi-label chest X-ray disease classification (Phase 7 Validated)",
                     training_dataset="NIH ChestX-ray14",
                     checkpoint_epoch=4,
-                    input_dimensions=[224, 224, 3]
+                    input_dimensions=[224, 224, 3],
+                    checkpoint_filename="msd121_224_weighted_bce_direct.pth",
+                    checkpoint_sha256="7dc735ee00d9e57ece14cd33f2bdbd1e7fd226adca41cdb692ba0af2a33a9b23"
                 ),
                 predictions=predictions_dict,
                 summary=PredictionSummary(
@@ -118,7 +137,11 @@ class XRayService:
                     highest_probability_disease=highest_disease,
                     highest_probability_value=round(highest_prob, 4)
                 ),
-                inference_time_ms=round(elapsed_ms, 2)
+                inference_time_ms=round(elapsed_ms, 2),
+                uncertainty=res.get("uncertainty"),
+                quality_report=res.get("quality_report"),
+                gradcam=res.get("gradcam"),
+                provenance=res.get("model_metadata")
             )
 
         # 1. Preprocess input image to exact [1, 3, 224, 224] tensor
@@ -167,7 +190,9 @@ class XRayService:
                 task="Multi-label chest X-ray disease classification",
                 training_dataset="NIH ChestX-ray14",
                 checkpoint_epoch=model_meta.get("epoch", 4),
-                input_dimensions=[224, 224, 3]
+                input_dimensions=[224, 224, 3],
+                checkpoint_filename="densenet121_nih_best.pth",
+                checkpoint_sha256="8d3690cd0438587a94afb8fd2ad84c0b30f9c1cc2727ee0eb03662a02ea020af"
             ),
             predictions=predictions_dict,
             summary=PredictionSummary(
@@ -201,6 +226,12 @@ class XRayService:
         classification = "Abnormal" if flag else "Normal"
 
         model_meta = model_loader.model_metadata.get(model_id, {})
+        checkpoint_filename = "original_resnet18.pth" if model_id == "original_resnet18" else "blur_augmented_resnet18.pth"
+        checkpoint_sha256 = (
+            "a293bd9e441b2713e62b7de208611bf7cc97676ea1291ce2818ff3a497528b2f"
+            if model_id == "original_resnet18"
+            else "7d8634454d1ac0dfa2c2dbc8d0b08155512fb52b65c9db5a9171a5b59c7d3f24"
+        )
 
         return XRayBinaryResponse(
             model=ModelInfo(
@@ -209,7 +240,9 @@ class XRayService:
                 task="Binary Normal vs Abnormal classification",
                 training_dataset="IN-CXR",
                 checkpoint_epoch=model_meta.get("epoch", 4 if model_id == "original_resnet18" else 1),
-                input_dimensions=[224, 224, 3]
+                input_dimensions=[224, 224, 3],
+                checkpoint_filename=checkpoint_filename,
+                checkpoint_sha256=checkpoint_sha256
             ),
             prediction=BinaryPrediction(
                 abnormal_probability=round(prob, 4),

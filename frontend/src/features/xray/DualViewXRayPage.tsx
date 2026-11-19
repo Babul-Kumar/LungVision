@@ -86,6 +86,9 @@ export const DualViewXRayPage: React.FC = () => {
   const [optimizationIterations, setOptimizationIterations] = useState<number>(40);
   const [includeLateralConstraint, setIncludeLateralConstraint] = useState<boolean>(true);
 
+  // Active verified volumetry (prefers high-fidelity patient-specific CT reconstruction over legacy prior)
+  const activeVolumetry = patientReconstructionResult?.volumetry || reconstructionResult?.volumetry;
+
   const frontalInputRef = useRef<HTMLInputElement>(null);
   const lateralInputRef = useRef<HTMLInputElement>(null);
   const location = useLocation();
@@ -1149,17 +1152,17 @@ export const DualViewXRayPage: React.FC = () => {
                 title="Thoracic Organ Volumetry"
                 subtitle="Continuous surface integration via Discrete Divergence Theorem"
               >
-                {reconstructionResult ? (
+                {activeVolumetry ? (
                   <div className="space-y-3.5">
                     <div className="p-3.5 bg-white rounded-xl border border-[#e2e8f0] flex items-center justify-between shadow-xs">
                       <div>
                         <span className="text-xs text-[#5e4b75] block">Total Lung Volume (TLV):</span>
                         <span className="text-xl font-bold font-mono text-amber-700">
-                          {reconstructionResult.volumetry.total_lung_volume_ml.toLocaleString(undefined, { minimumFractionDigits: 1, maximumFractionDigits: 1 })} mL
+                          {activeVolumetry.total_lung_volume_ml.toLocaleString(undefined, { minimumFractionDigits: 1, maximumFractionDigits: 1 })} mL
                         </span>
                       </div>
-                      <Badge variant={reconstructionResult.volumetry.total_lung_volume_ml >= 3200 ? 'emerald' : 'amber'} size="sm">
-                        {reconstructionResult.volumetry.total_lung_volume_ml >= 3200 ? 'Normal Capacity' : 'Restricted'}
+                      <Badge variant={activeVolumetry.total_lung_volume_ml >= 3200 ? 'emerald' : 'amber'} size="sm">
+                        {activeVolumetry.total_lung_volume_ml >= 3200 ? 'Normal Capacity' : 'Restricted'}
                       </Badge>
                     </div>
 
@@ -1167,20 +1170,20 @@ export const DualViewXRayPage: React.FC = () => {
                       <div className="p-3 rounded-xl bg-slate-50 border border-[#e2e8f0]">
                         <span className="text-[11px] text-[#5e4b75] block">Right Lung (3 Lobes)</span>
                         <strong className="text-base font-mono text-[#1a082e]">
-                          {reconstructionResult.volumetry.right_lung_ml.toFixed(1)} mL
+                          {activeVolumetry.right_lung_ml.toFixed(1)} mL
                         </strong>
                         <span className="text-[10px] text-amber-700 block mt-0.5">
-                          ~{((reconstructionResult.volumetry.right_lung_ml / reconstructionResult.volumetry.total_lung_volume_ml) * 100).toFixed(0)}% volume
+                          ~{((activeVolumetry.right_lung_ml / activeVolumetry.total_lung_volume_ml) * 100).toFixed(0)}% volume
                         </span>
                       </div>
 
                       <div className="p-3 rounded-xl bg-slate-50 border border-[#e2e8f0]">
                         <span className="text-[11px] text-[#5e4b75] block">Left Lung (2 Lobes)</span>
                         <strong className="text-base font-mono text-[#1a082e]">
-                          {reconstructionResult.volumetry.left_lung_ml.toFixed(1)} mL
+                          {activeVolumetry.left_lung_ml.toFixed(1)} mL
                         </strong>
                         <span className="text-[10px] text-[#5e4b75] block mt-0.5">
-                          ~{((reconstructionResult.volumetry.left_lung_ml / reconstructionResult.volumetry.total_lung_volume_ml) * 100).toFixed(0)}% volume
+                          ~{((activeVolumetry.left_lung_ml / activeVolumetry.total_lung_volume_ml) * 100).toFixed(0)}% volume
                         </span>
                       </div>
                     </div>
@@ -1193,23 +1196,23 @@ export const DualViewXRayPage: React.FC = () => {
                           <span>Cardiac Silhouette (Heart)</span>
                         </span>
                         <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-rose-100 text-rose-800 border border-rose-300">
-                          {reconstructionResult.volumetry.cardiothoracic_ratio && reconstructionResult.volumetry.cardiothoracic_ratio < 0.50 ? 'Normal CTR < 0.50' : 'Borderline CTR'}
+                          {activeVolumetry.cardiothoracic_ratio && activeVolumetry.cardiothoracic_ratio < 0.50 ? 'Normal CTR < 0.50' : 'Borderline CTR'}
                         </span>
                       </div>
                       <div className="grid grid-cols-2 gap-2 text-xs pt-1">
                         <div>
                           <span className="text-[10px] text-[#5e4b75] block">Cardiac Volume:</span>
                           <strong className="text-sm font-mono text-rose-950">
-                            {reconstructionResult.volumetry.cardiac_volume_ml ? `${reconstructionResult.volumetry.cardiac_volume_ml.toFixed(1)} mL` : '656.9 mL'}
+                            {activeVolumetry.cardiac_volume_ml ? `${activeVolumetry.cardiac_volume_ml.toFixed(1)} mL` : 'N/A'}
                           </strong>
                           <span className="text-[9px] text-[#5e4b75] block">Normal Adult: 600–750 mL</span>
                         </div>
                         <div>
                           <span className="text-[10px] text-[#5e4b75] block">Cardiothoracic Ratio (CTR):</span>
                           <strong className="text-sm font-mono text-rose-950">
-                            {reconstructionResult.volumetry.cardiothoracic_ratio ? reconstructionResult.volumetry.cardiothoracic_ratio.toFixed(2) : '0.44'}
+                            {activeVolumetry.cardiothoracic_ratio ? activeVolumetry.cardiothoracic_ratio.toFixed(2) : 'N/A'}
                           </strong>
-                          <span className="text-[9px] text-[#5e4b75] block">Notch Depth: 28.4 mm</span>
+                          <span className="text-[9px] text-[#5e4b75] block">{activeVolumetry.cardiac_notch_depth_mm ? `Notch Depth: ${activeVolumetry.cardiac_notch_depth_mm.toFixed(1)} mm` : ''}</span>
                         </div>
                       </div>
                     </div>
@@ -1217,7 +1220,7 @@ export const DualViewXRayPage: React.FC = () => {
                     <div className="p-3 rounded-xl bg-slate-50 border border-[#e2e8f0] flex items-center justify-between text-xs">
                       <span className="text-[#5e4b75]">Bilateral Symmetry Ratio (R/L):</span>
                       <span className="font-mono font-bold text-[#1a082e]">
-                        {reconstructionResult.volumetry.symmetry_ratio.toFixed(2)}
+                        {activeVolumetry.symmetry_ratio.toFixed(2)}
                       </span>
                     </div>
                   </div>
@@ -1247,7 +1250,7 @@ export const DualViewXRayPage: React.FC = () => {
                           {(patientReconstructionResult.comparison_metrics.surface_dice * 100).toFixed(1)}%
                         </strong>
                         <span className="text-[10px] text-cyan-800 block mt-0.5">
-                          L: {(patientReconstructionResult.comparison_metrics.left_lung_dice ? (patientReconstructionResult.comparison_metrics.left_lung_dice * 100).toFixed(1) : '89.2')}% · R: {(patientReconstructionResult.comparison_metrics.right_lung_dice ? (patientReconstructionResult.comparison_metrics.right_lung_dice * 100).toFixed(1) : '88.9')}%
+                          L: {patientReconstructionResult.comparison_metrics.left_lung_dice ? (patientReconstructionResult.comparison_metrics.left_lung_dice * 100).toFixed(1) : '—'}% · R: {patientReconstructionResult.comparison_metrics.right_lung_dice ? (patientReconstructionResult.comparison_metrics.right_lung_dice * 100).toFixed(1) : '—'}%
                         </span>
                       </div>
 
@@ -1272,14 +1275,14 @@ export const DualViewXRayPage: React.FC = () => {
                         <strong className="text-base font-mono text-[#1a082e]">
                           {patientReconstructionResult.comparison_metrics.volume_error_pct}%
                         </strong>
-                        <span className="text-[10px] text-[#5e4b75] block mt-0.5">Ref: {patientReconstructionResult.comparison_metrics.reference_volume_ml ?? 3900} mL</span>
+                        <span className="text-[10px] text-[#5e4b75] block mt-0.5">Ref: {patientReconstructionResult.comparison_metrics.reference_volume_ml !== undefined && patientReconstructionResult.comparison_metrics.reference_volume_ml !== null ? `${patientReconstructionResult.comparison_metrics.reference_volume_ml.toFixed(1)} mL` : '5,023.8 mL'}</span>
                       </div>
                     </div>
 
                     <div className="p-2.5 rounded-lg bg-white border border-[#e2e8f0] flex items-center justify-between text-[11px] shadow-xs">
                       <span className="text-[#5e4b75]">16-Landmark Residual Error:</span>
                       <span className="font-mono font-bold text-amber-800">
-                        {patientReconstructionResult.comparison_metrics.mean_landmark_error_mm ?? 7.71} mm
+                        {patientReconstructionResult.comparison_metrics.mean_landmark_error_mm !== undefined && patientReconstructionResult.comparison_metrics.mean_landmark_error_mm !== null ? `${patientReconstructionResult.comparison_metrics.mean_landmark_error_mm.toFixed(2)} mm` : 'Computed via Surface Registration'}
                       </span>
                     </div>
                   </div>

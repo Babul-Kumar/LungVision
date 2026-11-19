@@ -63,13 +63,14 @@ class GradCAMGenerator:
 
         hook = target_layer.register_forward_hook(forward_hook)
 
-        # Forward pass with gradients enabled
-        with torch.enable_grad():
-            logits = model(x)
-            score = logits[0, target_idx]
-            grads = torch.autograd.grad(score, activations[0], retain_graph=False, create_graph=False)[0]
-
-        hook.remove()
+        # Forward pass with gradients enabled, ensuring hook cleanup
+        try:
+            with torch.enable_grad():
+                logits = model(x)
+                score = logits[0, target_idx]
+                grads = torch.autograd.grad(score, activations[0], retain_graph=False, create_graph=False)[0]
+        finally:
+            hook.remove()
 
         act = activations[0].detach()  # [1, C, H, W]
         grads = grads.detach()         # [1, C, H, W]

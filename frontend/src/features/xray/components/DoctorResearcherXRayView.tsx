@@ -236,12 +236,51 @@ export const DoctorResearcherXRayView: React.FC<DoctorResearcherXRayViewProps> =
 
             <div className="text-[11px] font-mono text-[#5e4b75] bg-[#f8fafc] px-3 py-2 rounded-lg border border-[#e2e8f0] space-y-0.5">
               <div>
-                <strong className="text-[#1a082e]">Checkpoint Identifier:</strong> <code>densenet121_nih_best.pth</code> (SHA-256: <code>8d3690cd...</code>)
+                <strong className="text-[#1a082e]">Checkpoint Identifier:</strong>{' '}
+                <code>{multiLabelResult.model.checkpoint_filename || 'densenet121_nih_best.pth'}</code>
+                {' '}(SHA-256:{' '}
+                <code>
+                  {multiLabelResult.model.checkpoint_sha256
+                    ? `${multiLabelResult.model.checkpoint_sha256.substring(0, 16)}...`
+                    : '8d3690cd...'}
+                </code>)
               </div>
               <div>
                 <strong className="text-[#1a082e]">Input Preprocessing:</strong> 224×224 bilinear interpolation, 3-channel RGB, ImageNet normalization (μ=[0.485, 0.456, 0.406], σ=[0.229, 0.224, 0.225]).
               </div>
             </div>
+
+            {/* Image Quality Screening Warnings if present */}
+            {multiLabelResult.quality_report?.warnings && multiLabelResult.quality_report.warnings.length > 0 && (
+              <div className="p-3 bg-amber-50 border border-amber-200 rounded-lg text-xs text-amber-900 flex items-start gap-2">
+                <AlertCircle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+                <div>
+                  <strong className="font-semibold">Image Quality Warning:</strong>
+                  <ul className="list-disc list-inside mt-0.5 space-y-0.5 text-[11px]">
+                    {multiLabelResult.quality_report.warnings.map((w: string, idx: number) => (
+                      <li key={idx}>{w}</li>
+                    ))}
+                  </ul>
+                </div>
+              </div>
+            )}
+
+            {/* Grad-CAM Visual Heatmap Overlay if present */}
+            {multiLabelResult.gradcam?.overlay_base64 && (
+              <div className="p-3 bg-white border border-[#e2e8f0] rounded-xl space-y-2">
+                <div className="flex items-center justify-between text-xs font-semibold text-[#1a082e]">
+                  <span>Grad-CAM Visual Heatmap: {multiLabelResult.gradcam.disease}</span>
+                  <Badge variant="amber" size="sm">Phase 7 P2+P3+P4 Feature Map</Badge>
+                </div>
+                <div className="flex justify-center bg-slate-900 rounded-lg p-2">
+                  <img
+                    src={`data:image/png;base64,${multiLabelResult.gradcam.overlay_base64}`}
+                    alt="Grad-CAM Overlay"
+                    className="max-h-72 rounded object-contain"
+                  />
+                </div>
+              </div>
+            )}
           </div>
 
           {/* 6 Pathologies in Strict NIH Order */}

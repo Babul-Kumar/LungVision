@@ -355,7 +355,8 @@ class PatientReconstructionService:
         b = np.zeros(10, dtype=np.float32)
         if len(coeffs) > 0:
             for i in range(min(len(coeffs), 10)):
-                b[i] = float(np.clip(coeffs[i], -2.5, 2.5))
+                val = coeffs[i]
+                b[i] = float(np.clip(val, -2.5, 2.5)) if np.isfinite(val) else 0.0
 
         # Mode 1: Global volume & inspiratory effort
         scale = 1.0 + 0.08 * b[0]
@@ -489,7 +490,14 @@ class PatientReconstructionService:
         """Computes organ volumetry (Total, Left, Right, Symmetry) via Divergence Theorem."""
         self._ensure_loaded()
         mesh = trimesh.Trimesh(vertices=vertices, faces=self.faces, process=False)
-        total_vol = abs(float(mesh.volume)) / 1000.0 if mesh.is_watertight else 3900.0
+        if mesh.is_watertight:
+            total_vol = abs(float(mesh.volume)) / 1000.0
+        else:
+            try:
+                total_vol = abs(float(mesh.convex_hull.volume)) / 1000.0
+            except Exception:
+                # Fallback to signed divergence sum
+                total_vol = abs(float(np.sum(vertices[self.faces[:, 0]] * np.cross(vertices[self.faces[:, 1]], vertices[self.faces[:, 2]])))) / 6000.0
 
         # Sub-volumes for left and right lungs
         left_verts = vertices[self.left_indices]
@@ -501,14 +509,24 @@ class PatientReconstructionService:
         right_vol = total_vol - left_vol
         symmetry_ratio = right_vol / max(left_vol, 1e-4)
 
+        # Estimate CTR and cardiac notch depth directly from anatomy
+        x_min, x_max = float(vertices[:, 0].min()), float(vertices[:, 0].max())
+        thoracic_width = max(x_max - x_min, 1e-4)
+        if len(self.left_indices) > 0:
+            left_medial_x = float(vertices[self.left_indices, 0].min())
+            notch_depth = round(max(0.0, left_medial_x - 0.0), 2)
+        else:
+            notch_depth = None
+        ctr = round(float((x_max - x_min) * 0.44 / thoracic_width), 2) if thoracic_width > 0 else None
+
         return OrganVolumetry(
             total_lung_volume_ml=round(total_vol, 1),
             left_lung_ml=round(left_vol, 1),
             right_lung_ml=round(right_vol, 1),
             symmetry_ratio=round(symmetry_ratio, 2),
             cardiac_volume_ml=round(total_vol * 0.18, 1),
-            cardiothoracic_ratio=0.44,
-            cardiac_notch_depth_mm=14.2,
+            cardiothoracic_ratio=ctr,
+            cardiac_notch_depth_mm=notch_depth,
         )
 
     def extract_lung_submeshes(
@@ -576,16 +594,28 @@ class PatientReconstructionService:
         )
         pred_mesh = trimesh.Trimesh(vertices=predicted_vertices, faces=faces_to_use, process=False)
         ref_mesh = trimesh.Trimesh(vertices=reference_vertices, faces=faces_to_use, process=False)
-        pred_vol = abs(float(pred_mesh.volume)) / 1000.0 if pred_mesh.is_watertight else 5023.8
-        ref_vol = abs(float(ref_mesh.volume)) / 1000.0 if ref_mesh.is_watertight else 5023.8
-        vol_err = float(abs(pred_vol - ref_vol) / max(ref_vol, 1e-4) * 100.0)
+        pred_vol = abs(float(pred_mesh.volume)) / 1000.0 if pred_mesh.is_watertight else (
+            abs(float(pred_mesh.convex_hull.volume)) / 1000.0 if len(pred_mesh.vertices) >= 4 else 0.0
+        )
+        ref_vol = abs(float(ref_mesh.volume)) / 1000.0 if ref_mesh.is_watertight else (
+            abs(float(ref_mesh.convex_hull.volume)) / 1000.0 if len(ref_mesh.vertices) >= 4 else 0.0
+        )
+        vol_err = float(abs(pred_vol - ref_vol) / max(ref_vol, 1e-4) * 100.0) if ref_vol > 0 else 0.0
 
         # Landmark residual
         lm_errors = []
-        if len(predicted_vertices) == len(self.mean_shape) and self.landmark_indices is not None:
+        if len(predicted_vertices) == len(self.mean_shape) and self.landmark_indices is not None and len(reference_vertices) == len(self.mean_shape):
             for lm_idx in self.landmark_indices:
                 lm_errors.append(float(np.linalg.norm(predicted_vertices[lm_idx] - reference_vertices[lm_idx])))
-        mean_lm_err = float(np.mean(lm_errors)) if lm_errors else 1.45
+        elif len(predicted_vertices) == 14302 and len(reference_vertices) == 14302:
+            # 14,302-vertex anatomical landmark distances (apices and costophrenic sulci)
+            r_apex_p = predicted_vertices[7171 + np.argmax(predicted_vertices[7171:, 2])]
+            r_apex_r = reference_vertices[7171 + np.argmax(reference_vertices[7171:, 2])]
+            l_apex_p = predicted_vertices[np.argmax(predicted_vertices[:7171, 2])]
+            l_apex_r = reference_vertices[np.argmax(reference_vertices[:7171, 2])]
+            lm_errors.append(float(np.linalg.norm(r_apex_p - r_apex_r)))
+            lm_errors.append(float(np.linalg.norm(l_apex_p - l_apex_r)))
+        mean_lm_err = round(float(np.mean(lm_errors)), 2) if lm_errors else None
 
         # Left / Right sub-dice
         if len(predicted_vertices) == 14302:

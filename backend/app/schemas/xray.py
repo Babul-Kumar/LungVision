@@ -1,4 +1,4 @@
-from typing import Dict, List, Optional
+from typing import Any, Dict, List, Optional
 from pydantic import BaseModel, Field
 from backend.app.schemas.common import StandardResponse
 
@@ -8,6 +8,9 @@ class DiseasePrediction(BaseModel):
     probability: float = Field(..., ge=0.0, le=1.0, description="Sigmoid probability score")
     threshold: float = Field(..., description="Calibrated NIH validation threshold")
     experimental_flag: bool = Field(..., description="True if probability >= threshold")
+    confidence_level: Optional[str] = Field(None, description="Qualitative confidence tier ('HIGH', 'MODERATE', 'LOW', 'BORDERLINE')")
+    margin: Optional[float] = Field(None, description="Absolute distance from calibrated decision boundary |p - tau|")
+    clinical_note: Optional[str] = Field(None, description="Operational decision-support recommendation")
 
 
 class ModelInfo(BaseModel):
@@ -18,6 +21,8 @@ class ModelInfo(BaseModel):
     training_dataset: str
     checkpoint_epoch: int
     input_dimensions: List[int] = Field(default=[224, 224, 3])
+    checkpoint_filename: Optional[str] = Field(None, description="Exact filename of loaded PyTorch checkpoint")
+    checkpoint_sha256: Optional[str] = Field(None, description="Cryptographic SHA-256 digest of loaded weights")
 
 
 class PredictionSummary(BaseModel):
@@ -33,6 +38,10 @@ class XRayMultiLabelResponse(StandardResponse):
     predictions: Dict[str, DiseasePrediction]
     summary: PredictionSummary
     inference_time_ms: float
+    uncertainty: Optional[Dict[str, Any]] = Field(None, description="Decision-boundary uncertainty quantification and abstention")
+    quality_report: Optional[Dict[str, Any]] = Field(None, description="Pre-inference image quality and plausibility screening")
+    gradcam: Optional[Dict[str, Any]] = Field(None, description="High-resolution visual explainability heatmap overlay")
+    provenance: Optional[Dict[str, Any]] = Field(None, description="Immutable model provenance and audit configuration")
 
 
 class BinaryPrediction(BaseModel):
