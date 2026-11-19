@@ -1105,7 +1105,7 @@ export const DualViewXRayPage: React.FC = () => {
                         </button>
                       </div>
                       <Badge variant="amber" size="sm">
-                        {reconstructionResult.surface_mesh.vertex_count.toLocaleString()} Vertices · {reconstructionResult.surface_mesh.face_count.toLocaleString()} Faces
+                        {(patientReconstructionResult?.surface_mesh.vertex_count || reconstructionResult.surface_mesh.vertex_count).toLocaleString()} Vertices · {(patientReconstructionResult?.surface_mesh.face_count || reconstructionResult.surface_mesh.face_count).toLocaleString()} Faces
                       </Badge>
                     </div>
                   )
@@ -1113,6 +1113,9 @@ export const DualViewXRayPage: React.FC = () => {
               >
                 <SSM3DReconstructionViewer
                   initialMode={reconstructionResult ? 'live' : 'reference'}
+                  leftLungMesh={patientReconstructionResult?.left_lung_mesh}
+                  rightLungMesh={patientReconstructionResult?.right_lung_mesh}
+                  volumetry={patientReconstructionResult?.volumetry || reconstructionResult?.volumetry}
                   vertices={
                     selectedStructure === 'left_lung' && patientReconstructionResult?.left_lung_mesh?.vertices
                       ? patientReconstructionResult.left_lung_mesh.vertices

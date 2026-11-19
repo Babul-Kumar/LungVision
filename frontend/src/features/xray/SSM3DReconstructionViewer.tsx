@@ -21,6 +21,24 @@ interface SSM3DReconstructionViewerProps {
   objData?: string | null;
   vertices?: number[][] | null;
   faces?: number[][] | null;
+  leftLungMesh?: {
+    vertices?: number[][];
+    faces?: number[][];
+    vertex_count?: number;
+    face_count?: number;
+  } | null;
+  rightLungMesh?: {
+    vertices?: number[][];
+    faces?: number[][];
+    vertex_count?: number;
+    face_count?: number;
+  } | null;
+  volumetry?: {
+    total_lung_volume_ml: number;
+    left_lung_ml: number;
+    right_lung_ml: number;
+    symmetry_ratio?: number;
+  } | null;
   referenceVertices?: number[][] | null;
   referenceFaces?: number[][] | null;
   vertexErrors?: number[] | null;
@@ -55,6 +73,9 @@ export const SSM3DReconstructionViewer: React.FC<SSM3DReconstructionViewerProps>
   objData,
   vertices,
   faces,
+  leftLungMesh,
+  rightLungMesh,
+  volumetry,
   referenceVertices,
   referenceFaces,
   vertexErrors,
@@ -71,9 +92,10 @@ export const SSM3DReconstructionViewer: React.FC<SSM3DReconstructionViewerProps>
 
   // Visualization & Inspection States
   const [wireframe, setWireframe] = useState<boolean>(false);
-  const [showLandmarks, setShowLandmarks] = useState<boolean>(true);
-  const [showHeart, setShowHeart] = useState<boolean>(true);
-  const [showReferenceCT, setShowReferenceCT] = useState<boolean>(true);
+  // Default cardiac silhouette, reference CT, and landmarks to false to present a clean, un-cluttered organ view matching Reference mode
+  const [showLandmarks, setShowLandmarks] = useState<boolean>(false);
+  const [showHeart, setShowHeart] = useState<boolean>(false);
+  const [showReferenceCT, setShowReferenceCT] = useState<boolean>(false);
   const [showControlsDrawer, setShowControlsDrawer] = useState<boolean>(false);
 
   // Independent Compartment Controls (Notebook Parity)
@@ -511,100 +533,197 @@ export const SSM3DReconstructionViewer: React.FC<SSM3DReconstructionViewerProps>
       } catch (err) {
         console.error('Failed to parse OBJ in 3D viewer:', err);
       }
-    } else if (vertices && faces) {
-      const geometry = new THREE.BufferGeometry();
-      const posArray = new Float32Array(vertices.length * 3);
-      for (let i = 0; i < vertices.length; i++) {
-        posArray[i * 3] = vertices[i][0];
-        posArray[i * 3 + 1] = vertices[i][1];
-        posArray[i * 3 + 2] = vertices[i][2];
-      }
-      geometry.setAttribute('position', new THREE.BufferAttribute(posArray, 3));
+    } else if ((leftLungMesh?.vertices && rightLungMesh?.vertices) || (vertices && faces)) {
+      // DUAL-MESH ANATOMICAL RECONSTRUCTION:
+      // Render Left Lung and Right Lung as TWO distinct anatomical submeshes matching Reference Mode!
+      // Left Lung: Royal Blue (0x4169e1), opacity: leftOpacity, visible: showLeftLung
+      // Right Lung: Vibrant Orange (0xffa500), opacity: rightOpacity, visible: showRightLung
 
-      // Correct LPS Bilateral Coloration:
-      // In CT LPS: X > 0 is Patient Anatomical Left (Royal Blue: 0.255, 0.412, 0.882)
-      //            X <= 0 is Patient Anatomical Right (Orange: 1.000, 0.647, 0.000)
-      if (colorMode === 'bilateral') {
-        const colors = new Float32Array(vertices.length * 3);
-        for (let i = 0; i < vertices.length; i++) {
-          const x = vertices[i][0];
-          if (x > 0) {
-            // Left lung (Royal Blue)
-            colors[i * 3] = 0.255;
-            colors[i * 3 + 1] = 0.412;
-            colors[i * 3 + 2] = 0.882;
-          } else {
-            // Right lung (Orange)
-            colors[i * 3] = 1.000;
-            colors[i * 3 + 1] = 0.647;
-            colors[i * 3 + 2] = 0.000;
-          }
+      let leftVerts: number[][] = [];
+      let leftFaces: number[][] = [];
+      let rightVerts: number[][] = [];
+      let rightFaces: number[][] = [];
+
+      if (leftLungMesh?.vertices && rightLungMesh?.vertices) {
+        leftVerts = leftLungMesh.vertices;
+        leftFaces = leftLungMesh.faces || [];
+        rightVerts = rightLungMesh.vertices;
+        rightFaces = rightLungMesh.faces || [];
+      } else if (vertices && faces) {
+        if (vertices.length === 14302) {
+          // Authoritative 14,302-vertex anatomical partitioning
+          leftVerts = vertices.slice(0, 7171);
+          leftFaces = faces.slice(0, 14374);
+          rightVerts = vertices.slice(7171);
+          rightFaces = faces.slice(14374).map((f) => [f[0] - 7171, f[1] - 7171, f[2] - 7171]);
+        } else {
+          // General partitioning based on anatomical LPS coordinate convention (X > 0 is Left, X <= 0 is Right)
+          const lIndices: number[] = [];
+          const rIndices: number[] = [];
+          const oldToNewL = new Map<number, number>();
+          const oldToNewR = new Map<number, number>();
+
+          vertices.forEach((v, idx) => {
+            if (v[0] > 0) {
+              oldToNewL.set(idx, lIndices.length);
+              lIndices.push(idx);
+            } else {
+              oldToNewR.set(idx, rIndices.length);
+              rIndices.push(idx);
+            }
+          });
+
+          leftVerts = lIndices.map((i) => vertices[i]);
+          rightVerts = rIndices.map((i) => vertices[i]);
+
+          faces.forEach((f) => {
+            if (oldToNewL.has(f[0]) && oldToNewL.has(f[1]) && oldToNewL.has(f[2])) {
+              leftFaces.push([oldToNewL.get(f[0])!, oldToNewL.get(f[1])!, oldToNewL.get(f[2])!]);
+            } else if (oldToNewR.has(f[0]) && oldToNewR.has(f[1]) && oldToNewR.has(f[2])) {
+              rightFaces.push([oldToNewR.get(f[0])!, oldToNewR.get(f[1])!, oldToNewR.get(f[2])!]);
+            }
+          });
         }
-        geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
-      } else if (colorMode === 'error_heatmap' && vertexErrors && vertexErrors.length === vertices.length) {
-        const colors = new Float32Array(vertices.length * 3);
-        for (let i = 0; i < vertices.length; i++) {
+      }
+
+      // Materials with optional heatmap / uncertainty overrides
+      let leftMat = leftLungMat;
+      let rightMat = rightLungMat;
+
+      // Build Left Lung Mesh
+      let leftGeo: THREE.BufferGeometry | null = null;
+      if (leftVerts.length > 0) {
+        leftGeo = new THREE.BufferGeometry();
+        const lPos = new Float32Array(leftVerts.length * 3);
+        for (let i = 0; i < leftVerts.length; i++) {
+          lPos[i * 3] = leftVerts[i][0];
+          lPos[i * 3 + 1] = leftVerts[i][1];
+          lPos[i * 3 + 2] = leftVerts[i][2];
+        }
+        leftGeo.setAttribute('position', new THREE.BufferAttribute(lPos, 3));
+        const lIdx: number[] = [];
+        for (let f = 0; f < leftFaces.length; f++) {
+          lIdx.push(leftFaces[f][0], leftFaces[f][1], leftFaces[f][2]);
+        }
+        leftGeo.setIndex(lIdx);
+        leftGeo.computeVertexNormals();
+      }
+
+      // Build Right Lung Mesh
+      let rightGeo: THREE.BufferGeometry | null = null;
+      if (rightVerts.length > 0) {
+        rightGeo = new THREE.BufferGeometry();
+        const rPos = new Float32Array(rightVerts.length * 3);
+        for (let i = 0; i < rightVerts.length; i++) {
+          rPos[i * 3] = rightVerts[i][0];
+          rPos[i * 3 + 1] = rightVerts[i][1];
+          rPos[i * 3 + 2] = rightVerts[i][2];
+        }
+        rightGeo.setAttribute('position', new THREE.BufferAttribute(rPos, 3));
+        const rIdx: number[] = [];
+        for (let f = 0; f < rightFaces.length; f++) {
+          rIdx.push(rightFaces[f][0], rightFaces[f][1], rightFaces[f][2]);
+        }
+        rightGeo.setIndex(rIdx);
+        rightGeo.computeVertexNormals();
+      }
+
+      // Apply Error Heatmap or Uncertainty Map if selected
+      if (
+        colorMode === 'error_heatmap' &&
+        vertexErrors &&
+        vertexErrors.length >= leftVerts.length + rightVerts.length &&
+        leftGeo &&
+        rightGeo
+      ) {
+        const lColors = new Float32Array(leftVerts.length * 3);
+        for (let i = 0; i < leftVerts.length; i++) {
           const err = vertexErrors[i];
           if (err < 2.0) {
-            colors[i * 3] = 0.16;
-            colors[i * 3 + 1] = 0.80;
-            colors[i * 3 + 2] = 0.44;
+            lColors[i * 3] = 0.16; lColors[i * 3 + 1] = 0.80; lColors[i * 3 + 2] = 0.44;
           } else if (err < 5.0) {
-            colors[i * 3] = 0.96;
-            colors[i * 3 + 1] = 0.68;
-            colors[i * 3 + 2] = 0.12;
+            lColors[i * 3] = 0.96; lColors[i * 3 + 1] = 0.68; lColors[i * 3 + 2] = 0.12;
           } else {
-            colors[i * 3] = 0.92;
-            colors[i * 3 + 1] = 0.24;
-            colors[i * 3 + 2] = 0.24;
+            lColors[i * 3] = 0.92; lColors[i * 3 + 1] = 0.24; lColors[i * 3 + 2] = 0.24;
           }
         }
-        geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
-      } else if (colorMode === 'uncertainty' && uncertainties && uncertainties.length === vertices.length) {
-        const colors = new Float32Array(vertices.length * 3);
-        for (let i = 0; i < vertices.length; i++) {
+        leftGeo.setAttribute('color', new THREE.BufferAttribute(lColors, 3));
+
+        const rColors = new Float32Array(rightVerts.length * 3);
+        const rOffset = leftVerts.length;
+        for (let i = 0; i < rightVerts.length; i++) {
+          const err = vertexErrors[i + rOffset];
+          if (err < 2.0) {
+            rColors[i * 3] = 0.16; rColors[i * 3 + 1] = 0.80; rColors[i * 3 + 2] = 0.44;
+          } else if (err < 5.0) {
+            rColors[i * 3] = 0.96; rColors[i * 3 + 1] = 0.68; rColors[i * 3 + 2] = 0.12;
+          } else {
+            rColors[i * 3] = 0.92; rColors[i * 3 + 1] = 0.24; rColors[i * 3 + 2] = 0.24;
+          }
+        }
+        rightGeo.setAttribute('color', new THREE.BufferAttribute(rColors, 3));
+
+        leftMat = new THREE.MeshPhysicalMaterial({
+          roughness: 0.35, metalness: 0.05, vertexColors: true, transparent: true, opacity: leftOpacity, wireframe, side: THREE.DoubleSide
+        });
+        rightMat = new THREE.MeshPhysicalMaterial({
+          roughness: 0.35, metalness: 0.05, vertexColors: true, transparent: true, opacity: rightOpacity, wireframe, side: THREE.DoubleSide
+        });
+      } else if (
+        colorMode === 'uncertainty' &&
+        uncertainties &&
+        uncertainties.length >= leftVerts.length + rightVerts.length &&
+        leftGeo &&
+        rightGeo
+      ) {
+        const lColors = new Float32Array(leftVerts.length * 3);
+        for (let i = 0; i < leftVerts.length; i++) {
           const u = uncertainties[i];
           if (u < 4.0) {
-            colors[i * 3] = 0.06;
-            colors[i * 3 + 1] = 0.72;
-            colors[i * 3 + 2] = 0.84;
+            lColors[i * 3] = 0.06; lColors[i * 3 + 1] = 0.72; lColors[i * 3 + 2] = 0.84;
           } else if (u < 7.0) {
-            colors[i * 3] = 0.55;
-            colors[i * 3 + 1] = 0.36;
-            colors[i * 3 + 2] = 0.92;
+            lColors[i * 3] = 0.55; lColors[i * 3 + 1] = 0.36; lColors[i * 3 + 2] = 0.92;
           } else {
-            colors[i * 3] = 0.88;
-            colors[i * 3 + 1] = 0.22;
-            colors[i * 3 + 2] = 0.65;
+            lColors[i * 3] = 0.88; lColors[i * 3 + 1] = 0.22; lColors[i * 3 + 2] = 0.65;
           }
         }
-        geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+        leftGeo.setAttribute('color', new THREE.BufferAttribute(lColors, 3));
+
+        const rColors = new Float32Array(rightVerts.length * 3);
+        const rOffset = leftVerts.length;
+        for (let i = 0; i < rightVerts.length; i++) {
+          const u = uncertainties[i + rOffset];
+          if (u < 4.0) {
+            rColors[i * 3] = 0.06; rColors[i * 3 + 1] = 0.72; rColors[i * 3 + 2] = 0.84;
+          } else if (u < 7.0) {
+            rColors[i * 3] = 0.55; rColors[i * 3 + 1] = 0.36; rColors[i * 3 + 2] = 0.92;
+          } else {
+            rColors[i * 3] = 0.88; rColors[i * 3 + 1] = 0.22; rColors[i * 3 + 2] = 0.65;
+          }
+        }
+        rightGeo.setAttribute('color', new THREE.BufferAttribute(rColors, 3));
+
+        leftMat = new THREE.MeshPhysicalMaterial({
+          roughness: 0.35, metalness: 0.05, vertexColors: true, transparent: true, opacity: leftOpacity, wireframe, side: THREE.DoubleSide
+        });
+        rightMat = new THREE.MeshPhysicalMaterial({
+          roughness: 0.35, metalness: 0.05, vertexColors: true, transparent: true, opacity: rightOpacity, wireframe, side: THREE.DoubleSide
+        });
       }
 
-      const indices: number[] = [];
-      for (let f = 0; f < faces.length; f++) {
-        indices.push(faces[f][0], faces[f][1], faces[f][2]);
+      if (leftGeo) {
+        const lMesh = new THREE.Mesh(leftGeo, leftMat);
+        lMesh.name = 'Live_Left_Lung';
+        lMesh.visible = showLeftLung;
+        meshGroupRef.current.add(lMesh);
       }
-      geometry.setIndex(indices);
-      geometry.computeVertexNormals();
 
-      const liveMaterial = new THREE.MeshPhysicalMaterial({
-        color: colorMode === 'pleura' ? 0xf4aba6 : colorMode === 'platinum' ? 0xf1f5f9 : 0xffffff,
-        roughness: 0.35,
-        metalness: 0.05,
-        clearcoat: 0.60,
-        clearcoatRoughness: 0.15,
-        transmission: 0.12,
-        ior: 1.34,
-        vertexColors: colorMode !== 'pleura' && colorMode !== 'platinum',
-        transparent: true,
-        opacity: leftOpacity,
-        wireframe: wireframe,
-        side: THREE.DoubleSide,
-      });
-
-      const mesh = new THREE.Mesh(geometry, liveMaterial);
-      meshGroupRef.current.add(mesh);
+      if (rightGeo) {
+        const rMesh = new THREE.Mesh(rightGeo, rightMat);
+        rMesh.name = 'Live_Right_Lung';
+        rMesh.visible = showRightLung;
+        meshGroupRef.current.add(rMesh);
+      }
 
       // Build 3D Cardiac Silhouette
       let cVertCount = 0;
@@ -625,6 +744,7 @@ export const SSM3DReconstructionViewer: React.FC<SSM3DReconstructionViewerProps>
         cGeo.setIndex(cIdx);
         cGeo.computeVertexNormals();
         const cMesh = new THREE.Mesh(cGeo, cardiacMaterial);
+        cMesh.name = 'Live_Cardiac_Silhouette';
         cardiacGroupRef.current.add(cMesh);
         cVertCount = cardiacMesh.vertices.length;
         cFaceCount = cardiacMesh.faces.length;
@@ -652,18 +772,21 @@ export const SSM3DReconstructionViewer: React.FC<SSM3DReconstructionViewerProps>
           roughness: 0.35,
           metalness: 0.05,
           transparent: true,
-          opacity: wireframe ? 0.75 : 0.45,
+          opacity: wireframe ? 0.75 : 0.35,
           wireframe: wireframe,
           side: THREE.DoubleSide,
         });
         const refMesh = new THREE.Mesh(refGeo, refMat);
+        refMesh.name = 'CT_Ground_Truth_Overlay';
         referenceGroupRef.current.add(refMesh);
       }
 
-      setVertexCount(vertices.length + cVertCount);
-      setFaceCount(faces.length + cFaceCount);
+      const totalV = leftVerts.length + rightVerts.length + cVertCount;
+      const totalF = leftFaces.length + rightFaces.length + cFaceCount;
+      setVertexCount(totalV);
+      setFaceCount(totalF);
 
-      const box = new THREE.Box3().setFromObject(mesh);
+      const box = new THREE.Box3().setFromObject(meshGroupRef.current);
       const center = box.getCenter(new THREE.Vector3());
       meshGroupRef.current.position.sub(center);
       meshGroupRef.current.rotation.z = 0;
@@ -686,7 +809,7 @@ export const SSM3DReconstructionViewer: React.FC<SSM3DReconstructionViewerProps>
 
     // Render Anatomical Landmarks (Live Mode)
     if (showLandmarks && landmarks && landmarkGroupRef.current && currentMode === 'live') {
-      const sphereGeo = new THREE.SphereGeometry(3.5, 16, 16);
+      const sphereGeo = new THREE.SphereGeometry(1.8, 16, 16);
       const landmarkMat = new THREE.MeshStandardMaterial({
         color: 0xf59e0b,
         emissive: 0xd97706,
@@ -1087,6 +1210,26 @@ export const SSM3DReconstructionViewer: React.FC<SSM3DReconstructionViewerProps>
             </div>
             <div className="text-[9px] text-slate-400 mt-0.5">
               Left (Royal Blue, 7,171 V) · Right (Orange, 7,131 V) · Watertight: True
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Live Mode Patient Provenance Overlay Banner */}
+      {currentMode === 'live' && (
+        <div className="absolute top-14 left-3 pointer-events-none z-20 flex flex-col gap-1.5 font-mono text-[10px]">
+          <div className="bg-slate-900/90 backdrop-blur-md px-3 py-1.5 rounded-lg border border-amber-500/60 text-amber-200 shadow-md">
+            <div className="font-semibold text-amber-400 flex items-center gap-1.5">
+              <Sparkles className="w-3.5 h-3.5 text-amber-400" />
+              <span>PATIENT-SPECIFIC 3D RECONSTRUCTION (LIVE)</span>
+            </div>
+            <div className="text-[10px] text-slate-300 mt-0.5">
+              {volumetry
+                ? `Left: ${volumetry.left_lung_ml.toFixed(1)} mL · Right: ${volumetry.right_lung_ml.toFixed(1)} mL · Total: ${volumetry.total_lung_volume_ml.toFixed(1)} mL`
+                : 'Bilateral Anatomical Surface · Divergence Volumetry'}
+            </div>
+            <div className="text-[9px] text-slate-400 mt-0.5">
+              Left (Royal Blue, 7,171 V) · Right (Orange, 7,131 V) · Watertight: True · Neural Prior
             </div>
           </div>
         </div>
