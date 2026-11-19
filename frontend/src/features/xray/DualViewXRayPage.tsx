@@ -1437,6 +1437,11 @@ export const DualViewXRayPage: React.FC = () => {
                   <span className="font-mono text-amber-700 font-bold">
                     {frontalResult.inference_time_ms.toFixed(1)} ms
                   </span>
+                  {frontalResult.telemetry && (
+                    <span className="text-[10px] text-emerald-700 block font-mono">
+                      {frontalResult.telemetry.prediction_source} ({frontalResult.telemetry.model_device})
+                    </span>
+                  )}
                 </div>
               </div>
 

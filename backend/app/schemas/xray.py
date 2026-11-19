@@ -38,6 +38,7 @@ class XRayMultiLabelResponse(StandardResponse):
     predictions: Dict[str, DiseasePrediction]
     summary: PredictionSummary
     inference_time_ms: float
+    telemetry: Optional[Dict[str, Any]] = Field(None, description="Detailed sub-stage microsecond inference latency and execution provenance")
     uncertainty: Optional[Dict[str, Any]] = Field(None, description="Decision-boundary uncertainty quantification and abstention")
     quality_report: Optional[Dict[str, Any]] = Field(None, description="Pre-inference image quality and plausibility screening")
     gradcam: Optional[Dict[str, Any]] = Field(None, description="High-resolution visual explainability heatmap overlay")

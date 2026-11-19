@@ -12,6 +12,7 @@ import io
 from pathlib import Path
 import time
 from typing import Dict, List, Optional, Tuple, Union
+import uuid
 import numpy as np
 from PIL import Image
 import torch
@@ -150,7 +151,10 @@ class PredictionEngine:
         start_time = time.perf_counter()
 
         # Step 1: Pre-inference Image Quality Audit
+        t_val_start = time.perf_counter()
         quality_rep = quality_checker.evaluate(image_input)
+        validation_ms = (time.perf_counter() - t_val_start) * 1000.0
+
         if not quality_rep.can_proceed:
             duration_ms = (time.perf_counter() - start_time) * 1000.0
             return {
@@ -158,22 +162,46 @@ class PredictionEngine:
                 "error": quality_rep.rejection_reason,
                 "quality_report": quality_rep.to_dict(),
                 "duration_ms": round(duration_ms, 2),
-                "model_metadata": self.get_model_info()
+                "model_metadata": self.get_model_info(),
+                "telemetry": {
+                    "request_id": str(uuid.uuid4()),
+                    "decoding_ms": 0.0,
+                    "validation_ms": round(validation_ms, 3),
+                    "preprocessing_ms": 0.0,
+                    "forward_pass_ms": 0.0,
+                    "calibration_ms": 0.0,
+                    "gradcam_ms": 0.0,
+                    "total_inference_ms": round(duration_ms, 3),
+                    "cache_status": "NONE (REJECTED_BEFORE_INFERENCE)",
+                    "prediction_source": "QUALITY_GATE_REJECTION",
+                    "model_id": "lungvision_phase7_msd121_224_direct",
+                    "model_architecture": "MultiScaleDenseNet121",
+                    "model_device": str(self.device),
+                    "checkpoint_sha256": self.checkpoint_sha256,
+                }
             }
 
         if self.model is None or not self.is_healthy:
             raise RuntimeError("Phase 7 Prediction Engine is uninitialized or in unhealthy state.")
 
         # Step 2: Exact Preprocessing
+        t_dec_start = time.perf_counter()
         pil_img = phase7_preprocessor.decode_to_pil(image_input)
+        decoding_ms = (time.perf_counter() - t_dec_start) * 1000.0
+
+        t_prep_start = time.perf_counter()
         input_tensor = phase7_preprocessor.preprocess(pil_img, device=self.device)
+        preprocessing_ms = (time.perf_counter() - t_prep_start) * 1000.0
 
         # Step 3: Forward Pass
+        t_fwd_start = time.perf_counter()
         with torch.inference_mode():
             logits = self.model(input_tensor)
             probs = torch.sigmoid(logits).cpu().numpy()[0]
+        forward_pass_ms = (time.perf_counter() - t_fwd_start) * 1000.0
 
         # Step 4: Thresholds & Uncertainty
+        t_cal_start = time.perf_counter()
         active_op = operating_point or calibration_manager.active_point
         thresholds = calibration_manager.get_thresholds(active_op)
 
@@ -189,10 +217,13 @@ class PredictionEngine:
 
         has_quality_warnings = (quality_rep.status == QualityStatus.WARNING)
         uncertainty_sum = uncertainty_analyzer.summarize(disease_details, has_quality_warnings)
+        calibration_ms = (time.perf_counter() - t_cal_start) * 1000.0
 
         # Step 5: Optional Grad-CAM
         cam_data = None
+        cam_ms = 0.0
         if generate_cam:
+            t_cam_start = time.perf_counter()
             target_idx = 0
             if cam_target_disease and cam_target_disease in DISEASE_LABELS:
                 target_idx = DISEASE_LABELS.index(cam_target_disease)
@@ -218,9 +249,29 @@ class PredictionEngine:
                 "overlay_base64": cam_result["overlay_base64"],
                 "heatmap_base64": cam_result["heatmap_base64"]
             }
+            cam_ms = (time.perf_counter() - t_cam_start) * 1000.0
 
         self.total_inferences += 1
         duration_ms = (time.perf_counter() - start_time) * 1000.0
+
+        telemetry = {
+            "request_id": str(uuid.uuid4()),
+            "decoding_ms": round(decoding_ms, 3),
+            "validation_ms": round(validation_ms, 3),
+            "preprocessing_ms": round(preprocessing_ms, 3),
+            "forward_pass_ms": round(forward_pass_ms, 3),
+            "calibration_ms": round(calibration_ms, 3),
+            "gradcam_ms": round(cam_ms, 3),
+            "total_inference_ms": round(duration_ms, 3),
+            "cache_status": "NONE (FRESH_EXECUTION)",
+            "prediction_source": "REAL_PYTORCH_FORWARD_PASS",
+            "model_id": "lungvision_phase7_msd121_224_direct",
+            "model_architecture": "MultiScaleDenseNet121",
+            "model_device": str(self.device),
+            "active_parameters": 8071942,
+            "checkpoint_sha256": self.checkpoint_sha256,
+            "inference_counter": self.total_inferences
+        }
 
         return {
             "status": "COMPLETED",
@@ -229,6 +280,7 @@ class PredictionEngine:
             "quality_report": quality_rep.to_dict(),
             "gradcam": cam_data,
             "duration_ms": round(duration_ms, 2),
+            "telemetry": telemetry,
             "model_metadata": self.get_model_info(),
             "timestamp": datetime.now(timezone.utc).isoformat()
         }

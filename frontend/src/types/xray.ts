@@ -67,6 +67,7 @@ export interface XRayPredictionResponse {
     heatmap_base64?: string;
   };
   provenance?: Record<string, any>;
+  telemetry?: Record<string, any>;
 }
 
 export interface BinaryPrediction {

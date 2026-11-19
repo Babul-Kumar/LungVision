@@ -234,7 +234,7 @@ export const DoctorResearcherXRayView: React.FC<DoctorResearcherXRayViewProps> =
               </div>
             </div>
 
-            <div className="text-[11px] font-mono text-[#5e4b75] bg-[#f8fafc] px-3 py-2 rounded-lg border border-[#e2e8f0] space-y-0.5">
+            <div className="text-[11px] font-mono text-[#5e4b75] bg-[#f8fafc] px-3 py-2 rounded-lg border border-[#e2e8f0] space-y-1">
               <div>
                 <strong className="text-[#1a082e]">Checkpoint Identifier:</strong>{' '}
                 <code>{multiLabelResult.model.checkpoint_filename || 'densenet121_nih_best.pth'}</code>
@@ -248,6 +248,22 @@ export const DoctorResearcherXRayView: React.FC<DoctorResearcherXRayViewProps> =
               <div>
                 <strong className="text-[#1a082e]">Input Preprocessing:</strong> 224×224 bilinear interpolation, 3-channel RGB, ImageNet normalization (μ=[0.485, 0.456, 0.406], σ=[0.229, 0.224, 0.225]).
               </div>
+              {multiLabelResult.telemetry && (
+                <div className="pt-1 mt-1 border-t border-[#e2e8f0] text-[10px] space-y-0.5">
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-emerald-800 font-semibold">
+                    <span>Source: {multiLabelResult.telemetry.prediction_source}</span>
+                    <span>•</span>
+                    <span>Cache: {multiLabelResult.telemetry.cache_status}</span>
+                    <span>•</span>
+                    <span>Device: {multiLabelResult.telemetry.model_device}</span>
+                  </div>
+                  <div className="text-[#475569]">
+                    Timing Breakdown: Forward Pass: <span className="font-semibold text-amber-900">{multiLabelResult.telemetry.forward_pass_ms.toFixed(1)} ms</span> | Preprocessing: <span className="font-semibold text-amber-900">{multiLabelResult.telemetry.preprocessing_ms.toFixed(1)} ms</span> | Calibration: <span className="font-semibold text-amber-900">{multiLabelResult.telemetry.calibration_ms.toFixed(1)} ms</span>
+                    {multiLabelResult.telemetry.decoding_ms > 0 && ` | Decoding: ${multiLabelResult.telemetry.decoding_ms.toFixed(1)} ms`}
+                    {multiLabelResult.telemetry.gradcam_ms > 0 && ` | Grad-CAM: ${multiLabelResult.telemetry.gradcam_ms.toFixed(1)} ms`}
+                  </div>
+                </div>
+              )}
             </div>
 
             {/* Image Quality Screening Warnings if present */}
