@@ -1,0 +1,31 @@
+{
+  "datasets": [
+    {
+      "name": "NIH ChestX-ray14 Validation Set",
+      "filepath": "research/chexpert_nih_eval/nih_validation_predictions.csv",
+      "n_samples": 13501,
+      "unique_patients": 4202,
+      "purpose": "Leakage-safe probability calibration cross-fitting and empirical Youden J calculation"
+    },
+    {
+      "name": "NIH Sample Images Cohort",
+      "filepath": "sample data/*.png",
+      "n_samples": 200,
+      "unique_patients": 199,
+      "purpose": "Live pixel-level forward pass and local inference verification"
+    },
+    {
+      "name": "CheXpert External Validation Cohort",
+      "filepath": "research/chexpert_nih_eval/chexpert_external_predictions.csv",
+      "n_samples": 202,
+      "unique_patients": 200,
+      "purpose": "Held-out cross-institutional generalization audit"
+    },
+    {
+      "name": "CheXpert Full Cohort Manifest",
+      "filepath": "data/manifests/chexpert_manifest.csv",
+      "n_records": 191230,
+      "purpose": "Full CheXpert cohort index (raw DICOMs stored in cloud/Kaggle infrastructure)"
+    }
+  ]
+}

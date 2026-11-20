@@ -1,0 +1,121 @@
+{
+  "validation_samples": 13501,
+  "unique_patients": 4202,
+  "cross_fitting_folds": 5,
+  "patient_overlap_between_train_and_test": 0,
+  "uncalibrated": {
+    "ece": 0.1679065147993212,
+    "brier_macro": 0.1077421292499404,
+    "brier_per_class": {
+      "Cardiomegaly": 0.08891008604805825,
+      "Edema": 0.06670303771348443,
+      "Consolidation": 0.15602471919735364,
+      "Pneumonia": 0.07326134891527707,
+      "Atelectasis": 0.1816048969791431,
+      "Pneumothorax": 0.07994868664632593
+    }
+  },
+  "global_temperature_scaling": {
+    "ece": 0.18268605370109403,
+    "brier_macro": 0.10635796510709443,
+    "brier_per_class": {
+      "Cardiomegaly": 0.08732609814159933,
+      "Edema": 0.06533565202646725,
+      "Consolidation": 0.15175619240033833,
+      "Pneumonia": 0.07532852139981394,
+      "Atelectasis": 0.17706036920038076,
+      "Pneumothorax": 0.0813409574739669
+    },
+    "mean_temperature": 1.23128924350314,
+    "fold_temperatures": [
+      1.2231270934302945,
+      1.2289729864855086,
+      1.225025532685295,
+      1.2283608751662976,
+      1.2509597297483035
+    ]
+  },
+  "per_class_temperature_scaling": {
+    "ece": 0.17947431837335392,
+    "brier_macro": 0.10524662801416391,
+    "brier_per_class": {
+      "Cardiomegaly": 0.087023252868232,
+      "Edema": 0.06526992667862343,
+      "Consolidation": 0.1508138686755277,
+      "Pneumonia": 0.07310857883094658,
+      "Atelectasis": 0.17528362414294504,
+      "Pneumothorax": 0.07998051688870883
+    },
+    "mean_temperatures": {
+      "Cardiomegaly": 1.5219011213827807,
+      "Edema": 1.301662417519745,
+      "Consolidation": 1.3429163031948228,
+      "Pneumonia": 0.8307198306355754,
+      "Atelectasis": 1.4699273756564153,
+      "Pneumothorax": 1.0027940237062827
+    },
+    "fold_temperatures": [
+      [
+        1.4505667602807577,
+        1.3196194861650987,
+        1.3337795821988854,
+        0.8514332751397482,
+        1.460116735350356,
+        1.0097342409670906
+      ],
+      [
+        1.5297731686707583,
+        1.3454880112232654,
+        1.312721334183565,
+        0.837344785556176,
+        1.4268014999505492,
+        1.003545326012366
+      ],
+      [
+        1.5900483235468617,
+        1.2781365754546528,
+        1.32169700934159,
+        0.7983979478470185,
+        1.465555002153533,
+        0.9758451294652413
+      ],
+      [
+        1.4932517737375912,
+        1.2536868689695209,
+        1.3641312250780913,
+        0.8314901013298801,
+        1.4862799304417824,
+        1.0160322853473214
+      ],
+      [
+        1.5458655806779351,
+        1.3113811457861884,
+        1.3822523651719831,
+        0.8349330433050544,
+        1.510883710385857,
+        1.008813136739394
+      ]
+    ]
+  },
+  "isotonic_regression": {
+    "ece": 0.0016454223913925723,
+    "brier_macro": 0.030112191034785855,
+    "brier_per_class": {
+      "Cardiomegaly": 0.017503413827955477,
+      "Edema": 0.01429583451265494,
+      "Consolidation": 0.03051520274312371,
+      "Pneumonia": 0.010143094538679712,
+      "Atelectasis": 0.07767188523285266,
+      "Pneumothorax": 0.03054371535344861
+    },
+    "sample_size_guard_triggered": {
+      "Cardiomegaly": false,
+      "Edema": false,
+      "Consolidation": false,
+      "Pneumonia": false,
+      "Atelectasis": false,
+      "Pneumothorax": false
+    }
+  },
+  "sample_size_guard_description": "Guards against fitting isotonic regression when class positive count < 100 in training fold"
+}

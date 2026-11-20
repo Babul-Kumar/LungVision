@@ -1,0 +1,14 @@
+{
+  "variant_a_vs_phase7_max_diff": 0.0,
+  "exact_parity_verified": true,
+  "dicom_monochrome1_inversion_triggered": true,
+  "dicom_monochrome1_double_inversion_prevented": true,
+  "dicom_monochrome2_inversion_bypassed": true,
+  "interpolation": "BILINEAR (torchvision & PIL Resampling aligned)",
+  "input_dimensions": [
+    1,
+    3,
+    224,
+    224
+  ]
+}

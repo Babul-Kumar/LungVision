@@ -31,6 +31,16 @@ except ImportError:
     _SKLEARN_AVAILABLE = False
     logging.warning("scikit-learn not available; isotonic regression disabled.")
 
+# pydicom imports for medical DICOM parsing & MONOCHROME robustness
+try:
+    import pydicom
+    from pydicom.pixel_data_handlers.util import apply_modality_lut, apply_voi_lut
+    _PYDICOM_AVAILABLE = True
+except ImportError:
+    _PYDICOM_AVAILABLE = False
+    pydicom = None
+    logging.warning("pydicom not available; DICOM parsing disabled.")
+
 from scipy.special import expit as sigmoid  # noqa: E402
 
 from backend.app.inference.preprocessing import Phase7Preprocessor
@@ -73,8 +83,95 @@ ALL_VARIANT_IDS = [VARIANT_A, VARIANT_B, VARIANT_C, VARIANT_D, VARIANT_E]
 
 
 # ─────────────────────────────────────────────────────────────────────────────
-# Internal helpers
+# Internal helpers & DICOM decoding
 # ─────────────────────────────────────────────────────────────────────────────
+
+def decode_dicom_to_pil(
+    dicom_input: Union[bytes, io.BytesIO, str, Path],
+) -> Image.Image:
+    """
+    Decodes a DICOM file or byte stream into an RGB PIL Image with proper PhotometricInterpretation,
+    Modality LUT (RescaleSlope/Intercept), and VOI LUT (WindowCenter/Width) handling.
+
+    If PhotometricInterpretation is MONOCHROME1 (0 = White, Max = Black), the pixel array
+    is inverted so that standard radiological convention (dense bone/metal = white, air = black)
+    is achieved.
+    Sets attributes on returned PIL Image:
+      _dicom_photometric: "MONOCHROME1" or "MONOCHROME2"
+      _monochrome1_inverted: True (if inverted)
+    """
+    if not _PYDICOM_AVAILABLE or pydicom is None:
+        raise RuntimeError("pydicom is required to decode DICOM images.")
+
+    if isinstance(dicom_input, (str, Path)):
+        ds = pydicom.dcmread(str(dicom_input), force=True)
+    elif isinstance(dicom_input, bytes):
+        ds = pydicom.dcmread(io.BytesIO(dicom_input), force=True)
+    elif isinstance(dicom_input, io.BytesIO):
+        dicom_input.seek(0)
+        ds = pydicom.dcmread(dicom_input, force=True)
+    else:
+        raise TypeError(f"Unsupported DICOM input type: {type(dicom_input)}")
+
+    pi = getattr(ds, "PhotometricInterpretation", "MONOCHROME2")
+    if hasattr(pi, "strip"):
+        pi = pi.strip()
+
+    arr = ds.pixel_array.astype(np.float32)
+
+    # 1. Modality LUT (Rescale Slope & Intercept)
+    try:
+        from pydicom.pixel_data_handlers.util import apply_modality_lut
+        arr = apply_modality_lut(arr, ds)
+    except Exception:
+        slope = float(getattr(ds, "RescaleSlope", 1.0))
+        intercept = float(getattr(ds, "RescaleIntercept", 0.0))
+        arr = arr * slope + intercept
+
+    # 2. VOI LUT (Window Center & Width)
+    try:
+        from pydicom.pixel_data_handlers.util import apply_voi_lut
+        arr = apply_voi_lut(arr, ds)
+    except Exception:
+        wc = getattr(ds, "WindowCenter", None)
+        ww = getattr(ds, "WindowWidth", None)
+        if wc is not None and ww is not None:
+            if isinstance(wc, (list, tuple)) or hasattr(wc, "__getitem__"):
+                wc = float(wc[0])
+            else:
+                wc = float(wc)
+            if isinstance(ww, (list, tuple)) or hasattr(ww, "__getitem__"):
+                ww = float(ww[0])
+            else:
+                ww = float(ww)
+            min_val = wc - ww / 2.0
+            arr = np.clip((arr - min_val) / max(ww, 1e-4) * 255.0, 0.0, 255.0)
+
+    # Normalise array to [0, 255]
+    min_a, max_a = float(arr.min()), float(arr.max())
+    if max_a > min_a:
+        arr_norm = ((arr - min_a) / (max_a - min_a) * 255.0).clip(0, 255)
+    else:
+        arr_norm = np.zeros_like(arr, dtype=np.float32)
+
+    # Invert if MONOCHROME1
+    inverted = False
+    if str(pi) == "MONOCHROME1":
+        arr_norm = 255.0 - arr_norm
+        inverted = True
+
+    uint8_arr = arr_norm.astype(np.uint8)
+    if uint8_arr.ndim == 2:
+        pil_img = Image.fromarray(uint8_arr, mode="L").convert("RGB")
+    elif uint8_arr.ndim == 3:
+        pil_img = Image.fromarray(uint8_arr).convert("RGB")
+    else:
+        raise ValueError(f"Unexpected array dimension after DICOM decoding: {uint8_arr.ndim}")
+
+    pil_img._dicom_photometric = str(pi)
+    pil_img._monochrome1_inverted = inverted
+    return pil_img
+
 
 def _decode_to_pil(
     image_input: Union[bytes, io.BytesIO, np.ndarray, Image.Image, str, Path],
@@ -94,10 +191,20 @@ def _decode_to_pil(
         path = Path(image_input)
         if not path.exists():
             raise FileNotFoundError(f"Image not found: {path}")
+        if path.suffix.lower() in (".dcm", ".dicom"):
+            return decode_dicom_to_pil(path)
         with Image.open(path) as img:
             raw_img = img.copy()
             converted = img.convert("RGB")
     elif isinstance(image_input, bytes):
+        if _PYDICOM_AVAILABLE and pydicom is not None and (
+            (len(image_input) > 132 and image_input[128:132] == b"DICM")
+            or image_input.startswith(b"\x00\x00")
+        ):
+            try:
+                return decode_dicom_to_pil(image_input)
+            except Exception:
+                pass
         with Image.open(io.BytesIO(image_input)) as img:
             raw_img = img.copy()
             converted = img.convert("RGB")
@@ -132,6 +239,8 @@ def _decode_to_pil(
             converted._dicom_photometric = "MONOCHROME1"
         if hasattr(raw_img, "_dicom_photometric"):
             converted._dicom_photometric = raw_img._dicom_photometric
+        if hasattr(raw_img, "_monochrome1_inverted"):
+            converted._monochrome1_inverted = raw_img._monochrome1_inverted
         if hasattr(raw_img, "tag_v2"):
             converted.tag_v2 = raw_img.tag_v2
         if hasattr(raw_img, "tag"):
@@ -391,18 +500,22 @@ class Phase9PreprocessingExperiment:
         pil_img = _decode_to_pil(image_input)
         orig_w, orig_h = pil_img.size
 
-        # Determine if inversion is needed
-        inverted = False
-        if dicom_photometric == "MONOCHROME1":
-            inverted = True
-        elif _detect_monochrome1(pil_img):
-            inverted = True
+        # Determine if inversion is needed (strictly guarding against double inversion)
+        already_inverted = getattr(pil_img, "_monochrome1_inverted", False)
+        inverted = already_inverted
 
-        if inverted:
-            # Invert in grayscale space before RGB conversion
-            gray = pil_img.convert("L")
-            gray_arr = 255 - np.array(gray, dtype=np.uint8)
-            pil_img = Image.fromarray(gray_arr, mode="L").convert("RGB")
+        if not already_inverted:
+            if dicom_photometric == "MONOCHROME1":
+                inverted = True
+            elif _detect_monochrome1(pil_img):
+                inverted = True
+
+            if inverted:
+                # Invert in grayscale space before RGB conversion
+                gray = pil_img.convert("L")
+                gray_arr = 255 - np.array(gray, dtype=np.uint8)
+                pil_img = Image.fromarray(gray_arr, mode="L").convert("RGB")
+                pil_img._monochrome1_inverted = True
 
         lb = _letterbox(pil_img, size=self.SIZE, resample=Image.Resampling.BILINEAR)
         tensor = _to_tensor_imagenet(lb).unsqueeze(0)
@@ -789,6 +902,139 @@ class Phase9CalibrationEngine:
             result["ece_per_class"][name] = float(class_ece)
 
         return result
+
+    def cross_fitting_calibration(
+        self,
+        logits_val: np.ndarray,
+        labels_val: np.ndarray,
+        patient_ids: Optional[Union[np.ndarray, List[str]]] = None,
+        n_splits: int = 5,
+        random_state: int = 42,
+    ) -> Dict[str, Any]:
+        """
+        Executes strictly leakage-safe probability calibration using patient-stratified
+        cross-fitting (out-of-fold calibration evaluation).
+
+        Parameters
+        ----------
+        logits_val : np.ndarray shape (N, 6)
+        labels_val : np.ndarray shape (N, 6)
+        patient_ids : array-like shape (N,), patient IDs to guarantee zero patient overlap across folds
+        n_splits : int, number of cross-fitting folds (default 5)
+        random_state : int, seed for deterministic fold assignment
+
+        Returns
+        -------
+        Dictionary containing:
+        - uncalibrated: {ece, brier_macro, brier_per_class}
+        - global_temperature: {ece, brier_macro, brier_per_class, mean_temperature, fold_temperatures}
+        - per_class_temperature: {ece, brier_macro, brier_per_class, mean_temperatures, fold_temperatures}
+        - isotonic: {ece, brier_macro, brier_per_class, sample_size_guard_triggered}
+        - oof_probabilities: dict of out-of-fold calibrated probability arrays
+        """
+        logits_val = np.asarray(logits_val, dtype=np.float64)
+        labels_val = np.asarray(labels_val, dtype=np.float64)
+        n_samples, n_classes = logits_val.shape
+
+        raw_probs = self._sigmoid(logits_val)
+
+        # Build patient disjoint folds
+        if patient_ids is not None:
+            pids = np.asarray(patient_ids)
+            unique_p = np.unique(pids)
+            rng = np.random.RandomState(random_state)
+            rng.shuffle(unique_p)
+            patient_folds = np.array_split(unique_p, n_splits)
+            fold_indices = [np.where(np.isin(pids, p_sub))[0] for p_sub in patient_folds]
+        else:
+            indices = np.arange(n_samples)
+            rng = np.random.RandomState(random_state)
+            rng.shuffle(indices)
+            fold_indices = np.array_split(indices, n_splits)
+
+        oof_uncal = raw_probs.copy()
+        oof_global_T = np.zeros_like(raw_probs)
+        oof_class_T = np.zeros_like(raw_probs)
+        oof_iso = np.zeros_like(raw_probs)
+
+        fold_global_Ts = []
+        fold_class_Ts = []
+        sample_size_guard = {name: False for name in self.DISEASE_LABELS}
+
+        for k in range(n_splits):
+            test_idx = fold_indices[k]
+            train_idx = np.concatenate([fold_indices[j] for j in range(n_splits) if j != k])
+
+            train_logits, train_labels = logits_val[train_idx], labels_val[train_idx]
+            test_logits = logits_val[test_idx]
+
+            # 1. Global temperature
+            T_g = self._fit_temperature_single(train_logits, train_labels)
+            fold_global_Ts.append(T_g)
+            oof_global_T[test_idx] = self._sigmoid(test_logits / T_g)
+
+            # 2. Per-class temperature
+            c_Ts = []
+            for c in range(n_classes):
+                T_c = self._fit_temperature_single(train_logits[:, c:c+1], train_labels[:, c:c+1])
+                c_Ts.append(T_c)
+            fold_class_Ts.append(c_Ts)
+            oof_class_T[test_idx] = self._sigmoid(test_logits / np.array(c_Ts))
+
+            # 3. Isotonic regression with sample size check (>= 100 positives)
+            if _SKLEARN_AVAILABLE:
+                train_probs = self._sigmoid(train_logits)
+                test_probs = self._sigmoid(test_logits)
+                for c in range(n_classes):
+                    n_pos = int(np.sum(train_labels[:, c]))
+                    if n_pos < 100:
+                        sample_size_guard[self.DISEASE_LABELS[c]] = True
+                    ir = IsotonicRegression(out_of_bounds="clip", y_min=0.0, y_max=1.0)
+                    ir.fit(train_probs[:, c], train_labels[:, c])
+                    oof_iso[test_idx, c] = ir.predict(test_probs[:, c])
+            else:
+                oof_iso[test_idx] = oof_class_T[test_idx]
+
+        # Evaluation on full out-of-fold predictions
+        res_uncal = {
+            "ece": self.compute_ece(oof_uncal, labels_val),
+            "brier_macro": float(np.mean((oof_uncal - labels_val) ** 2)),
+            "brier_per_class": {name: float(np.mean((oof_uncal[:, c] - labels_val[:, c]) ** 2)) for c, name in enumerate(self.DISEASE_LABELS)}
+        }
+        res_global = {
+            "ece": self.compute_ece(oof_global_T, labels_val),
+            "brier_macro": float(np.mean((oof_global_T - labels_val) ** 2)),
+            "brier_per_class": {name: float(np.mean((oof_global_T[:, c] - labels_val[:, c]) ** 2)) for c, name in enumerate(self.DISEASE_LABELS)},
+            "mean_temperature": float(np.mean(fold_global_Ts)),
+            "fold_temperatures": [float(t) for t in fold_global_Ts]
+        }
+        mean_c_Ts = np.mean(np.array(fold_class_Ts), axis=0).tolist()
+        res_class = {
+            "ece": self.compute_ece(oof_class_T, labels_val),
+            "brier_macro": float(np.mean((oof_class_T - labels_val) ** 2)),
+            "brier_per_class": {name: float(np.mean((oof_class_T[:, c] - labels_val[:, c]) ** 2)) for c, name in enumerate(self.DISEASE_LABELS)},
+            "mean_temperatures": {name: float(mean_c_Ts[c]) for c, name in enumerate(self.DISEASE_LABELS)},
+            "fold_temperatures": fold_class_Ts
+        }
+        res_iso = {
+            "ece": self.compute_ece(oof_iso, labels_val),
+            "brier_macro": float(np.mean((oof_iso - labels_val) ** 2)),
+            "brier_per_class": {name: float(np.mean((oof_iso[:, c] - labels_val[:, c]) ** 2)) for c, name in enumerate(self.DISEASE_LABELS)},
+            "sample_size_guard_triggered": sample_size_guard
+        }
+
+        return {
+            "uncalibrated": res_uncal,
+            "global_temperature": res_global,
+            "per_class_temperature": res_class,
+            "isotonic_regression": res_iso,
+            "oof_probabilities": {
+                "uncalibrated": oof_uncal,
+                "global_temperature": oof_global_T,
+                "per_class_temperature": oof_class_T,
+                "isotonic_regression": oof_iso
+            }
+        }
 
 
 # ─────────────────────────────────────────────────────────────────────────────

@@ -5,16 +5,26 @@ Evaluates predictive margin to decision threshold, classifies prediction certain
 and issues structured abstention or clinician review recommendations.
 """
 
+import math
 from dataclasses import dataclass
 from enum import Enum
 from typing import Dict, List, Optional
+import numpy as np
 
 
-class ConfidenceLevel(str, Enum):
+class DecisionMarginLevel(str, Enum):
+    """
+    Categorizes the geometric distance of a prediction probability from the decision boundary.
+    Note: Decision margin measures boundary proximity, not epistemic or Bayesian uncertainty.
+    """
     HIGH = "HIGH"
     MODERATE = "MODERATE"
     LOW = "LOW"
     BORDERLINE = "BORDERLINE"
+
+
+# Backward compatibility alias
+ConfidenceLevel = DecisionMarginLevel
 
 
 class ClinicalRecommendation(str, Enum):
@@ -33,6 +43,18 @@ class DiseasePredictionDetail:
     margin: float
     confidence_level: ConfidenceLevel
     clinical_note: str
+    decision_margin: float = 0.0
+    threshold_separation: float = 0.0
+    decision_margin_level: DecisionMarginLevel = DecisionMarginLevel.MODERATE
+
+    def __post_init__(self):
+        # Synchronize backward compatible fields if not explicitly initialized
+        if self.decision_margin == 0.0 and self.margin != 0.0:
+            self.decision_margin = self.margin
+        if self.threshold_separation == 0.0 and self.margin != 0.0:
+            self.threshold_separation = self.margin
+        if self.decision_margin_level == DecisionMarginLevel.MODERATE and self.confidence_level != DecisionMarginLevel.MODERATE:
+            self.decision_margin_level = self.confidence_level
 
     def to_dict(self) -> Dict:
         return {
@@ -42,6 +64,9 @@ class DiseasePredictionDetail:
             "is_positive": self.is_positive,
             "margin": round(self.margin, 4),
             "confidence_level": self.confidence_level.value,
+            "decision_margin": round(self.decision_margin, 4),
+            "threshold_separation": round(self.threshold_separation, 4),
+            "decision_margin_level": self.decision_margin_level.value,
             "clinical_note": self.clinical_note
         }
 
@@ -54,11 +79,21 @@ class UncertaintySummary:
     positive_findings: List[str]
     recommendation: ClinicalRecommendation
     recommendation_reason: str
+    overall_decision_margin_level: DecisionMarginLevel = DecisionMarginLevel.MODERATE
+    mean_decision_margin: float = 0.0
+
+    def __post_init__(self):
+        if self.overall_decision_margin_level == DecisionMarginLevel.MODERATE and self.overall_confidence != DecisionMarginLevel.MODERATE:
+            self.overall_decision_margin_level = self.overall_confidence
+        if self.mean_decision_margin == 0.0 and self.mean_margin != 0.0:
+            self.mean_decision_margin = self.mean_margin
 
     def to_dict(self) -> Dict:
         return {
             "overall_confidence": self.overall_confidence.value,
             "mean_margin": round(self.mean_margin, 4),
+            "overall_decision_margin_level": self.overall_decision_margin_level.value,
+            "mean_decision_margin": round(self.mean_decision_margin, 4),
             "borderline_diseases": self.borderline_diseases,
             "positive_findings": self.positive_findings,
             "recommendation": self.recommendation.value,
@@ -67,7 +102,14 @@ class UncertaintySummary:
 
 
 class UncertaintyAnalyzer:
-    """Analyzes prediction distributions relative to decision thresholds."""
+    """
+    Analyzes prediction distributions relative to decision thresholds.
+    
+    Terminology Clarification:
+    'decision_margin' (|p - tau|) quantifies geometric separation from the
+    classification boundary. It reflects operational margin, not Bayesian epistemic
+    credibility or radiologist subjective confidence.
+    """
 
     # Decision margin boundaries
     BORDERLINE_MARGIN: float = 0.05
@@ -78,24 +120,34 @@ class UncertaintyAnalyzer:
     HIGH_ACUITY_DISEASES = {"Pneumothorax", "Edema", "Cardiomegaly"}
 
     def assess_disease(self, disease: str, prob: float, threshold: float) -> DiseasePredictionDetail:
-        """Evaluates certainty for a single pathology prediction."""
+        """Evaluates decision margin and threshold separation for a single pathology prediction."""
+        if not isinstance(prob, (int, float)) or np.isnan(prob) or np.isinf(prob):
+            raise ValueError(f"Invalid probability value: {prob}. Must be a finite number in [0.0, 1.0].")
         prob = float(prob)
+        if not (0.0 <= prob <= 1.0):
+            raise ValueError(f"Probability out of bounds: {prob}. Must be in [0.0, 1.0].")
+
+        if not isinstance(threshold, (int, float)) or np.isnan(threshold) or np.isinf(threshold):
+            raise ValueError(f"Invalid threshold value: {threshold}. Must be a finite number in [0.0, 1.0].")
         threshold = float(threshold)
+        if not (0.0 <= threshold <= 1.0):
+            raise ValueError(f"Threshold out of bounds: {threshold}. Must be in [0.0, 1.0].")
+
         is_pos = prob >= threshold
         margin = abs(prob - threshold)
 
         if margin < self.BORDERLINE_MARGIN:
-            conf = ConfidenceLevel.BORDERLINE
-            note = f"Borderline prediction (|p - τ| = {margin:.3f}); near decision boundary."
+            margin_tier = DecisionMarginLevel.BORDERLINE
+            note = f"Borderline decision margin (|p - τ| = {margin:.3f}); near classification boundary."
         elif margin < self.LOW_MARGIN:
-            conf = ConfidenceLevel.LOW
-            note = f"Low margin above/below threshold; clinical correlation advised."
+            margin_tier = DecisionMarginLevel.LOW
+            note = f"Low decision margin (|p - τ| = {margin:.3f}); clinical correlation advised."
         elif margin < self.MODERATE_MARGIN:
-            conf = ConfidenceLevel.MODERATE
-            note = f"Moderate diagnostic confidence."
+            margin_tier = DecisionMarginLevel.MODERATE
+            note = f"Moderate decision margin (|p - τ| = {margin:.3f})."
         else:
-            conf = ConfidenceLevel.HIGH
-            note = f"Definitive prediction with high boundary separation."
+            margin_tier = DecisionMarginLevel.HIGH
+            note = f"High decision margin (|p - τ| = {margin:.3f}); definitive boundary separation."
 
         return DiseasePredictionDetail(
             disease=disease,
@@ -103,8 +155,11 @@ class UncertaintyAnalyzer:
             threshold=threshold,
             is_positive=is_pos,
             margin=margin,
-            confidence_level=conf,
-            clinical_note=note
+            confidence_level=margin_tier,
+            clinical_note=note,
+            decision_margin=margin,
+            threshold_separation=margin,
+            decision_margin_level=margin_tier
         )
 
     def summarize(
@@ -112,22 +167,22 @@ class UncertaintyAnalyzer:
         details: List[DiseasePredictionDetail],
         has_quality_warnings: bool = False
     ) -> UncertaintySummary:
-        """Synthesizes per-disease assessments into an overall clinical uncertainty summary."""
+        """Synthesizes per-disease assessments into an overall clinical decision margin summary."""
         margins = [d.margin for d in details]
         mean_margin = float(sum(margins) / max(len(margins), 1))
 
-        borderlines = [d.disease for d in details if d.confidence_level == ConfidenceLevel.BORDERLINE]
+        borderlines = [d.disease for d in details if d.decision_margin_level == DecisionMarginLevel.BORDERLINE]
         positives = [d.disease for d in details if d.is_positive]
 
-        # Determine overall confidence
-        if len(borderlines) >= 2 or any(d.confidence_level == ConfidenceLevel.BORDERLINE for d in details if d.disease in self.HIGH_ACUITY_DISEASES):
-            overall_conf = ConfidenceLevel.BORDERLINE
-        elif any(d.confidence_level in (ConfidenceLevel.LOW, ConfidenceLevel.BORDERLINE) for d in details):
-            overall_conf = ConfidenceLevel.LOW
+        # Determine overall decision margin tier
+        if len(borderlines) >= 2 or any(d.decision_margin_level == DecisionMarginLevel.BORDERLINE for d in details if d.disease in self.HIGH_ACUITY_DISEASES):
+            overall_tier = DecisionMarginLevel.BORDERLINE
+        elif any(d.decision_margin_level in (DecisionMarginLevel.LOW, DecisionMarginLevel.BORDERLINE) for d in details):
+            overall_tier = DecisionMarginLevel.LOW
         elif mean_margin < self.MODERATE_MARGIN:
-            overall_conf = ConfidenceLevel.MODERATE
+            overall_tier = DecisionMarginLevel.MODERATE
         else:
-            overall_conf = ConfidenceLevel.HIGH
+            overall_tier = DecisionMarginLevel.HIGH
 
         # Determine clinical recommendation
         # 1. High-acuity check:
@@ -139,24 +194,26 @@ class UncertaintyAnalyzer:
             rec = ClinicalRecommendation.EXPERT_REVIEW_RECOMMENDED
             reasons = []
             if borderlines:
-                reasons.append(f"Borderline findings for: {', '.join(borderlines)}")
+                reasons.append(f"Borderline decision margin for: {', '.join(borderlines)}")
             if has_quality_warnings:
                 reasons.append("Image quality warnings flagged")
             reason = "; ".join(reasons) + ". Overread by qualified radiologist recommended."
         else:
             rec = ClinicalRecommendation.STANDARD_READING
             if positives:
-                reason = f"Confirmed non-acute findings: {', '.join(positives)} with high margin confidence."
+                reason = f"Confirmed non-acute findings: {', '.join(positives)} with high decision margin separation."
             else:
                 reason = "No target pathologies exceeded decision threshold. Standard workflow reading."
 
         return UncertaintySummary(
-            overall_confidence=overall_conf,
+            overall_confidence=overall_tier,
             mean_margin=mean_margin,
             borderline_diseases=borderlines,
             positive_findings=positives,
             recommendation=rec,
-            recommendation_reason=reason
+            recommendation_reason=reason,
+            overall_decision_margin_level=overall_tier,
+            mean_decision_margin=mean_margin
         )
 
 

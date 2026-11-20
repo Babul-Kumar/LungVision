@@ -1,0 +1,30 @@
+{
+  "terminology_alignment": {
+    "decision_margin": "Geometric separation |p - tau| from calibrated decision boundary",
+    "threshold_separation": "Synonymous metric indicating proximity to decision threshold",
+    "decision_margin_level": "Tiered margin classification (BORDERLINE: <0.05, LOW: <0.15, MODERATE: <0.30, HIGH: >=0.30)",
+    "clarification_statement": "Decision margin measures boundary proximity, not epistemic or Bayesian predictive credibility."
+  },
+  "sample_assessment": {
+    "disease": "Cardiomegaly",
+    "probability": 0.88,
+    "threshold": 0.87,
+    "is_positive": true,
+    "margin": 0.01,
+    "confidence_level": "BORDERLINE",
+    "decision_margin": 0.01,
+    "threshold_separation": 0.01,
+    "decision_margin_level": "BORDERLINE",
+    "clinical_note": "Borderline decision margin (|p - \u03c4| = 0.010); near classification boundary."
+  },
+  "backward_compatibility_preserved": {
+    "confidence_level_alias": true,
+    "margin_field_retained": true,
+    "confidence_level_field_retained": true
+  },
+  "input_validation": {
+    "tested_invalid_inputs": 4,
+    "caught_exceptions": 4,
+    "bounds_enforced": "[0.0, 1.0], rejects NaN and Inf"
+  }
+}

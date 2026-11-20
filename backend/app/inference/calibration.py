@@ -12,6 +12,7 @@ Source artifacts:
 
 from enum import Enum
 from typing import Dict, List, Optional
+import numpy as np
 
 
 DISEASE_LABELS = [
@@ -40,15 +41,19 @@ PHASE7_F1_OPTIMAL_THRESHOLDS: Dict[str, float] = {
     "Pneumothorax": 0.77
 }
 
-# Operating Point B: Balanced Standard (Default Unbiased Operating Point)
-PHASE7_BALANCED_THRESHOLDS: Dict[str, float] = {
-    "Cardiomegaly": 0.50,
-    "Edema": 0.50,
-    "Consolidation": 0.50,
-    "Pneumonia": 0.50,
-    "Atelectasis": 0.50,
-    "Pneumothorax": 0.50
+# Operating Point B: Empirical Youden J-Optimal Operating Point
+# J = Sensitivity + Specificity - 1 (evaluated on 13,501 patient-stratified validation radiographs)
+PHASE7_BALANCED_YOUDEN_THRESHOLDS: Dict[str, float] = {
+    "Cardiomegaly": 0.3750,
+    "Edema": 0.0790,
+    "Consolidation": 0.3162,
+    "Pneumonia": 0.1126,
+    "Atelectasis": 0.4114,
+    "Pneumothorax": 0.2410
 }
+
+# Backward compatibility alias
+PHASE7_BALANCED_THRESHOLDS = PHASE7_BALANCED_YOUDEN_THRESHOLDS
 
 # Operating Point C: High-Sensitivity Screening Point
 PHASE7_HIGH_SENSITIVITY_THRESHOLDS: Dict[str, float] = {
@@ -70,7 +75,7 @@ PHASE7_BRIER_SCORES: Dict[str, float] = {
     "Pneumothorax": 0.117270
 }
 
-# Per-disease validation metrics (AUROC / AUPRC)
+# Per-disease validation metrics (AUROC / AUPRC at 0.50 baseline)
 PHASE7_VALIDATION_METRICS: Dict[str, Dict[str, float]] = {
     "Cardiomegaly": {"auroc": 0.8857, "auprc": 0.2320, "sensitivity": 0.6778, "specificity": 0.8965},
     "Edema": {"auroc": 0.8758, "auprc": 0.1446, "sensitivity": 0.7368, "specificity": 0.8554},
@@ -80,6 +85,50 @@ PHASE7_VALIDATION_METRICS: Dict[str, Dict[str, float]] = {
     "Pneumothorax": {"auroc": 0.8095, "auprc": 0.1529, "sensitivity": 0.5846, "specificity": 0.8452}
 }
 
+# Empirical Youden operating point metrics on validation split
+PHASE7_YOUDEN_VALIDATION_METRICS: Dict[str, Dict[str, float]] = {
+    "Cardiomegaly": {"threshold": 0.3750, "youden_j": 0.6296, "sensitivity": 0.7741, "specificity": 0.8555},
+    "Edema": {"threshold": 0.0790, "youden_j": 0.6213, "sensitivity": 0.8612, "specificity": 0.7600},
+    "Consolidation": {"threshold": 0.3162, "youden_j": 0.4614, "sensitivity": 0.8018, "specificity": 0.6596},
+    "Pneumonia": {"threshold": 0.1126, "youden_j": 0.4022, "sensitivity": 0.7626, "specificity": 0.6396},
+    "Atelectasis": {"threshold": 0.4114, "youden_j": 0.4663, "sensitivity": 0.8015, "specificity": 0.6649},
+    "Pneumothorax": {"threshold": 0.2410, "youden_j": 0.5061, "sensitivity": 0.7088, "specificity": 0.7973}
+}
+
+
+def compute_operating_point_metrics(
+    y_true: np.ndarray,
+    y_probs: np.ndarray,
+    threshold: float
+) -> Dict[str, float]:
+    """Computes sensitivity, specificity, precision, F1, and Youden J at given threshold."""
+    y_true = (np.asarray(y_true) > 0.5).astype(int)
+    y_pred = (np.asarray(y_probs) >= threshold).astype(int)
+
+    tp = int(np.sum((y_pred == 1) & (y_true == 1)))
+    fp = int(np.sum((y_pred == 1) & (y_true == 0)))
+    tn = int(np.sum((y_pred == 0) & (y_true == 0)))
+    fn = int(np.sum((y_pred == 0) & (y_true == 1)))
+
+    sensitivity = tp / (tp + fn) if (tp + fn) > 0 else 0.0
+    specificity = tn / (tn + fp) if (tn + fp) > 0 else 0.0
+    precision = tp / (tp + fp) if (tp + fp) > 0 else 0.0
+    f1 = 2 * precision * sensitivity / (precision + sensitivity) if (precision + sensitivity) > 0 else 0.0
+    youden_j = sensitivity + specificity - 1.0
+
+    return {
+        "threshold": float(threshold),
+        "tp": tp,
+        "fp": fp,
+        "tn": tn,
+        "fn": fn,
+        "sensitivity": float(sensitivity),
+        "specificity": float(specificity),
+        "precision": float(precision),
+        "f1": float(f1),
+        "youden_j": float(youden_j)
+    }
+
 
 class CalibrationManager:
     """Provides validated threshold sets and calibration metadata for Phase 7."""
@@ -88,24 +137,36 @@ class CalibrationManager:
         self.active_point = default_point
         self._operating_points = {
             OperatingPoint.F1_OPTIMAL: PHASE7_F1_OPTIMAL_THRESHOLDS,
-            OperatingPoint.BALANCED_YOUDEN: PHASE7_BALANCED_THRESHOLDS,
+            OperatingPoint.BALANCED_YOUDEN: PHASE7_BALANCED_YOUDEN_THRESHOLDS,
             OperatingPoint.HIGH_SENSITIVITY: PHASE7_HIGH_SENSITIVITY_THRESHOLDS
         }
 
     def get_thresholds(self, point: Optional[OperatingPoint] = None) -> Dict[str, float]:
-        """Returns the dictionary of disease-specific thresholds for the requested operating point."""
+        """
+        Returns the dictionary of disease-specific thresholds for the requested operating point.
+        Raises ValueError if the operating point is unknown.
+        """
         key = point or self.active_point
-        return self._operating_points.get(key, PHASE7_F1_OPTIMAL_THRESHOLDS).copy()
+        if key not in self._operating_points:
+            raise ValueError(
+                f"Unknown operating point: '{key}'. Valid operating points: {list(self._operating_points.keys())}"
+            )
+        return self._operating_points[key].copy()
 
     def get_threshold(self, disease: str, point: Optional[OperatingPoint] = None) -> float:
-        """Returns the threshold for a single disease."""
+        """
+        Returns the threshold for a single disease.
+        Raises ValueError if the disease or operating point is unknown.
+        """
         thresholds = self.get_thresholds(point)
-        return thresholds.get(disease, 0.50)
+        if disease not in thresholds:
+            raise ValueError(f"Unknown disease label: '{disease}'. Valid labels: {DISEASE_LABELS}")
+        return thresholds[disease]
 
     def set_active_operating_point(self, point: OperatingPoint):
         """Sets the default operating point for predictions."""
         if point not in self._operating_points:
-            raise ValueError(f"Unknown operating point: {point}")
+            raise ValueError(f"Unknown operating point: {point}. Valid operating points: {list(self._operating_points.keys())}")
         self.active_point = point
 
     def get_brier_scores(self) -> Dict[str, float]:
@@ -113,6 +174,9 @@ class CalibrationManager:
 
     def get_validation_metrics(self) -> Dict[str, Dict[str, float]]:
         return PHASE7_VALIDATION_METRICS.copy()
+
+    def get_youden_metrics(self) -> Dict[str, Dict[str, float]]:
+        return PHASE7_YOUDEN_VALIDATION_METRICS.copy()
 
 
 calibration_manager = CalibrationManager()

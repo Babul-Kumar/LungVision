@@ -1,0 +1,146 @@
+{
+  "operating_points": {
+    "operating_point_A_f1_optimal": {
+      "Cardiomegaly": 0.87,
+      "Edema": 0.94,
+      "Consolidation": 0.79,
+      "Pneumonia": 0.55,
+      "Atelectasis": 0.67,
+      "Pneumothorax": 0.77
+    },
+    "operating_point_B_balanced_youden": {
+      "Cardiomegaly": 0.375,
+      "Edema": 0.079,
+      "Consolidation": 0.3162,
+      "Pneumonia": 0.1126,
+      "Atelectasis": 0.4114,
+      "Pneumothorax": 0.241
+    },
+    "operating_point_C_high_sensitivity": {
+      "Cardiomegaly": 0.35,
+      "Edema": 0.3,
+      "Consolidation": 0.4,
+      "Pneumonia": 0.3,
+      "Atelectasis": 0.45,
+      "Pneumothorax": 0.4
+    }
+  },
+  "empirical_youden_analysis": {
+    "Cardiomegaly": {
+      "validation_youden_threshold": 0.375,
+      "max_youden_j": 0.6296,
+      "sensitivity_at_youden": 0.7741,
+      "specificity_at_youden": 0.8555,
+      "active_threshold": 0.375,
+      "active_operating_metrics": {
+        "threshold": 0.375,
+        "tp": 209,
+        "fp": 1912,
+        "tn": 11319,
+        "fn": 61,
+        "sensitivity": 0.774074074074074,
+        "specificity": 0.8554908926007104,
+        "precision": 0.09853842527109855,
+        "f1": 0.1748222501045588,
+        "youden_j": 0.6295649666747845
+      }
+    },
+    "Edema": {
+      "validation_youden_threshold": 0.079,
+      "max_youden_j": 0.6213,
+      "sensitivity_at_youden": 0.8612,
+      "specificity_at_youden": 0.76,
+      "active_threshold": 0.079,
+      "active_operating_metrics": {
+        "threshold": 0.079,
+        "tp": 180,
+        "fp": 3190,
+        "tn": 10102,
+        "fn": 29,
+        "sensitivity": 0.861244019138756,
+        "specificity": 0.7600060186578393,
+        "precision": 0.05341246290801187,
+        "f1": 0.10058675607711652,
+        "youden_j": 0.6212500377965955
+      }
+    },
+    "Consolidation": {
+      "validation_youden_threshold": 0.3162,
+      "max_youden_j": 0.4614,
+      "sensitivity_at_youden": 0.8018,
+      "specificity_at_youden": 0.6596,
+      "active_threshold": 0.3162,
+      "active_operating_metrics": {
+        "threshold": 0.3162,
+        "tp": 355,
+        "fp": 4443,
+        "tn": 8614,
+        "fn": 89,
+        "sensitivity": 0.7995495495495496,
+        "specificity": 0.6597227540782722,
+        "precision": 0.07398916215089621,
+        "f1": 0.13544448683708507,
+        "youden_j": 0.4592723036278219
+      }
+    },
+    "Pneumonia": {
+      "validation_youden_threshold": 0.1126,
+      "max_youden_j": 0.4022,
+      "sensitivity_at_youden": 0.7626,
+      "specificity_at_youden": 0.6396,
+      "active_threshold": 0.1126,
+      "active_operating_metrics": {
+        "threshold": 0.1126,
+        "tp": 106,
+        "fp": 4815,
+        "tn": 8547,
+        "fn": 33,
+        "sensitivity": 0.762589928057554,
+        "specificity": 0.6396497530309834,
+        "precision": 0.021540337329811015,
+        "f1": 0.04189723320158103,
+        "youden_j": 0.40223968108853736
+      }
+    },
+    "Atelectasis": {
+      "validation_youden_threshold": 0.4114,
+      "max_youden_j": 0.4663,
+      "sensitivity_at_youden": 0.8015,
+      "specificity_at_youden": 0.6649,
+      "active_threshold": 0.4114,
+      "active_operating_metrics": {
+        "threshold": 0.4114,
+        "tp": 1076,
+        "fp": 4072,
+        "tn": 8084,
+        "fn": 269,
+        "sensitivity": 0.8,
+        "specificity": 0.6650213886146759,
+        "precision": 0.20901320901320902,
+        "f1": 0.33143385184044355,
+        "youden_j": 0.4650213886146759
+      }
+    },
+    "Pneumothorax": {
+      "validation_youden_threshold": 0.241,
+      "max_youden_j": 0.5061,
+      "sensitivity_at_youden": 0.7088,
+      "specificity_at_youden": 0.7973,
+      "active_threshold": 0.241,
+      "active_operating_metrics": {
+        "threshold": 0.241,
+        "tp": 330,
+        "fp": 2642,
+        "tn": 10392,
+        "fn": 137,
+        "sensitivity": 0.7066381156316917,
+        "specificity": 0.79729937087617,
+        "precision": 0.11103633916554509,
+        "f1": 0.1919162547252108,
+        "youden_j": 0.5039374865078616
+      }
+    }
+  },
+  "unknown_operating_point_handling": "Raises ValueError (verified)",
+  "unknown_point_raises_value_error": true
+}

@@ -118,6 +118,9 @@ class XRayService:
                     experimental_flag=flag,
                     confidence_level=conf_level,
                     margin=margin_val,
+                    decision_margin=margin_val,
+                    threshold_separation=margin_val,
+                    decision_margin_level=conf_level,
                     clinical_note=clin_note
                 )
 
@@ -182,10 +185,14 @@ class XRayService:
                 highest_prob = prob
                 highest_disease = disease
 
+            margin_val = round(abs(prob - threshold), 4)
             predictions_dict[disease] = DiseasePrediction(
                 probability=round(prob, 4),
                 threshold=round(threshold, 4),
-                experimental_flag=flag
+                experimental_flag=flag,
+                margin=margin_val,
+                decision_margin=margin_val,
+                threshold_separation=margin_val
             )
         cal_ms = (time.perf_counter() - t_cal_start) * 1000.0
 

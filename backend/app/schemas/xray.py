@@ -8,8 +8,11 @@ class DiseasePrediction(BaseModel):
     probability: float = Field(..., ge=0.0, le=1.0, description="Sigmoid probability score")
     threshold: float = Field(..., description="Calibrated NIH validation threshold")
     experimental_flag: bool = Field(..., description="True if probability >= threshold")
-    confidence_level: Optional[str] = Field(None, description="Qualitative confidence tier ('HIGH', 'MODERATE', 'LOW', 'BORDERLINE')")
-    margin: Optional[float] = Field(None, description="Absolute distance from calibrated decision boundary |p - tau|")
+    confidence_level: Optional[str] = Field(None, description="Qualitative decision margin tier ('HIGH', 'MODERATE', 'LOW', 'BORDERLINE') - legacy alias")
+    margin: Optional[float] = Field(None, description="Absolute distance from calibrated decision boundary |p - tau| - legacy alias")
+    decision_margin: Optional[float] = Field(None, description="Absolute geometric distance from decision boundary |p - tau|")
+    threshold_separation: Optional[float] = Field(None, description="Absolute separation from decision threshold |p - tau|")
+    decision_margin_level: Optional[str] = Field(None, description="Decision margin tier ('HIGH', 'MODERATE', 'LOW', 'BORDERLINE')")
     clinical_note: Optional[str] = Field(None, description="Operational decision-support recommendation")
 
 

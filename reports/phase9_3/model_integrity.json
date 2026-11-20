@@ -1,0 +1,21 @@
+{
+  "checkpoint_path": "C:\\Users\\babul\\Desktop\\computer vision\\models\\multiscale_densenet121\\msd121_224_weighted_bce_direct.pth",
+  "sha256": "7dc735ee00d9e57ece14cd33f2bdbd1e7fd226adca41cdb692ba0af2a33a9b23",
+  "expected_sha256": "7dc735ee00d9e57ece14cd33f2bdbd1e7fd226adca41cdb692ba0af2a33a9b23",
+  "hash_verified": true,
+  "architecture": "Phase7MultiScaleDenseNet121",
+  "total_parameters": 8071942,
+  "trainable_parameters": 8071942,
+  "strict_state_dict_loaded": true,
+  "multiscale_fusion": "concatenation(feat2, feat3, feat4) -> Dense(2048, 512)",
+  "output_classes": [
+    "Cardiomegaly",
+    "Edema",
+    "Consolidation",
+    "Pneumonia",
+    "Atelectasis",
+    "Pneumothorax"
+  ],
+  "forward_pass_deterministic": true,
+  "max_determinism_divergence": 0.0
+}
