@@ -92,9 +92,13 @@ class PredictionEngine:
             sha256 = self._compute_sha256(ckpt_path)
 
             if sha256 != EXPECTED_PHASE7_SHA256:
-                logger.warning(
-                    f"Checkpoint SHA-256 ({sha256}) differs from expected reference ({EXPECTED_PHASE7_SHA256})."
+                err_msg = (
+                    f"CRITICAL GOVERNANCE FAILURE: Checkpoint SHA-256 mismatch! "
+                    f"Found {sha256}, expected {EXPECTED_PHASE7_SHA256}. "
+                    f"Checkpoint has been altered or corrupted. Failing closed."
                 )
+                logger.error(err_msg)
+                raise RuntimeError(err_msg)
 
             # Instantiate architecture
             model = Phase7MultiScaleDenseNet121(pretrained=False, dropout=0.25)

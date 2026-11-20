@@ -79,36 +79,67 @@ ALL_VARIANT_IDS = [VARIANT_A, VARIANT_B, VARIANT_C, VARIANT_D, VARIANT_E]
 def _decode_to_pil(
     image_input: Union[bytes, io.BytesIO, np.ndarray, Image.Image, str, Path],
 ) -> Image.Image:
-    """Decodes arbitrary image input into an RGB PIL Image (matches Phase7Preprocessor)."""
+    """
+    Decodes arbitrary image input into an RGB PIL Image (matches Phase7Preprocessor).
+    Crucially preserves TIFF/DICOM metadata tags and PhotometricInterpretation flags
+    BEFORE converting to RGB, ensuring MONOCHROME1 detection is not lost.
+    """
+    raw_img = None
+    converted = None
+
     if isinstance(image_input, Image.Image):
-        return image_input.convert("RGB")
-    if isinstance(image_input, (str, Path)):
+        raw_img = image_input
+        converted = image_input.convert("RGB")
+    elif isinstance(image_input, (str, Path)):
         path = Path(image_input)
         if not path.exists():
             raise FileNotFoundError(f"Image not found: {path}")
         with Image.open(path) as img:
-            return img.convert("RGB")
-    if isinstance(image_input, bytes):
+            raw_img = img.copy()
+            converted = img.convert("RGB")
+    elif isinstance(image_input, bytes):
         with Image.open(io.BytesIO(image_input)) as img:
-            return img.convert("RGB")
-    if isinstance(image_input, io.BytesIO):
+            raw_img = img.copy()
+            converted = img.convert("RGB")
+    elif isinstance(image_input, io.BytesIO):
         image_input.seek(0)
         with Image.open(image_input) as img:
-            return img.convert("RGB")
-    if isinstance(image_input, np.ndarray):
+            raw_img = img.copy()
+            converted = img.convert("RGB")
+    elif isinstance(image_input, np.ndarray):
         arr = image_input.copy()
         if arr.dtype != np.uint8:
             arr = (arr * 255.0).clip(0, 255).astype(np.uint8) if arr.max() <= 1.0 else np.clip(arr, 0, 255).astype(np.uint8)
         if arr.ndim == 2:
-            return Image.fromarray(arr, mode="L").convert("RGB")
+            converted = Image.fromarray(arr, mode="L").convert("RGB")
         elif arr.ndim == 3:
             if arr.shape[2] == 1:
-                return Image.fromarray(arr[:, :, 0], mode="L").convert("RGB")
+                converted = Image.fromarray(arr[:, :, 0], mode="L").convert("RGB")
             elif arr.shape[2] == 3:
-                return Image.fromarray(arr, mode="RGB")
+                converted = Image.fromarray(arr, mode="RGB")
             elif arr.shape[2] == 4:
-                return Image.fromarray(arr[:, :, :3], mode="RGB")
-    raise TypeError(f"Unsupported image type: {type(image_input)}")
+                converted = Image.fromarray(arr[:, :, :3], mode="RGB")
+            else:
+                raise ValueError(f"Unsupported array shape: {arr.shape}")
+        else:
+            raise ValueError(f"Unsupported array dimension: {arr.ndim}")
+    else:
+        raise TypeError(f"Unsupported image type: {type(image_input)}")
+
+    # Propagate original metadata and detect MONOCHROME1 before conversion artifacts
+    if raw_img is not None:
+        if _detect_monochrome1(raw_img):
+            converted._dicom_photometric = "MONOCHROME1"
+        if hasattr(raw_img, "_dicom_photometric"):
+            converted._dicom_photometric = raw_img._dicom_photometric
+        if hasattr(raw_img, "tag_v2"):
+            converted.tag_v2 = raw_img.tag_v2
+        if hasattr(raw_img, "tag"):
+            converted.tag = raw_img.tag
+        if hasattr(raw_img, "info") and isinstance(raw_img.info, dict):
+            converted.info.update(raw_img.info)
+
+    return converted
 
 
 def _letterbox(
