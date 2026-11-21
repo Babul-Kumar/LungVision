@@ -1,0 +1,22 @@
+{
+  "checkpoint_path": "models\\multiscale_densenet121\\msd121_224_weighted_bce_direct.pth",
+  "expected_sha256": "7dc735ee00d9e57ece14cd33f2bdbd1e7fd226adca41cdb692ba0af2a33a9b23",
+  "verified_sha256": "7dc735ee00d9e57ece14cd33f2bdbd1e7fd226adca41cdb692ba0af2a33a9b23",
+  "sha256_match": true,
+  "status": "VERIFIED_IMMUTABLE",
+  "total_tensor_parameters": 8156224,
+  "trainable_parameters": 8071942,
+  "tensor_count": 749,
+  "all_parameters_finite": true,
+  "checkpoint_epoch": 4,
+  "best_val_macro_auroc": 0.8197257752392035,
+  "labels_in_checkpoint": [
+    "Cardiomegaly",
+    "Edema",
+    "Consolidation",
+    "Pneumonia",
+    "Atelectasis",
+    "Pneumothorax"
+  ],
+  "timestamp_utc": "2026-11-21T17:03:11Z"
+}

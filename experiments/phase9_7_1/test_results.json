@@ -1,0 +1,148 @@
+{
+  "checkpoint_hash_verified": true,
+  "class_index_order_verified": true,
+  "single_sigmoid_application_verified": true,
+  "no_softmax_verified": true,
+  "threshold_selection_verified": true,
+  "operating_point_retrieval_verified": true,
+  "api_output_labels_verified": true,
+  "frontend_disease_mapping_verified": true,
+  "repeated_inference_deterministic": true,
+  "max_reproducibility_delta_logits": 0.0,
+  "nih_test_population_metrics": {
+    "total_images": 25596,
+    "atelectasis_gt_count": 3279,
+    "consolidation_gt_count": 1815,
+    "pneumonia_gt_count": 555,
+    "isolated_atelectasis_count": 2748,
+    "co_occurring_atel_consol": 468,
+    "co_occurring_atel_pneumo": 82,
+    "co_occurring_all_three": 19,
+    "feature_correlations": {
+      "atelectasis_vs_consolidation": 0.4928,
+      "consolidation_vs_pneumonia": 0.6083,
+      "atelectasis_vs_pneumonia": 0.1173
+    }
+  },
+  "threshold_scheme_evaluations_nih": {
+    "F1_Optimal": {
+      "n_isolated_atelectasis": 2748,
+      "atelectasis_true_positives": 1645,
+      "atelectasis_sensitivity_pct": 59.86,
+      "atelectasis_false_negatives": 1103,
+      "atelectasis_false_negative_pct": 40.14,
+      "consolidation_false_positives": 646,
+      "consolidation_fp_rate_pct": 23.51,
+      "pneumonia_false_positives": 469,
+      "pneumonia_fp_rate_pct": 17.07,
+      "either_consol_or_pneumo_fp": 892,
+      "either_fp_rate_pct": 32.46,
+      "both_consol_and_pneumo_fp": 223,
+      "both_fp_rate_pct": 8.11,
+      "exact_reported_failure_count": 272,
+      "exact_reported_failure_pct": 9.9
+    },
+    "Balanced_Youden": {
+      "n_isolated_atelectasis": 2748,
+      "atelectasis_true_positives": 2327,
+      "atelectasis_sensitivity_pct": 84.68,
+      "atelectasis_false_negatives": 421,
+      "atelectasis_false_negative_pct": 15.32,
+      "consolidation_false_positives": 2200,
+      "consolidation_fp_rate_pct": 80.06,
+      "pneumonia_false_positives": 1846,
+      "pneumonia_fp_rate_pct": 67.18,
+      "either_consol_or_pneumo_fp": 2347,
+      "either_fp_rate_pct": 85.41,
+      "both_consol_and_pneumo_fp": 1699,
+      "both_fp_rate_pct": 61.83,
+      "exact_reported_failure_count": 248,
+      "exact_reported_failure_pct": 9.02
+    },
+    "High_Sensitivity": {
+      "n_isolated_atelectasis": 2748,
+      "atelectasis_true_positives": 2250,
+      "atelectasis_sensitivity_pct": 81.88,
+      "atelectasis_false_negatives": 498,
+      "atelectasis_false_negative_pct": 18.12,
+      "consolidation_false_positives": 1982,
+      "consolidation_fp_rate_pct": 72.13,
+      "pneumonia_false_positives": 1046,
+      "pneumonia_fp_rate_pct": 38.06,
+      "either_consol_or_pneumo_fp": 2054,
+      "either_fp_rate_pct": 74.75,
+      "both_consol_and_pneumo_fp": 974,
+      "both_fp_rate_pct": 35.44,
+      "exact_reported_failure_count": 247,
+      "exact_reported_failure_pct": 8.99
+    },
+    "Standard_0.50": {
+      "n_isolated_atelectasis": 2748,
+      "atelectasis_true_positives": 2147,
+      "atelectasis_sensitivity_pct": 78.13,
+      "atelectasis_false_negatives": 601,
+      "atelectasis_false_negative_pct": 21.87,
+      "consolidation_false_positives": 1703,
+      "consolidation_fp_rate_pct": 61.97,
+      "pneumonia_false_positives": 552,
+      "pneumonia_fp_rate_pct": 20.09,
+      "either_consol_or_pneumo_fp": 1745,
+      "either_fp_rate_pct": 63.5,
+      "both_consol_and_pneumo_fp": 510,
+      "both_fp_rate_pct": 18.56,
+      "exact_reported_failure_count": 258,
+      "exact_reported_failure_pct": 9.39
+    },
+    "Default_NIH": {
+      "n_isolated_atelectasis": 2748,
+      "atelectasis_true_positives": 1345,
+      "atelectasis_sensitivity_pct": 48.94,
+      "atelectasis_false_negatives": 1403,
+      "atelectasis_false_negative_pct": 51.06,
+      "consolidation_false_positives": 895,
+      "consolidation_fp_rate_pct": 32.57,
+      "pneumonia_false_positives": 159,
+      "pneumonia_fp_rate_pct": 5.79,
+      "either_consol_or_pneumo_fp": 932,
+      "either_fp_rate_pct": 33.92,
+      "both_consol_and_pneumo_fp": 122,
+      "both_fp_rate_pct": 4.44,
+      "exact_reported_failure_count": 378,
+      "exact_reported_failure_pct": 13.76
+    }
+  },
+  "threshold_scheme_evaluations_chexpert": {
+    "F1_Optimal": {
+      "n_isolated_atelectasis": 49,
+      "atelectasis_sensitivity_pct": 30.61,
+      "exact_failure_count": 4,
+      "exact_failure_pct": 8.16
+    },
+    "Balanced_Youden": {
+      "n_isolated_atelectasis": 49,
+      "atelectasis_sensitivity_pct": 71.43,
+      "exact_failure_count": 12,
+      "exact_failure_pct": 24.49
+    },
+    "High_Sensitivity": {
+      "n_isolated_atelectasis": 49,
+      "atelectasis_sensitivity_pct": 63.27,
+      "exact_failure_count": 10,
+      "exact_failure_pct": 20.41
+    },
+    "Standard_0.50": {
+      "n_isolated_atelectasis": 49,
+      "atelectasis_sensitivity_pct": 55.1,
+      "exact_failure_count": 9,
+      "exact_failure_pct": 18.37
+    },
+    "Default_NIH": {
+      "n_isolated_atelectasis": 49,
+      "atelectasis_sensitivity_pct": 22.45,
+      "exact_failure_count": 6,
+      "exact_failure_pct": 12.24
+    }
+  },
+  "all_tests_passed": true,
+  "audit_timestamp_utc": "2026-11-21T17:03:19Z"
+}

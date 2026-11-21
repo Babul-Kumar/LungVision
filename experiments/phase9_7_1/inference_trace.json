@@ -1,0 +1,269 @@
+{
+  "case_image_id": "00022883_008.png",
+  "ground_truth_labels": [
+    "Atelectasis"
+  ],
+  "pipeline_steps": {
+    "step_01_original_image": {
+      "dimensions": [
+        1024,
+        1024
+      ],
+      "channels": 1,
+      "mode": "L",
+      "format": "PNG",
+      "file_path": "sample data\\00022883_008.png"
+    },
+    "step_02_image_decoding_and_color_conversion": {
+      "operation": "Image.convert('RGB')",
+      "resulting_mode": "RGB",
+      "resulting_channels": 3,
+      "duration_ms": 24.473
+    },
+    "step_03_dicom_processing": {
+      "applicable": false,
+      "photometric_interpretation": "N/A (Standard PNG radiograph)",
+      "voi_lut_applied": false,
+      "notes": "Input is 8-bit PNG; DICOM VOI/LUT windowing not required for this asset."
+    },
+    "step_04_resize_operation": {
+      "method": "torchvision.transforms.Resize((224, 224), interpolation=InterpolationMode.BILINEAR)",
+      "target_dimensions": [
+        224,
+        224
+      ],
+      "aspect_ratio_maintained": false,
+      "notes": "Direct isotropic bilinear resize strictly matching Phase 7 training specification."
+    },
+    "step_05_tensor_shape_and_dtype": {
+      "shape": [
+        1,
+        3,
+        224,
+        224
+      ],
+      "dtype": "torch.float32",
+      "device": "cpu"
+    },
+    "step_06_normalization_values": {
+      "mean": [
+        0.485,
+        0.456,
+        0.406
+      ],
+      "std": [
+        0.229,
+        0.224,
+        0.225
+      ],
+      "input_tensor_min": -2.1179,
+      "input_tensor_max": 2.3786,
+      "input_tensor_mean": 0.0462,
+      "input_tensor_std": 1.1764
+    },
+    "step_07_model_checkpoint_loaded": {
+      "checkpoint_filename": "msd121_224_weighted_bce_direct.pth",
+      "checkpoint_sha256": "7dc735ee00d9e57ece14cd33f2bdbd1e7fd226adca41cdb692ba0af2a33a9b23",
+      "parameter_count": 8071942
+    },
+    "step_08_model_evaluation_mode": {
+      "model_training": false,
+      "model_eval_verified": true,
+      "inference_mode_active": true
+    },
+    "step_09_raw_model_logits": {
+      "Cardiomegaly": -3.391523,
+      "Edema": -4.142203,
+      "Consolidation": -0.873459,
+      "Pneumonia": -0.647892,
+      "Atelectasis": 0.019097,
+      "Pneumothorax": -2.600078
+    },
+    "step_10_sigmoid_probabilities": {
+      "Cardiomegaly": 0.032561,
+      "Edema": 0.015639,
+      "Consolidation": 0.294535,
+      "Pneumonia": 0.343465,
+      "Atelectasis": 0.504774,
+      "Pneumothorax": 0.069133
+    },
+    "step_10b_activation_verification": {
+      "sigmoid_applied_once": true,
+      "softmax_used": false,
+      "probabilities_sum": 1.2601,
+      "independent_multilabel_verified": true
+    },
+    "step_11_calibration_transformation": {
+      "method": "Uncalibrated Sigmoid with Empirical Operating Points (Validated via ECE)",
+      "active_operating_point": "Operating_Point_A_F1_Optimal"
+    },
+    "step_12_disease_specific_thresholds": {
+      "F1_Optimal": {
+        "Cardiomegaly": 0.87,
+        "Edema": 0.94,
+        "Consolidation": 0.79,
+        "Pneumonia": 0.55,
+        "Atelectasis": 0.67,
+        "Pneumothorax": 0.77
+      },
+      "Balanced_Youden": {
+        "Cardiomegaly": 0.375,
+        "Edema": 0.079,
+        "Consolidation": 0.3162,
+        "Pneumonia": 0.1126,
+        "Atelectasis": 0.4114,
+        "Pneumothorax": 0.241
+      }
+    },
+    "step_13_final_binary_predictions": {
+      "Under_F1_Optimal": {
+        "Cardiomegaly": {
+          "probability": 0.0326,
+          "threshold": 0.87,
+          "decision_margin": -0.8374,
+          "flag": false
+        },
+        "Edema": {
+          "probability": 0.0156,
+          "threshold": 0.94,
+          "decision_margin": -0.9244,
+          "flag": false
+        },
+        "Consolidation": {
+          "probability": 0.2945,
+          "threshold": 0.79,
+          "decision_margin": -0.4955,
+          "flag": false
+        },
+        "Pneumonia": {
+          "probability": 0.3435,
+          "threshold": 0.55,
+          "decision_margin": -0.2065,
+          "flag": false
+        },
+        "Atelectasis": {
+          "probability": 0.5048,
+          "threshold": 0.67,
+          "decision_margin": -0.1652,
+          "flag": false
+        },
+        "Pneumothorax": {
+          "probability": 0.0691,
+          "threshold": 0.77,
+          "decision_margin": -0.7009,
+          "flag": false
+        }
+      },
+      "Under_Balanced_Youden": {
+        "Cardiomegaly": {
+          "probability": 0.0326,
+          "threshold": 0.375,
+          "decision_margin": -0.3424,
+          "flag": false
+        },
+        "Edema": {
+          "probability": 0.0156,
+          "threshold": 0.079,
+          "decision_margin": -0.0634,
+          "flag": false
+        },
+        "Consolidation": {
+          "probability": 0.2945,
+          "threshold": 0.3162,
+          "decision_margin": -0.0217,
+          "flag": false
+        },
+        "Pneumonia": {
+          "probability": 0.3435,
+          "threshold": 0.1126,
+          "decision_margin": 0.2309,
+          "flag": true
+        },
+        "Atelectasis": {
+          "probability": 0.5048,
+          "threshold": 0.4114,
+          "decision_margin": 0.0934,
+          "flag": true
+        },
+        "Pneumothorax": {
+          "probability": 0.0691,
+          "threshold": 0.241,
+          "decision_margin": -0.1719,
+          "flag": false
+        }
+      }
+    },
+    "step_14_api_json_response": {
+      "status": "COMPLETED",
+      "findings": {
+        "Cardiomegaly": {
+          "disease": "Cardiomegaly",
+          "probability": 0.0326,
+          "threshold": 0.87,
+          "decision_margin": -0.8374,
+          "is_positive": false
+        },
+        "Edema": {
+          "disease": "Edema",
+          "probability": 0.0156,
+          "threshold": 0.94,
+          "decision_margin": -0.9244,
+          "is_positive": false
+        },
+        "Consolidation": {
+          "disease": "Consolidation",
+          "probability": 0.2945,
+          "threshold": 0.79,
+          "decision_margin": -0.4955,
+          "is_positive": false
+        },
+        "Pneumonia": {
+          "disease": "Pneumonia",
+          "probability": 0.3435,
+          "threshold": 0.55,
+          "decision_margin": -0.2065,
+          "is_positive": false
+        },
+        "Atelectasis": {
+          "disease": "Atelectasis",
+          "probability": 0.5048,
+          "threshold": 0.67,
+          "decision_margin": -0.1652,
+          "is_positive": false
+        },
+        "Pneumothorax": {
+          "disease": "Pneumothorax",
+          "probability": 0.0691,
+          "threshold": 0.77,
+          "decision_margin": -0.7009,
+          "is_positive": false
+        }
+      },
+      "telemetry": {
+        "model_id": "lungvision_phase7_msd121_224_direct",
+        "model_architecture": "MultiScaleDenseNet121",
+        "checkpoint_sha256": "7dc735ee00d9e57ece14cd33f2bdbd1e7fd226adca41cdb692ba0af2a33a9b23",
+        "parameters": 8071942
+      }
+    },
+    "step_15_frontend_disease_name_mapping": {
+      "frontend_keys": [
+        "Cardiomegaly",
+        "Edema",
+        "Consolidation",
+        "Pneumonia",
+        "Atelectasis",
+        "Pneumothorax"
+      ],
+      "ui_display_mapping": {
+        "Cardiomegaly": "Rendered via EXPECTED_6_DISEASES[0] in DoctorResearcherXRayView.tsx",
+        "Edema": "Rendered via EXPECTED_6_DISEASES[1] in DoctorResearcherXRayView.tsx",
+        "Consolidation": "Rendered via EXPECTED_6_DISEASES[2] in DoctorResearcherXRayView.tsx",
+        "Pneumonia": "Rendered via EXPECTED_6_DISEASES[3] in DoctorResearcherXRayView.tsx",
+        "Atelectasis": "Rendered via EXPECTED_6_DISEASES[4] in DoctorResearcherXRayView.tsx",
+        "Pneumothorax": "Rendered via EXPECTED_6_DISEASES[5] in DoctorResearcherXRayView.tsx"
+      },
+      "discrepancy_found": false
+    }
+  }
+}

@@ -1,0 +1,11 @@
+layer,index_0,index_1,index_2,index_3,index_4,index_5,status,notes
+checkpoint_metadata,Cardiomegaly,Edema,Consolidation,Pneumonia,Atelectasis,Pneumothorax,VERIFIED_CORRECT,Directly loaded from msd121_224_weighted_bce_direct.pth ckpt['labels']
+model_architecture_heads,Cardiomegaly (heads.0),Edema (heads.1),Consolidation (heads.2),Pneumonia (heads.3),Atelectasis (heads.4),Pneumothorax (heads.5),VERIFIED_CORRECT,Phase7MultiScaleDenseNet121.heads[0..5] maps 1:1 to DISEASE_LABELS
+model_module_labels,Cardiomegaly,Edema,Consolidation,Pneumonia,Atelectasis,Pneumothorax,VERIFIED_CORRECT,backend/app/models/multiscale_densenet.py DISEASE_LABELS constant
+inference_prediction_engine,Cardiomegaly,Edema,Consolidation,Pneumonia,Atelectasis,Pneumothorax,VERIFIED_CORRECT,backend/app/inference/prediction_engine.py forward loop indexing
+calibration_threshold_dicts,Cardiomegaly,Edema,Consolidation,Pneumonia,Atelectasis,Pneumothorax,VERIFIED_CORRECT,calibration.py threshold and brier dictionary keys match DISEASE_LABELS
+xray_service_constants,Cardiomegaly,Edema,Consolidation,Pneumonia,Atelectasis,Pneumothorax,VERIFIED_CORRECT,backend/app/services/xray_service.py LABELS_6_DISEASE constant
+frontend_type_definition,Cardiomegaly,Edema,Consolidation,Pneumonia,Atelectasis,Pneumothorax,VERIFIED_CORRECT,frontend/src/types/xray.ts EXPECTED_6_DISEASES array
+frontend_ui_rendering,Cardiomegaly,Edema,Consolidation,Pneumonia,Atelectasis,Pneumothorax,VERIFIED_CORRECT,DoctorResearcherXRayView.tsx loops over EXPECTED_6_DISEASES in index order
+nih_evaluation_manifest,Cardiomegaly,Edema,Consolidation,Pneumonia,Atelectasis,Pneumothorax,VERIFIED_CORRECT,research/chexpert_nih_eval/nih_test_predictions_calibrated.csv true_* columns
+chexpert_external_manifest,Cardiomegaly,Edema,Consolidation,Pneumonia,Atelectasis,Pneumothorax,VERIFIED_CORRECT,research/chexpert_nih_eval/chexpert_external_predictions.csv true_* columns

@@ -1,0 +1,6 @@
+operating_point,Cardiomegaly,Edema,Consolidation,Pneumonia,Atelectasis,Pneumothorax,notes
+Operating_Point_A_F1_Optimal,0.87,0.94,0.79,0.55,0.67,0.77,Maximizes class-wise F1 on NIH validation set. Atelectasis threshold 0.67 is higher than Pneumonia (0.55).
+Operating_Point_B_Balanced_Youden,0.375,0.079,0.3162,0.1126,0.4114,0.241,"Maximizes Youden J index. Extreme disparity: Pneumonia (0.1126) and Consolidation (0.3162) are much lower than Atelectasis (0.4114), creating severe FP bias for Consolidation/Pneumonia."
+Operating_Point_C_High_Sensitivity,0.35,0.3,0.4,0.3,0.45,0.4,Clinical screening profile. Pneumonia (0.30) and Consolidation (0.40) remain lower than Atelectasis (0.45).
+Standard_Baseline_0.50,0.5,0.5,0.5,0.5,0.5,0.5,Uncalibrated standard binary classification threshold (p >= 0.50).
+Default_NIH_Baseline_xray_service,0.9501953125,0.876953125,0.73291015625,0.7529296875,0.74951171875,0.58251953125,"Legacy baseline thresholds in xray_service.py. Atelectasis threshold is 0.7495, giving lowest Atelectasis sensitivity (49.13%) and highest misclassification rate (13.61%)."

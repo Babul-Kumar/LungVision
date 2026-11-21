@@ -1,0 +1,250 @@
+{
+  "00022883_008.png": {
+    "mode_A_direct_bilinear": {
+      "Cardiomegaly": {
+        "logit": -3.3915,
+        "prob": 0.0326
+      },
+      "Edema": {
+        "logit": -4.1422,
+        "prob": 0.0156
+      },
+      "Consolidation": {
+        "logit": -0.8735,
+        "prob": 0.2945
+      },
+      "Pneumonia": {
+        "logit": -0.6479,
+        "prob": 0.3435
+      },
+      "Atelectasis": {
+        "logit": 0.0191,
+        "prob": 0.5048
+      },
+      "Pneumothorax": {
+        "logit": -2.6001,
+        "prob": 0.0691
+      }
+    },
+    "mode_B_letterbox": {
+      "Cardiomegaly": {
+        "logit": -3.3915,
+        "prob": 0.0326,
+        "delta_prob_vs_direct": 0.0
+      },
+      "Edema": {
+        "logit": -4.1422,
+        "prob": 0.0156,
+        "delta_prob_vs_direct": 0.0
+      },
+      "Consolidation": {
+        "logit": -0.8735,
+        "prob": 0.2945,
+        "delta_prob_vs_direct": 0.0
+      },
+      "Pneumonia": {
+        "logit": -0.6479,
+        "prob": 0.3435,
+        "delta_prob_vs_direct": 0.0
+      },
+      "Atelectasis": {
+        "logit": 0.0191,
+        "prob": 0.5048,
+        "delta_prob_vs_direct": 0.0
+      },
+      "Pneumothorax": {
+        "logit": -2.6001,
+        "prob": 0.0691,
+        "delta_prob_vs_direct": 0.0
+      }
+    },
+    "mode_C_windowed_contrast": {
+      "Cardiomegaly": {
+        "logit": -3.4497,
+        "prob": 0.0308,
+        "delta_prob_vs_direct": -0.0018
+      },
+      "Edema": {
+        "logit": -4.4466,
+        "prob": 0.0116,
+        "delta_prob_vs_direct": -0.0041
+      },
+      "Consolidation": {
+        "logit": -1.0041,
+        "prob": 0.2681,
+        "delta_prob_vs_direct": -0.0264
+      },
+      "Pneumonia": {
+        "logit": -0.667,
+        "prob": 0.3392,
+        "delta_prob_vs_direct": -0.0043
+      },
+      "Atelectasis": {
+        "logit": -0.1478,
+        "prob": 0.4631,
+        "delta_prob_vs_direct": -0.0416
+      },
+      "Pneumothorax": {
+        "logit": -2.8664,
+        "prob": 0.0538,
+        "delta_prob_vs_direct": -0.0153
+      }
+    },
+    "mode_D_inverted_monochrome1": {
+      "Cardiomegaly": {
+        "logit": 1.7874,
+        "prob": 0.8566,
+        "delta_prob_vs_direct": 0.8241
+      },
+      "Edema": {
+        "logit": -3.5347,
+        "prob": 0.0283,
+        "delta_prob_vs_direct": 0.0127
+      },
+      "Consolidation": {
+        "logit": -1.4503,
+        "prob": 0.19,
+        "delta_prob_vs_direct": -0.1046
+      },
+      "Pneumonia": {
+        "logit": -2.2318,
+        "prob": 0.0969,
+        "delta_prob_vs_direct": -0.2465
+      },
+      "Atelectasis": {
+        "logit": -2.1062,
+        "prob": 0.1085,
+        "delta_prob_vs_direct": -0.3963
+      },
+      "Pneumothorax": {
+        "logit": -2.8071,
+        "prob": 0.0569,
+        "delta_prob_vs_direct": -0.0122
+      }
+    }
+  },
+  "00001600_000.png": {
+    "mode_A_direct_bilinear": {
+      "Cardiomegaly": {
+        "logit": -2.2065,
+        "prob": 0.0992
+      },
+      "Edema": {
+        "logit": -1.8277,
+        "prob": 0.1385
+      },
+      "Consolidation": {
+        "logit": 0.3296,
+        "prob": 0.5817
+      },
+      "Pneumonia": {
+        "logit": -1.3832,
+        "prob": 0.2005
+      },
+      "Atelectasis": {
+        "logit": 0.2408,
+        "prob": 0.5599
+      },
+      "Pneumothorax": {
+        "logit": 0.5365,
+        "prob": 0.631
+      }
+    },
+    "mode_B_letterbox": {
+      "Cardiomegaly": {
+        "logit": -2.2065,
+        "prob": 0.0992,
+        "delta_prob_vs_direct": 0.0
+      },
+      "Edema": {
+        "logit": -1.8277,
+        "prob": 0.1385,
+        "delta_prob_vs_direct": 0.0
+      },
+      "Consolidation": {
+        "logit": 0.3296,
+        "prob": 0.5817,
+        "delta_prob_vs_direct": 0.0
+      },
+      "Pneumonia": {
+        "logit": -1.3832,
+        "prob": 0.2005,
+        "delta_prob_vs_direct": 0.0
+      },
+      "Atelectasis": {
+        "logit": 0.2408,
+        "prob": 0.5599,
+        "delta_prob_vs_direct": 0.0
+      },
+      "Pneumothorax": {
+        "logit": 0.5365,
+        "prob": 0.631,
+        "delta_prob_vs_direct": 0.0
+      }
+    },
+    "mode_C_windowed_contrast": {
+      "Cardiomegaly": {
+        "logit": -2.1118,
+        "prob": 0.108,
+        "delta_prob_vs_direct": 0.0088
+      },
+      "Edema": {
+        "logit": -1.7221,
+        "prob": 0.1516,
+        "delta_prob_vs_direct": 0.0131
+      },
+      "Consolidation": {
+        "logit": 0.3054,
+        "prob": 0.5758,
+        "delta_prob_vs_direct": -0.0059
+      },
+      "Pneumonia": {
+        "logit": -1.2223,
+        "prob": 0.2275,
+        "delta_prob_vs_direct": 0.027
+      },
+      "Atelectasis": {
+        "logit": 0.188,
+        "prob": 0.5469,
+        "delta_prob_vs_direct": -0.0131
+      },
+      "Pneumothorax": {
+        "logit": 0.494,
+        "prob": 0.621,
+        "delta_prob_vs_direct": -0.01
+      }
+    },
+    "mode_D_inverted_monochrome1": {
+      "Cardiomegaly": {
+        "logit": 0.5212,
+        "prob": 0.6274,
+        "delta_prob_vs_direct": 0.5283
+      },
+      "Edema": {
+        "logit": -0.857,
+        "prob": 0.298,
+        "delta_prob_vs_direct": 0.1594
+      },
+      "Consolidation": {
+        "logit": -0.1453,
+        "prob": 0.4637,
+        "delta_prob_vs_direct": -0.1179
+      },
+      "Pneumonia": {
+        "logit": -0.891,
+        "prob": 0.2909,
+        "delta_prob_vs_direct": 0.0904
+      },
+      "Atelectasis": {
+        "logit": -1.0467,
+        "prob": 0.2599,
+        "delta_prob_vs_direct": -0.3001
+      },
+      "Pneumothorax": {
+        "logit": -1.5181,
+        "prob": 0.1797,
+        "delta_prob_vs_direct": -0.4513
+      }
+    }
+  }
+}
