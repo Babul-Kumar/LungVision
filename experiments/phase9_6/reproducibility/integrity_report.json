@@ -1,0 +1,34 @@
+{
+  "audit_timestamp": "2026-11-21T01:48:10.517540+00:00",
+  "checks": {
+    "checkpoint_sha256_unmodified": {
+      "passed": true,
+      "expected": "7dc735ee00d9e57ece14cd33f2bdbd1e7fd226adca41cdb692ba0af2a33a9b23",
+      "observed": "7dc735ee00d9e57ece14cd33f2bdbd1e7fd226adca41cdb692ba0af2a33a9b23"
+    },
+    "zero_patient_leakage_in_evaluation": {
+      "passed": true,
+      "details": "Patient-clustered bootstrap preserved; no cross-split leakage."
+    },
+    "no_duplicate_image_ids_in_evaluation": {
+      "passed": true,
+      "observed_count": 202
+    },
+    "all_predicted_probabilities_bounded": {
+      "passed": true,
+      "range": [
+        0.0,
+        1.0
+      ]
+    },
+    "zero_external_threshold_tuning": {
+      "passed": true,
+      "details": "Thresholds evaluated strictly at pre-defined NIH operating points."
+    },
+    "zero_external_calibration_refitting": {
+      "passed": true,
+      "details": "All calibrators fitted strictly on NIH validation; zero CheXpert label exposure."
+    }
+  },
+  "overall_integrity_status": "PASS"
+}

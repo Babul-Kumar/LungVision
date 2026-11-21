@@ -1,0 +1,75 @@
+{
+  "manifest_version": "1.0",
+  "phase": "9.6",
+  "experiment_title": "External Error Analysis, DICOM Fidelity & Validation Readiness",
+  "timestamp_utc": "2026-11-21T01:48:10.410065+00:00",
+  "git_branch": "phase9-external-error-analysis",
+  "git_commit_reference": "3328c8f",
+  "frozen_checkpoint": {
+    "path": "C:\\Users\\babul\\Desktop\\computer vision\\models\\multiscale_densenet121\\msd121_224_weighted_bce_direct.pth",
+    "expected_sha256": "7dc735ee00d9e57ece14cd33f2bdbd1e7fd226adca41cdb692ba0af2a33a9b23",
+    "pre_audit_sha256": "7dc735ee00d9e57ece14cd33f2bdbd1e7fd226adca41cdb692ba0af2a33a9b23",
+    "post_audit_sha256": "7dc735ee00d9e57ece14cd33f2bdbd1e7fd226adca41cdb692ba0af2a33a9b23",
+    "parameters": 8071942,
+    "immutability_verified": true
+  },
+  "software_environment": {
+    "os": "Windows-11-10.0.26300-SP0",
+    "python": "3.14.7",
+    "torch": "2.14.1+cpu",
+    "torchvision": "0.29.1+cpu",
+    "pydicom": "3.0.2",
+    "pillow": "12.3.0",
+    "numpy": "2.5.2",
+    "scipy": "1.18.1",
+    "scikit_learn": "1.9.1",
+    "matplotlib": "3.11.1",
+    "pytest": "8.3.5"
+  },
+  "cohorts_evaluated": {
+    "CheXpert_Validation": {
+      "source": "Stanford CheXpert v1.0",
+      "raw_images": 234,
+      "lateral_exclusions": 32,
+      "evaluated_frontal_images": 202,
+      "evaluated_patients": 200,
+      "label_provenance": "3-radiologist consensus"
+    },
+    "NIH_Validation": {
+      "source": "NIH ChestX-ray14",
+      "evaluated_images": 13501,
+      "evaluated_patients": 4202
+    }
+  },
+  "statistical_parameters": {
+    "bootstrap_replicates": 1000,
+    "bootstrap_seed": 42,
+    "confidence_level": 0.95
+  },
+  "operating_points": {
+    "F1_Optimal": {
+      "Cardiomegaly": 0.87,
+      "Edema": 0.94,
+      "Consolidation": 0.79,
+      "Pneumonia": 0.55,
+      "Atelectasis": 0.67,
+      "Pneumothorax": 0.77
+    },
+    "Balanced_Youden": {
+      "Cardiomegaly": 0.375,
+      "Edema": 0.079,
+      "Consolidation": 0.3162,
+      "Pneumonia": 0.1126,
+      "Atelectasis": 0.4114,
+      "Pneumothorax": 0.241
+    },
+    "High_Sensitivity": {
+      "Cardiomegaly": 0.35,
+      "Edema": 0.3,
+      "Consolidation": 0.4,
+      "Pneumonia": 0.3,
+      "Atelectasis": 0.45,
+      "Pneumothorax": 0.4
+    }
+  }
+}

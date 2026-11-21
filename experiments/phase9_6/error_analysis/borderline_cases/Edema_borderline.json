@@ -1,0 +1,50 @@
+[
+  {
+    "image_id":"view1_frontal.jpg",
+    "patient_id":"patient64688",
+    "disease":"Edema",
+    "true_label":1,
+    "predicted_probability":0.9448,
+    "applied_threshold":0.94,
+    "predicted_class":1,
+    "error_category":"True Positive",
+    "decision_margin":0.0048,
+    "borderline_case":true,
+    "view_position":"AP",
+    "support_devices":1.0,
+    "patient_age":31.0,
+    "patient_sex":"Female"
+  },
+  {
+    "image_id":"view1_frontal.jpg",
+    "patient_id":"patient64633",
+    "disease":"Edema",
+    "true_label":1,
+    "predicted_probability":0.9116,
+    "applied_threshold":0.94,
+    "predicted_class":0,
+    "error_category":"False Negative",
+    "decision_margin":0.0284,
+    "borderline_case":true,
+    "view_position":"AP",
+    "support_devices":1.0,
+    "patient_age":61.0,
+    "patient_sex":"Female"
+  },
+  {
+    "image_id":"view1_frontal.jpg",
+    "patient_id":"patient64668",
+    "disease":"Edema",
+    "true_label":1,
+    "predicted_probability":0.9048,
+    "applied_threshold":0.94,
+    "predicted_class":0,
+    "error_category":"False Negative",
+    "decision_margin":0.0352,
+    "borderline_case":true,
+    "view_position":"AP",
+    "support_devices":0.0,
+    "patient_age":50.0,
+    "patient_sex":"Female"
+  }
+]
