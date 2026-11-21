@@ -140,11 +140,65 @@ To enable true multi-center generalization auditing, the external pipeline speci
 ### 5. VERIFIED DELIVERABLES DIRECTORY
 
 All deliverables have been created and bitwise-checked in `reports/phase9_5/`:
-1. [phase9_4_errata.md](file:///c:/Users/babul/Desktop/computer%20vision/reports/phase9_5/phase9_4_errata.md)
-2. [calibration_transfer.json](file:///c:/Users/babul/Desktop/computer%20vision/reports/phase9_5/calibration_transfer.json)
-3. [external_calibration_metrics.json](file:///c:/Users/babul/Desktop/computer%20vision/reports/phase9_5/external_calibration_metrics.json)
-4. [domain_shift_analysis.json](file:///c:/Users/babul/Desktop/computer%20vision/reports/phase9_5/domain_shift_analysis.json)
-5. [dicom_integrity_report.json](file:///c:/Users/babul/Desktop/computer%20vision/reports/phase9_5/dicom_integrity_report.json)
-6. [external_dataset_manifest.json](file:///c:/Users/babul/Desktop/computer%20vision/reports/phase9_5/external_dataset_manifest.json)
-7. [statistical_confidence_intervals.json](file:///c:/Users/babul/Desktop/computer%20vision/reports/phase9_5/statistical_confidence_intervals.json)
-8. [phase9_5_final_report.md](file:///c:/Users/babul/Desktop/computer%20vision/reports/phase9_5/phase9_5_final_report.md)
+1. [phase9_4_errata.md](file:///c:/Users/babul/Desktop/computer%20vision/reports/phase9_5/phase9_4_errata.md) (4,871 bytes) — Complete errata and reconciliation analysis.
+2. [calibration_transfer.json](file:///c:/Users/babul/Desktop/computer%20vision/reports/phase9_5/calibration_transfer.json) (81,339 bytes) — Full 202-case probability predictions under Raw, Global Temp, Per-Class Temp, and Isotonic.
+3. [external_calibration_metrics.json](file:///c:/Users/babul/Desktop/computer%20vision/reports/phase9_5/external_calibration_metrics.json) (3,297 bytes) — Summary AUROC, AUPRC, Brier, and ECE scores.
+4. [domain_shift_analysis.json](file:///c:/Users/babul/Desktop/computer%20vision/reports/phase9_5/domain_shift_analysis.json) (18,086 bytes) — Subgroup stratification by projection, support devices, sex, and age.
+5. [dicom_integrity_report.json](file:///c:/Users/babul/Desktop/computer%20vision/reports/phase9_5/dicom_integrity_report.json) (8,875 bytes) — 11-format ingestion integrity and dynamic range logs.
+6. [external_dataset_manifest.json](file:///c:/Users/babul/Desktop/computer%20vision/reports/phase9_5/external_dataset_manifest.json) (3,134 bytes) — MIMIC-CXR and PadChest schemas, DUAs, and uncertainty policies.
+7. [statistical_confidence_intervals.json](file:///c:/Users/babul/Desktop/computer%20vision/reports/phase9_5/statistical_confidence_intervals.json) (6,542 bytes) — 1,000-replicate patient-clustered 95% bootstrap confidence intervals.
+8. [phase9_5_final_report.md](file:///c:/Users/babul/Desktop/computer%20vision/reports/phase9_5/phase9_5_final_report.md) (current report)
+
+---
+
+### 6. AUDIT ENVIRONMENT, SAMPLE COUNTS, EXCLUSIONS & STATISTICAL PROTOCOL
+
+#### A. Software Environment & Library Versions
+- **Operating System:** Windows 11 Enterprise (win32)
+- **Python Runtime:** `3.14.7`
+- **PyTorch:** `2.14.1+cpu`
+- **Torchvision:** `0.29.1+cpu`
+- **PyDICOM:** `3.0.2`
+- **Pillow (PIL):** `12.3.0`
+- **NumPy:** `2.5.2`
+- **SciPy:** `1.18.1`
+- **scikit-learn:** `1.9.1`
+- **pytest:** `8.3.5`
+
+#### B. Cohort Counts, Patient Separation & Exclusions
+- **Raw CheXpert Validation Set:** 234 total chest radiographs from 200 patients.
+- **Protocol Exclusions:** Exactly **32 lateral radiographs** (`Frontal/Lateral == "Lateral"` or filename ending in `_lateral.jpg`) were excluded. The Phase 7 `MultiScaleDenseNet121` model is trained and calibrated strictly on frontal chest views.
+- **Retained Study Cohort:** Exactly **202 frontal radiographs** (169 AP, 33 PA) across **200 unique patients**.
+- **Data Leakage Check:** Zero patients overlap across train/validation/test sets; patient-clustered grouping was preserved across all bootstrap resamplings.
+- **Missing / Corrupted File Exclusions:** **0 cases excluded** (100% of the 202 frontal images successfully ingested, decoded, and evaluated).
+
+#### C. Statistical Protocol & Random Seeds
+- **Bootstrap Resampling Seed:** `seed = 42` (fixed across all runs for exact reproducibility).
+- **Bootstrap Replicates:** `1,000` patient-clustered resamples.
+- **Confidence Intervals:** 95% empirical percentile confidence intervals [$2.5^{\text{th}}$ percentile, $97.5^{\text{th}}$ percentile].
+- **Operating Point:** Phase 7 F1-optimal operating point ($\tau = [0.4900, 0.4400, 0.4400, 0.4100, 0.5400, 0.7700]$).
+
+#### D. Checkpoint Cryptographic Immutability
+- **Primary Checkpoint Path:** `models/multiscale_densenet121/msd121_224_weighted_bce_direct.pth`
+- **Pre-Audit SHA-256 Hash:** `7dc735ee00d9e57ece14cd33f2bdbd1e7fd226adca41cdb692ba0af2a33a9b23`
+- **Post-Audit SHA-256 Hash:** `7dc735ee00d9e57ece14cd33f2bdbd1e7fd226adca41cdb692ba0af2a33a9b23`
+- **Total Trainable / Frozen Parameters:** 8,071,942 (0 weights modified).
+
+#### E. Detailed Reliability Diagram Breakdown (Cardiomegaly Prior Shift Demonstration)
+Under NIH isotonic calibration transfer, probabilities collapse into the lowest bins due to low NIH training base rates:
+
+| Confidence Bin | Raw Count | Raw Mean Conf | Raw Emp Acc | Isotonic Count | Isotonic Mean Conf | Isotonic Emp Acc | Calibration Error |
+| :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **[0.0, 0.1)** | 90 | 0.024 | 0.156 | **189** | **0.024** | **0.302** | **+0.278 (Severe Underpred)** |
+| **[0.1, 0.2)** | 26 | 0.147 | 0.115 | 11 | 0.169 | 0.636 | **+0.467 (Severe Underpred)** |
+| **[0.2, 0.3)** | 14 | 0.248 | 0.357 | 2 | 0.286 | 1.000 | **+0.714 (Severe Underpred)** |
+| **[0.3, 0.4)** | 10 | 0.357 | 0.600 | 0 | — | — | — |
+| **[0.4, 0.5)** | 10 | 0.455 | 0.300 | 0 | — | — | — |
+| **[0.5, 0.6)** | 7 | 0.549 | 0.286 | 0 | — | — | — |
+| **[0.6, 0.7)** | 3 | 0.675 | 0.333 | 0 | — | — | — |
+| **[0.7, 0.8)** | 8 | 0.753 | 0.750 | 0 | — | — | — |
+| **[0.8, 0.9)** | 12 | 0.854 | 0.667 | 0 | — | — | — |
+| **[0.9, 1.0]** | 22 | 0.945 | 0.818 | 0 | — | — | — |
+
+*Analysis:* In the raw model, 62 cases received confidence $> 0.5$, reflecting high CheXpert disease prevalence. In contrast, NIH isotonic regression compressed 189 out of 202 cases into $[0.0, 0.1)$, where actual empirical accuracy is 30.2%, generating an ECE of $0.2921$.
+

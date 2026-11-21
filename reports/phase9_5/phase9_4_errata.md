@@ -52,12 +52,15 @@ In the Phase 9.3 markdown draft summary (`reports/phase9_3/audit_summary.md`), p
 
 ---
 
-### 4. CheXpert Cohort Sample and Patient Counts
-- **Total Images:** Exactly **202 frontal chest radiographs**.
+### 4. CheXpert Cohort Sample and Patient Counts & Exclusions
+- **Raw CheXpert Validation Cohort:** 234 total chest radiographs from 200 patients.
+- **Exclusions:** Exactly **32 lateral radiographs** (`Path` ending in `_lateral.jpg` / `Frontal/Lateral == "Lateral"`) were excluded prior to evaluation. The Phase 7 `MultiScaleDenseNet121` model is trained and validated strictly on frontal projections (AP and PA).
+- **Retained Frontal Images:** Exactly **202 frontal chest radiographs** (169 AP, 33 PA).
 - **Total Unique Patients:** Exactly **200 unique patients**.
-- **Multi-image Patients:** Exactly two patients have 2 studies:
+- **Multi-image Patients:** Exactly two patients have 2 frontal studies:
   1. `patient64541`: `study1/view1_frontal.jpg`, `study1/view2_frontal.jpg`
   2. `patient64740`: `study1/view1_frontal.jpg`, `study1/view2_frontal.jpg`
+- **Exclusion Rate:** 32 / 234 = 13.68% (all due to non-frontal view orientation; zero cases excluded due to corrupted files or missing labels).
 
 ---
 
