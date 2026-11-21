@@ -1,0 +1,225 @@
+"""
+LungVision AI — Phase 9.7.2 Explicit Model Registry & Governance Configuration.
+
+Defines immutable specifications for every supported neural architecture:
+- Explicit model identifiers
+- Architecture types
+- Checkpoint paths & expected SHA-256 digests
+- Preprocessing & normalization configurations
+- Calibration identifiers & operating points
+- Threshold profiles
+- Verified class ordering
+
+Fails closed on unknown model identifiers (zero silent fallback).
+"""
+
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Dict, List, Optional, Tuple
+from fastapi import HTTPException, status
+
+from backend.app.config import BASE_DIR
+
+
+EXPECTED_PHASE7_SHA256 = "7dc735ee00d9e57ece14cd33f2bdbd1e7fd226adca41cdb692ba0af2a33a9b23"
+EXPECTED_DENSENET121_SHA256 = "8d3690cd0438587a94afb8fd2ad84c0b30f9c1cc2727ee0eb03662a02ea020af"
+EXPECTED_RESNET18_ORIG_SHA256 = "b7a0fba75496a75f8582725fa58097b8979c323f46f4eb272d3e91d8e1c6670a"
+EXPECTED_RESNET18_AUG_SHA256 = "3c31828f729ae5534c5689844f2bb73cbb7b95a8947fcf64ea1525a81ca4daeb"
+
+EXPECTED_6_DISEASES: List[str] = [
+    "Cardiomegaly",
+    "Edema",
+    "Consolidation",
+    "Pneumonia",
+    "Atelectasis",
+    "Pneumothorax"
+]
+
+
+@dataclass(frozen=True)
+class ModelConfiguration:
+    """Immutable model architecture specification."""
+    model_id: str
+    canonical_id: str
+    architecture: str
+    display_name: str
+    task: str
+    checkpoint_path: Path
+    checkpoint_sha256: str
+    parameter_count: int
+    preprocessing_id: str
+    calibration_id: str
+    default_operating_point: str
+    supported_operating_points: Dict[str, Dict[str, float]]
+    class_names: List[str]
+    input_dimensions: List[int]
+    training_dataset: str
+    checkpoint_epoch: int
+    validation_metric_name: str
+    validation_metric_value: float
+
+
+# Phase 7 MultiScaleDenseNet121 Configuration
+PHASE7_MULTISCALE_CONFIG = ModelConfiguration(
+    model_id="lungvision_phase7_msd121_224_direct",
+    canonical_id="lungvision_phase7_msd121_224_direct",
+    architecture="MultiScaleDenseNet121",
+    display_name="Phase 7 MultiScaleDenseNet121 (Multi-Scale Feature Pyramid)",
+    task="Multi-label chest X-ray disease classification (Phase 7 Validated)",
+    checkpoint_path=BASE_DIR / "models" / "multiscale_densenet121" / "msd121_224_weighted_bce_direct.pth",
+    checkpoint_sha256=EXPECTED_PHASE7_SHA256,
+    parameter_count=8071942,
+    preprocessing_id="phase7_direct_bilinear_224",
+    calibration_id="validation_ece_operating_points",
+    default_operating_point="operating_point_A_f1_optimal",
+    supported_operating_points={
+        "operating_point_A_f1_optimal": {
+            "Cardiomegaly": 0.87,
+            "Edema": 0.94,
+            "Consolidation": 0.79,
+            "Pneumonia": 0.55,
+            "Atelectasis": 0.67,
+            "Pneumothorax": 0.77
+        },
+        "operating_point_B_balanced_youden": {
+            "Cardiomegaly": 0.3750,
+            "Edema": 0.0790,
+            "Consolidation": 0.3162,
+            "Pneumonia": 0.1126,
+            "Atelectasis": 0.4114,
+            "Pneumothorax": 0.2410
+        },
+        "operating_point_C_high_sensitivity": {
+            "Cardiomegaly": 0.35,
+            "Edema": 0.30,
+            "Consolidation": 0.40,
+            "Pneumonia": 0.30,
+            "Atelectasis": 0.45,
+            "Pneumothorax": 0.40
+        },
+        "standard_0.50": {
+            "Cardiomegaly": 0.50,
+            "Edema": 0.50,
+            "Consolidation": 0.50,
+            "Pneumonia": 0.50,
+            "Atelectasis": 0.50,
+            "Pneumothorax": 0.50
+        }
+    },
+    class_names=EXPECTED_6_DISEASES,
+    input_dimensions=[224, 224, 3],
+    training_dataset="NIH ChestX-ray14",
+    checkpoint_epoch=4,
+    validation_metric_name="Macro-AUROC",
+    validation_metric_value=0.819726
+)
+
+# DenseNet121 NIH Baseline Configuration
+DENSENET121_NIH_CONFIG = ModelConfiguration(
+    model_id="densenet121_nih_6disease",
+    canonical_id="densenet121_nih_6disease",
+    architecture="DenseNet121",
+    display_name="DenseNet121 NIH 6-Disease Classifier (Frozen Baseline)",
+    task="Multi-label chest X-ray disease classification (Frozen NIH Baseline)",
+    checkpoint_path=BASE_DIR / "models" / "densenet121" / "densenet121_nih_best.pth",
+    checkpoint_sha256=EXPECTED_DENSENET121_SHA256,
+    parameter_count=6959750,
+    preprocessing_id="torchvision_densenet121_bilinear_224",
+    calibration_id="historical_nih_validation_thresholds",
+    default_operating_point="legacy_nih_default",
+    supported_operating_points={
+        "legacy_nih_default": {
+            "Cardiomegaly": 0.9502,
+            "Edema": 0.8770,
+            "Consolidation": 0.7329,
+            "Pneumonia": 0.7529,
+            "Atelectasis": 0.7495,
+            "Pneumothorax": 0.5825
+        },
+        "standard_0.50": {
+            "Cardiomegaly": 0.50,
+            "Edema": 0.50,
+            "Consolidation": 0.50,
+            "Pneumonia": 0.50,
+            "Atelectasis": 0.50,
+            "Pneumothorax": 0.50
+        }
+    },
+    class_names=EXPECTED_6_DISEASES,
+    input_dimensions=[224, 224, 3],
+    training_dataset="NIH ChestX-ray14",
+    checkpoint_epoch=4,
+    validation_metric_name="Macro-AUROC",
+    validation_metric_value=0.820582
+)
+
+
+# Canonical model dictionary
+MODEL_REGISTRY: Dict[str, ModelConfiguration] = {
+    "lungvision_phase7_msd121_224_direct": PHASE7_MULTISCALE_CONFIG,
+    "phase7": PHASE7_MULTISCALE_CONFIG,
+    "phase7_multiscale": PHASE7_MULTISCALE_CONFIG,
+    "multiscale_densenet121": PHASE7_MULTISCALE_CONFIG,
+    "lungvision_phase7": PHASE7_MULTISCALE_CONFIG,
+    "msd121_224_weighted_bce_direct": PHASE7_MULTISCALE_CONFIG,
+    "densenet121_nih_6disease": DENSENET121_NIH_CONFIG,
+    "densenet121_nih": DENSENET121_NIH_CONFIG,
+    "densenet121_baseline": DENSENET121_NIH_CONFIG,
+    "legacy_densenet121": DENSENET121_NIH_CONFIG,
+}
+
+CANONICAL_MULTILABEL_MODELS: List[str] = [
+    "lungvision_phase7_msd121_224_direct",
+    "densenet121_nih_6disease"
+]
+
+
+def resolve_model_configuration(model_id: str) -> ModelConfiguration:
+    """
+    Resolves requested model_id to its validated ModelConfiguration.
+    Fails closed with HTTP 400 Bad Request on unknown identifiers (NO SILENT FALLBACK).
+    """
+    if not model_id or not isinstance(model_id, str):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"Missing or invalid model_id '{model_id}'. Allowed: {CANONICAL_MULTILABEL_MODELS}"
+        )
+
+    clean_id = model_id.strip()
+    if clean_id not in MODEL_REGISTRY:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=(
+                f"Unknown model identifier '{model_id}'. Silent fallback is prohibited under governance rules. "
+                f"Supported multi-label models: {CANONICAL_MULTILABEL_MODELS}"
+            )
+        )
+
+    return MODEL_REGISTRY[clean_id]
+
+
+def resolve_operating_point(
+    config: ModelConfiguration,
+    requested_op: Optional[str] = None
+) -> Tuple[str, Dict[str, float]]:
+    """
+    Resolves and validates operating point for a specific model configuration.
+    Returns (operating_point_id, thresholds_dict).
+    """
+    if not requested_op:
+        op_id = config.default_operating_point
+        return op_id, config.supported_operating_points[op_id].copy()
+
+    clean_op = requested_op.strip()
+    if clean_op in config.supported_operating_points:
+        return clean_op, config.supported_operating_points[clean_op].copy()
+
+    # Check if requested_op is a known operating point across any model
+    valid_ops = list(config.supported_operating_points.keys())
+    raise HTTPException(
+        status_code=status.HTTP_400_BAD_REQUEST,
+        detail=(
+            f"Invalid operating point '{requested_op}' for model '{config.canonical_id}'. "
+            f"Supported operating points for this architecture: {valid_ops}"
+        )
+    )

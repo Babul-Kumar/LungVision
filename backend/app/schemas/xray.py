@@ -36,7 +36,22 @@ class PredictionSummary(BaseModel):
 
 
 class XRayMultiLabelResponse(StandardResponse):
-    """Full response schema for 6-disease DenseNet121 inference."""
+    """Full response schema for 6-disease DenseNet121 inference with Phase 9.7.2 governance transparency."""
+    # Phase 9.7.2 Section 5 Transparency Contract
+    request_id: Optional[str] = Field(None, description="Unique inference execution UUID")
+    model_id: Optional[str] = Field(None, description="Actual executing model identifier")
+    checkpoint_hash: Optional[str] = Field(None, description="Cryptographic SHA-256 digest of loaded weights")
+    operating_point_id: Optional[str] = Field(None, description="Active decision threshold operating point profile")
+    preprocessing_id: Optional[str] = Field(None, description="Exact preprocessing pipeline identifier")
+    calibration_id: Optional[str] = Field(None, description="Calibration methodology identifier")
+    class_names: Optional[List[str]] = Field(None, description="Ordered class labels emitted by the model")
+    raw_logits: Optional[Dict[str, float]] = Field(None, description="Pre-sigmoid logit activations per disease")
+    raw_probabilities: Optional[Dict[str, float]] = Field(None, description="Independent sigmoid probabilities per disease")
+    calibrated_probabilities: Optional[Dict[str, float]] = Field(None, description="Calibrated probabilities per disease")
+    thresholds: Optional[Dict[str, float]] = Field(None, description="Applied decision cutoffs per disease")
+    predicted_labels: Optional[Dict[str, bool]] = Field(None, description="Binary classification flags (p >= threshold)")
+
+    # Core response payload
     model: ModelInfo
     predictions: Dict[str, DiseasePrediction]
     summary: PredictionSummary

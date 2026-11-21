@@ -1,7 +1,12 @@
 from typing import Optional
-from fastapi import APIRouter, File, Form, Query, UploadFile, status
+from fastapi import APIRouter, File, Form, HTTPException, Query, UploadFile, status
 from starlette.concurrency import run_in_threadpool
 from backend.app.config import settings
+from backend.app.core.model_registry import (
+    CANONICAL_MULTILABEL_MODELS,
+    resolve_model_configuration,
+    resolve_operating_point
+)
 from backend.app.core.security import validate_image_file
 from backend.app.schemas.xray import XRayBinaryResponse, XRayMultiLabelResponse
 from backend.app.services.xray_service import xray_service
@@ -19,13 +24,17 @@ router = APIRouter(prefix="/xray", tags=["2D Chest X-Ray Inference"])
 async def predict_xray_multilabel(
     file: UploadFile = File(..., description="Frontal chest X-ray image (PNG, JPEG, WebP)"),
     model_id: str = Form(
-        "densenet121_nih_6disease",
-        description="Target model: 'densenet121_nih_6disease' (frozen baseline) or 'lungvision_phase7_msd121_224_direct'"
+        "lungvision_phase7_msd121_224_direct",
+        description="Target model: 'lungvision_phase7_msd121_224_direct' (Phase 7 MultiScale) or 'densenet121_nih_6disease' (Frozen NIH Baseline)"
+    ),
+    operating_point: Optional[str] = Form(
+        None,
+        description="Optional operating point profile: 'operating_point_A_f1_optimal', 'operating_point_B_balanced_youden', 'operating_point_C_high_sensitivity', 'legacy_nih_default', or 'standard_0.50'"
     ),
     generate_cam: bool = Form(False, description="Generate high-resolution Grad-CAM visual explainability heatmap"),
     cam_target_disease: Optional[str] = Form(None, description="Optional target disease for Grad-CAM"),
 ) -> XRayMultiLabelResponse:
-    """Executes multi-label screening across 6 thoracic pathologies using DenseNet121 or Phase 7 MultiScaleDenseNet121.
+    """Executes multi-label screening across 6 thoracic pathologies using explicit model routing.
     
     Pathologies evaluated:
     - Cardiomegaly
@@ -35,14 +44,21 @@ async def predict_xray_multilabel(
     - Atelectasis
     - Pneumothorax
     
-    Includes calibrated thresholds and experimental detection flags.
+    Fails closed on unknown model identifiers (no silent fallback).
+    Includes verified thresholds and operational decision margins.
     """
     content = await file.read()
     validate_image_file(file, content, settings.MAX_IMAGE_SIZE_BYTES)
+
+    # Validate model configuration and operating point upfront
+    config = resolve_model_configuration(model_id)
+    resolve_operating_point(config, operating_point)
+
     return await run_in_threadpool(
         xray_service.predict_multilabel,
         content,
-        model_id=model_id,
+        model_id=config.canonical_id,
+        operating_point=operating_point,
         generate_cam=generate_cam,
         cam_target_disease=cam_target_disease
     )

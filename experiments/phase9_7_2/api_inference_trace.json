@@ -1,0 +1,729 @@
+{
+  "lungvision_phase7_msd121_224_direct__operating_point_A_f1_optimal": {
+    "success": true,
+    "timestamp": "2026-11-21T20:55:55.585041+00:00",
+    "disclaimer": "For research and educational use only. Not a medical diagnosis. Independent verification by a qualified physician is strictly required.",
+    "request_id": "0801ca49-8e6e-4bde-9d48-57190621b8a3",
+    "model_id": "lungvision_phase7_msd121_224_direct",
+    "checkpoint_hash": "7dc735ee00d9e57ece14cd33f2bdbd1e7fd226adca41cdb692ba0af2a33a9b23",
+    "operating_point_id": "operating_point_A_f1_optimal",
+    "preprocessing_id": "phase7_direct_bilinear_224",
+    "calibration_id": "validation_ece_operating_points",
+    "class_names": [
+      "Cardiomegaly",
+      "Edema",
+      "Consolidation",
+      "Pneumonia",
+      "Atelectasis",
+      "Pneumothorax"
+    ],
+    "raw_logits": {
+      "Cardiomegaly": -3.391523,
+      "Edema": -4.142203,
+      "Consolidation": -0.873459,
+      "Pneumonia": -0.647892,
+      "Atelectasis": 0.019097,
+      "Pneumothorax": -2.600078
+    },
+    "raw_probabilities": {
+      "Cardiomegaly": 0.0326,
+      "Edema": 0.0156,
+      "Consolidation": 0.2945,
+      "Pneumonia": 0.3435,
+      "Atelectasis": 0.5048,
+      "Pneumothorax": 0.0691
+    },
+    "calibrated_probabilities": {
+      "Cardiomegaly": 0.0326,
+      "Edema": 0.0156,
+      "Consolidation": 0.2945,
+      "Pneumonia": 0.3435,
+      "Atelectasis": 0.5048,
+      "Pneumothorax": 0.0691
+    },
+    "thresholds": {
+      "Cardiomegaly": 0.87,
+      "Edema": 0.94,
+      "Consolidation": 0.79,
+      "Pneumonia": 0.55,
+      "Atelectasis": 0.67,
+      "Pneumothorax": 0.77
+    },
+    "predicted_labels": {
+      "Cardiomegaly": false,
+      "Edema": false,
+      "Consolidation": false,
+      "Pneumonia": false,
+      "Atelectasis": false,
+      "Pneumothorax": false
+    },
+    "model": {
+      "id": "lungvision_phase7_msd121_224_direct",
+      "architecture": "MultiScaleDenseNet121",
+      "task": "Multi-label chest X-ray disease classification (Phase 7 Validated)",
+      "training_dataset": "NIH ChestX-ray14",
+      "checkpoint_epoch": 4,
+      "input_dimensions": [
+        224,
+        224,
+        3
+      ],
+      "checkpoint_filename": "msd121_224_weighted_bce_direct.pth",
+      "checkpoint_sha256": "7dc735ee00d9e57ece14cd33f2bdbd1e7fd226adca41cdb692ba0af2a33a9b23"
+    },
+    "predictions": {
+      "Cardiomegaly": {
+        "probability": 0.0326,
+        "threshold": 0.87,
+        "experimental_flag": false,
+        "confidence_level": "HIGH",
+        "margin": -0.8374,
+        "decision_margin": -0.8374,
+        "threshold_separation": -0.8374,
+        "decision_margin_level": "HIGH",
+        "clinical_note": "High decision margin (|p - \u03c4| = 0.837); definitive boundary separation."
+      },
+      "Edema": {
+        "probability": 0.0156,
+        "threshold": 0.94,
+        "experimental_flag": false,
+        "confidence_level": "HIGH",
+        "margin": -0.9244,
+        "decision_margin": -0.9244,
+        "threshold_separation": -0.9244,
+        "decision_margin_level": "HIGH",
+        "clinical_note": "High decision margin (|p - \u03c4| = 0.924); definitive boundary separation."
+      },
+      "Consolidation": {
+        "probability": 0.2945,
+        "threshold": 0.79,
+        "experimental_flag": false,
+        "confidence_level": "HIGH",
+        "margin": -0.4955,
+        "decision_margin": -0.4955,
+        "threshold_separation": -0.4955,
+        "decision_margin_level": "HIGH",
+        "clinical_note": "High decision margin (|p - \u03c4| = 0.495); definitive boundary separation."
+      },
+      "Pneumonia": {
+        "probability": 0.3435,
+        "threshold": 0.55,
+        "experimental_flag": false,
+        "confidence_level": "MODERATE",
+        "margin": -0.2065,
+        "decision_margin": -0.2065,
+        "threshold_separation": -0.2065,
+        "decision_margin_level": "MODERATE",
+        "clinical_note": "Moderate decision margin (|p - \u03c4| = 0.207)."
+      },
+      "Atelectasis": {
+        "probability": 0.5048,
+        "threshold": 0.67,
+        "experimental_flag": false,
+        "confidence_level": "MODERATE",
+        "margin": -0.1652,
+        "decision_margin": -0.1652,
+        "threshold_separation": -0.1652,
+        "decision_margin_level": "MODERATE",
+        "clinical_note": "Moderate decision margin (|p - \u03c4| = 0.165)."
+      },
+      "Pneumothorax": {
+        "probability": 0.0691,
+        "threshold": 0.77,
+        "experimental_flag": false,
+        "confidence_level": "HIGH",
+        "margin": -0.7009,
+        "decision_margin": -0.7009,
+        "threshold_separation": -0.7009,
+        "decision_margin_level": "HIGH",
+        "clinical_note": "High decision margin (|p - \u03c4| = 0.701); definitive boundary separation."
+      }
+    },
+    "summary": {
+      "flagged_conditions_count": 0,
+      "highest_probability_disease": "Atelectasis",
+      "highest_probability_value": 0.5048
+    },
+    "inference_time_ms": 328.31,
+    "telemetry": {
+      "request_id": "0801ca49-8e6e-4bde-9d48-57190621b8a3",
+      "decoding_ms": 19.947,
+      "validation_ms": 72.717,
+      "preprocessing_ms": 12.624,
+      "forward_pass_ms": 222.055,
+      "calibration_ms": 0.344,
+      "gradcam_ms": 0.0,
+      "total_inference_ms": 327.741,
+      "cache_status": "NONE (FRESH_EXECUTION)",
+      "prediction_source": "REAL_PYTORCH_FORWARD_PASS",
+      "model_id": "lungvision_phase7_msd121_224_direct",
+      "model_architecture": "MultiScaleDenseNet121",
+      "model_device": "cpu",
+      "active_parameters": 8071942,
+      "checkpoint_sha256": "7dc735ee00d9e57ece14cd33f2bdbd1e7fd226adca41cdb692ba0af2a33a9b23",
+      "inference_counter": 1
+    },
+    "uncertainty": {
+      "overall_confidence": "HIGH",
+      "mean_margin": 0.555,
+      "overall_decision_margin_level": "HIGH",
+      "mean_decision_margin": 0.555,
+      "borderline_diseases": [],
+      "positive_findings": [],
+      "recommendation": "STANDARD_READING",
+      "recommendation_reason": "No target pathologies exceeded decision threshold. Routine workflow queue; not a diagnostic rule-out of abnormality (Research Use Only).",
+      "disclaimer": "RESEARCH USE ONLY. Decision margin quantifies boundary proximity, not epistemic clinical certainty. Standard reading does not confirm absence of disease."
+    },
+    "quality_report": {
+      "status": "PASSED",
+      "can_proceed": true,
+      "metrics": {
+        "width": 1024,
+        "height": 1024,
+        "aspect_ratio": 1.0,
+        "mean_intensity": 117.11,
+        "std_intensity": 67.5,
+        "blur_variance": 52.87,
+        "is_blurry": false,
+        "is_blank": false,
+        "is_overexposed": false,
+        "is_underexposed": false
+      },
+      "warnings": [],
+      "rejection_reason": null
+    },
+    "gradcam": null,
+    "provenance": {
+      "model_id": "lungvision_phase7_msd121_224_direct",
+      "model_name": "LungVision Phase 7 MultiScaleDenseNet121",
+      "version": "7.0.0",
+      "checkpoint_sha256": "7dc735ee00d9e57ece14cd33f2bdbd1e7fd226adca41cdb692ba0af2a33a9b23",
+      "architecture": "MultiScaleDenseNet121",
+      "backbone": "DenseNet121 (Multi-scale P2/P3/P4 Feature Fusion)",
+      "input_resolution": [
+        224,
+        224,
+        3
+      ],
+      "preprocessing": "direct",
+      "dataset": "NIH ChestX-ray14",
+      "total_parameters": 8071942,
+      "labels": [
+        "Cardiomegaly",
+        "Edema",
+        "Consolidation",
+        "Pneumonia",
+        "Atelectasis",
+        "Pneumothorax"
+      ],
+      "active_operating_point": "operating_point_A_f1_optimal",
+      "thresholds": {
+        "Cardiomegaly": 0.87,
+        "Edema": 0.94,
+        "Consolidation": 0.79,
+        "Pneumonia": 0.55,
+        "Atelectasis": 0.67,
+        "Pneumothorax": 0.77
+      },
+      "validation_macro_auroc": 0.819726,
+      "brier_scores": {
+        "Cardiomegaly": 0.078781,
+        "Edema": 0.10329,
+        "Consolidation": 0.225532,
+        "Pneumonia": 0.106051,
+        "Atelectasis": 0.188885,
+        "Pneumothorax": 0.11727
+      },
+      "per_disease_validation_metrics": {
+        "Cardiomegaly": {
+          "auroc": 0.8857,
+          "auprc": 0.232,
+          "sensitivity": 0.6778,
+          "specificity": 0.8965
+        },
+        "Edema": {
+          "auroc": 0.8758,
+          "auprc": 0.1446,
+          "sensitivity": 0.7368,
+          "specificity": 0.8554
+        },
+        "Consolidation": {
+          "auroc": 0.7945,
+          "auprc": 0.1091,
+          "sensitivity": 0.8153,
+          "specificity": 0.6289
+        },
+        "Pneumonia": {
+          "auroc": 0.7591,
+          "auprc": 0.03,
+          "sensitivity": 0.5252,
+          "specificity": 0.8496
+        },
+        "Atelectasis": {
+          "auroc": 0.7936,
+          "auprc": 0.3047,
+          "sensitivity": 0.7539,
+          "specificity": 0.6845
+        },
+        "Pneumothorax": {
+          "auroc": 0.8095,
+          "auprc": 0.1529,
+          "sensitivity": 0.5846,
+          "specificity": 0.8452
+        }
+      },
+      "intended_use": "Decision-support research and experimental clinical triaging"
+    },
+    "latency_ms": 329.62
+  },
+  "lungvision_phase7_msd121_224_direct__operating_point_B_balanced_youden": {
+    "success": true,
+    "timestamp": "2026-11-21T20:55:55.848149+00:00",
+    "disclaimer": "For research and educational use only. Not a medical diagnosis. Independent verification by a qualified physician is strictly required.",
+    "request_id": "7534c6e2-2f22-4988-9e6b-6f96e554ea48",
+    "model_id": "lungvision_phase7_msd121_224_direct",
+    "checkpoint_hash": "7dc735ee00d9e57ece14cd33f2bdbd1e7fd226adca41cdb692ba0af2a33a9b23",
+    "operating_point_id": "operating_point_B_balanced_youden",
+    "preprocessing_id": "phase7_direct_bilinear_224",
+    "calibration_id": "validation_ece_operating_points",
+    "class_names": [
+      "Cardiomegaly",
+      "Edema",
+      "Consolidation",
+      "Pneumonia",
+      "Atelectasis",
+      "Pneumothorax"
+    ],
+    "raw_logits": {
+      "Cardiomegaly": -3.391523,
+      "Edema": -4.142203,
+      "Consolidation": -0.873459,
+      "Pneumonia": -0.647892,
+      "Atelectasis": 0.019097,
+      "Pneumothorax": -2.600078
+    },
+    "raw_probabilities": {
+      "Cardiomegaly": 0.0326,
+      "Edema": 0.0156,
+      "Consolidation": 0.2945,
+      "Pneumonia": 0.3435,
+      "Atelectasis": 0.5048,
+      "Pneumothorax": 0.0691
+    },
+    "calibrated_probabilities": {
+      "Cardiomegaly": 0.0326,
+      "Edema": 0.0156,
+      "Consolidation": 0.2945,
+      "Pneumonia": 0.3435,
+      "Atelectasis": 0.5048,
+      "Pneumothorax": 0.0691
+    },
+    "thresholds": {
+      "Cardiomegaly": 0.375,
+      "Edema": 0.079,
+      "Consolidation": 0.3162,
+      "Pneumonia": 0.1126,
+      "Atelectasis": 0.4114,
+      "Pneumothorax": 0.241
+    },
+    "predicted_labels": {
+      "Cardiomegaly": false,
+      "Edema": false,
+      "Consolidation": false,
+      "Pneumonia": true,
+      "Atelectasis": true,
+      "Pneumothorax": false
+    },
+    "model": {
+      "id": "lungvision_phase7_msd121_224_direct",
+      "architecture": "MultiScaleDenseNet121",
+      "task": "Multi-label chest X-ray disease classification (Phase 7 Validated)",
+      "training_dataset": "NIH ChestX-ray14",
+      "checkpoint_epoch": 4,
+      "input_dimensions": [
+        224,
+        224,
+        3
+      ],
+      "checkpoint_filename": "msd121_224_weighted_bce_direct.pth",
+      "checkpoint_sha256": "7dc735ee00d9e57ece14cd33f2bdbd1e7fd226adca41cdb692ba0af2a33a9b23"
+    },
+    "predictions": {
+      "Cardiomegaly": {
+        "probability": 0.0326,
+        "threshold": 0.375,
+        "experimental_flag": false,
+        "confidence_level": "HIGH",
+        "margin": -0.3424,
+        "decision_margin": -0.3424,
+        "threshold_separation": -0.3424,
+        "decision_margin_level": "HIGH",
+        "clinical_note": "High decision margin (|p - \u03c4| = 0.342); definitive boundary separation."
+      },
+      "Edema": {
+        "probability": 0.0156,
+        "threshold": 0.079,
+        "experimental_flag": false,
+        "confidence_level": "LOW",
+        "margin": -0.0634,
+        "decision_margin": -0.0634,
+        "threshold_separation": -0.0634,
+        "decision_margin_level": "LOW",
+        "clinical_note": "Low decision margin (|p - \u03c4| = 0.063); clinical correlation advised."
+      },
+      "Consolidation": {
+        "probability": 0.2945,
+        "threshold": 0.3162,
+        "experimental_flag": false,
+        "confidence_level": "BORDERLINE",
+        "margin": -0.0217,
+        "decision_margin": -0.0217,
+        "threshold_separation": -0.0217,
+        "decision_margin_level": "BORDERLINE",
+        "clinical_note": "Borderline decision margin (|p - \u03c4| = 0.022); near classification boundary."
+      },
+      "Pneumonia": {
+        "probability": 0.3435,
+        "threshold": 0.1126,
+        "experimental_flag": true,
+        "confidence_level": "MODERATE",
+        "margin": 0.2309,
+        "decision_margin": 0.2309,
+        "threshold_separation": 0.2309,
+        "decision_margin_level": "MODERATE",
+        "clinical_note": "Moderate decision margin (|p - \u03c4| = 0.231)."
+      },
+      "Atelectasis": {
+        "probability": 0.5048,
+        "threshold": 0.4114,
+        "experimental_flag": true,
+        "confidence_level": "LOW",
+        "margin": 0.0934,
+        "decision_margin": 0.0934,
+        "threshold_separation": 0.0934,
+        "decision_margin_level": "LOW",
+        "clinical_note": "Low decision margin (|p - \u03c4| = 0.093); clinical correlation advised."
+      },
+      "Pneumothorax": {
+        "probability": 0.0691,
+        "threshold": 0.241,
+        "experimental_flag": false,
+        "confidence_level": "MODERATE",
+        "margin": -0.1719,
+        "decision_margin": -0.1719,
+        "threshold_separation": -0.1719,
+        "decision_margin_level": "MODERATE",
+        "clinical_note": "Moderate decision margin (|p - \u03c4| = 0.172)."
+      }
+    },
+    "summary": {
+      "flagged_conditions_count": 2,
+      "highest_probability_disease": "Atelectasis",
+      "highest_probability_value": 0.5048
+    },
+    "inference_time_ms": 261.26,
+    "telemetry": {
+      "request_id": "7534c6e2-2f22-4988-9e6b-6f96e554ea48",
+      "decoding_ms": 19.265,
+      "validation_ms": 62.324,
+      "preprocessing_ms": 13.793,
+      "forward_pass_ms": 164.969,
+      "calibration_ms": 0.301,
+      "gradcam_ms": 0.0,
+      "total_inference_ms": 260.702,
+      "cache_status": "NONE (FRESH_EXECUTION)",
+      "prediction_source": "REAL_PYTORCH_FORWARD_PASS",
+      "model_id": "lungvision_phase7_msd121_224_direct",
+      "model_architecture": "MultiScaleDenseNet121",
+      "model_device": "cpu",
+      "active_parameters": 8071942,
+      "checkpoint_sha256": "7dc735ee00d9e57ece14cd33f2bdbd1e7fd226adca41cdb692ba0af2a33a9b23",
+      "inference_counter": 2
+    },
+    "uncertainty": {
+      "overall_confidence": "LOW",
+      "mean_margin": 0.1539,
+      "overall_decision_margin_level": "LOW",
+      "mean_decision_margin": 0.1539,
+      "borderline_diseases": [
+        "Consolidation"
+      ],
+      "positive_findings": [
+        "Pneumonia",
+        "Atelectasis"
+      ],
+      "recommendation": "EXPERT_REVIEW_RECOMMENDED",
+      "recommendation_reason": "Borderline decision margin for: Consolidation. Overread by qualified radiologist recommended.",
+      "disclaimer": "RESEARCH USE ONLY. Decision margin quantifies boundary proximity, not epistemic clinical certainty. Standard reading does not confirm absence of disease."
+    },
+    "quality_report": {
+      "status": "PASSED",
+      "can_proceed": true,
+      "metrics": {
+        "width": 1024,
+        "height": 1024,
+        "aspect_ratio": 1.0,
+        "mean_intensity": 117.11,
+        "std_intensity": 67.5,
+        "blur_variance": 52.87,
+        "is_blurry": false,
+        "is_blank": false,
+        "is_overexposed": false,
+        "is_underexposed": false
+      },
+      "warnings": [],
+      "rejection_reason": null
+    },
+    "gradcam": null,
+    "provenance": {
+      "model_id": "lungvision_phase7_msd121_224_direct",
+      "model_name": "LungVision Phase 7 MultiScaleDenseNet121",
+      "version": "7.0.0",
+      "checkpoint_sha256": "7dc735ee00d9e57ece14cd33f2bdbd1e7fd226adca41cdb692ba0af2a33a9b23",
+      "architecture": "MultiScaleDenseNet121",
+      "backbone": "DenseNet121 (Multi-scale P2/P3/P4 Feature Fusion)",
+      "input_resolution": [
+        224,
+        224,
+        3
+      ],
+      "preprocessing": "direct",
+      "dataset": "NIH ChestX-ray14",
+      "total_parameters": 8071942,
+      "labels": [
+        "Cardiomegaly",
+        "Edema",
+        "Consolidation",
+        "Pneumonia",
+        "Atelectasis",
+        "Pneumothorax"
+      ],
+      "active_operating_point": "operating_point_A_f1_optimal",
+      "thresholds": {
+        "Cardiomegaly": 0.87,
+        "Edema": 0.94,
+        "Consolidation": 0.79,
+        "Pneumonia": 0.55,
+        "Atelectasis": 0.67,
+        "Pneumothorax": 0.77
+      },
+      "validation_macro_auroc": 0.819726,
+      "brier_scores": {
+        "Cardiomegaly": 0.078781,
+        "Edema": 0.10329,
+        "Consolidation": 0.225532,
+        "Pneumonia": 0.106051,
+        "Atelectasis": 0.188885,
+        "Pneumothorax": 0.11727
+      },
+      "per_disease_validation_metrics": {
+        "Cardiomegaly": {
+          "auroc": 0.8857,
+          "auprc": 0.232,
+          "sensitivity": 0.6778,
+          "specificity": 0.8965
+        },
+        "Edema": {
+          "auroc": 0.8758,
+          "auprc": 0.1446,
+          "sensitivity": 0.7368,
+          "specificity": 0.8554
+        },
+        "Consolidation": {
+          "auroc": 0.7945,
+          "auprc": 0.1091,
+          "sensitivity": 0.8153,
+          "specificity": 0.6289
+        },
+        "Pneumonia": {
+          "auroc": 0.7591,
+          "auprc": 0.03,
+          "sensitivity": 0.5252,
+          "specificity": 0.8496
+        },
+        "Atelectasis": {
+          "auroc": 0.7936,
+          "auprc": 0.3047,
+          "sensitivity": 0.7539,
+          "specificity": 0.6845
+        },
+        "Pneumothorax": {
+          "auroc": 0.8095,
+          "auprc": 0.1529,
+          "sensitivity": 0.5846,
+          "specificity": 0.8452
+        }
+      },
+      "intended_use": "Decision-support research and experimental clinical triaging"
+    },
+    "latency_ms": 262.22
+  },
+  "densenet121_nih_6disease__legacy_nih_default": {
+    "success": true,
+    "timestamp": "2026-11-21T20:55:56.868794+00:00",
+    "disclaimer": "For research and educational use only. Not a medical diagnosis. Independent verification by a qualified physician is strictly required.",
+    "request_id": "d5aed8ca-35f7-436c-83e1-c6b419ed71bb",
+    "model_id": "densenet121_nih_6disease",
+    "checkpoint_hash": "8d3690cd0438587a94afb8fd2ad84c0b30f9c1cc2727ee0eb03662a02ea020af",
+    "operating_point_id": "legacy_nih_default",
+    "preprocessing_id": "torchvision_densenet121_bilinear_224",
+    "calibration_id": "historical_nih_validation_thresholds",
+    "class_names": [
+      "Cardiomegaly",
+      "Edema",
+      "Consolidation",
+      "Pneumonia",
+      "Atelectasis",
+      "Pneumothorax"
+    ],
+    "raw_logits": {
+      "Cardiomegaly": -4.001932,
+      "Edema": -7.785264,
+      "Consolidation": -2.567783,
+      "Pneumonia": -2.22428,
+      "Atelectasis": -0.690118,
+      "Pneumothorax": -1.886647
+    },
+    "raw_probabilities": {
+      "Cardiomegaly": 0.017952,
+      "Edema": 0.000416,
+      "Consolidation": 0.071241,
+      "Pneumonia": 0.097591,
+      "Atelectasis": 0.334007,
+      "Pneumothorax": 0.131627
+    },
+    "calibrated_probabilities": {
+      "Cardiomegaly": 0.017952,
+      "Edema": 0.000416,
+      "Consolidation": 0.071241,
+      "Pneumonia": 0.097591,
+      "Atelectasis": 0.334007,
+      "Pneumothorax": 0.131627
+    },
+    "thresholds": {
+      "Cardiomegaly": 0.9502,
+      "Edema": 0.877,
+      "Consolidation": 0.7329,
+      "Pneumonia": 0.7529,
+      "Atelectasis": 0.7495,
+      "Pneumothorax": 0.5825
+    },
+    "predicted_labels": {
+      "Cardiomegaly": false,
+      "Edema": false,
+      "Consolidation": false,
+      "Pneumonia": false,
+      "Atelectasis": false,
+      "Pneumothorax": false
+    },
+    "model": {
+      "id": "densenet121_nih_6disease",
+      "architecture": "DenseNet121",
+      "task": "Multi-label chest X-ray disease classification (Frozen NIH Baseline)",
+      "training_dataset": "NIH ChestX-ray14",
+      "checkpoint_epoch": 4,
+      "input_dimensions": [
+        224,
+        224,
+        3
+      ],
+      "checkpoint_filename": "densenet121_nih_best.pth",
+      "checkpoint_sha256": "8d3690cd0438587a94afb8fd2ad84c0b30f9c1cc2727ee0eb03662a02ea020af"
+    },
+    "predictions": {
+      "Cardiomegaly": {
+        "probability": 0.018,
+        "threshold": 0.9502,
+        "experimental_flag": false,
+        "confidence_level": null,
+        "margin": -0.9322,
+        "decision_margin": -0.9322,
+        "threshold_separation": -0.9322,
+        "decision_margin_level": null,
+        "clinical_note": null
+      },
+      "Edema": {
+        "probability": 0.0004,
+        "threshold": 0.877,
+        "experimental_flag": false,
+        "confidence_level": null,
+        "margin": -0.8766,
+        "decision_margin": -0.8766,
+        "threshold_separation": -0.8766,
+        "decision_margin_level": null,
+        "clinical_note": null
+      },
+      "Consolidation": {
+        "probability": 0.0712,
+        "threshold": 0.7329,
+        "experimental_flag": false,
+        "confidence_level": null,
+        "margin": -0.6617,
+        "decision_margin": -0.6617,
+        "threshold_separation": -0.6617,
+        "decision_margin_level": null,
+        "clinical_note": null
+      },
+      "Pneumonia": {
+        "probability": 0.0976,
+        "threshold": 0.7529,
+        "experimental_flag": false,
+        "confidence_level": null,
+        "margin": -0.6553,
+        "decision_margin": -0.6553,
+        "threshold_separation": -0.6553,
+        "decision_margin_level": null,
+        "clinical_note": null
+      },
+      "Atelectasis": {
+        "probability": 0.334,
+        "threshold": 0.7495,
+        "experimental_flag": false,
+        "confidence_level": null,
+        "margin": -0.4155,
+        "decision_margin": -0.4155,
+        "threshold_separation": -0.4155,
+        "decision_margin_level": null,
+        "clinical_note": null
+      },
+      "Pneumothorax": {
+        "probability": 0.1316,
+        "threshold": 0.5825,
+        "experimental_flag": false,
+        "confidence_level": null,
+        "margin": -0.4509,
+        "decision_margin": -0.4509,
+        "threshold_separation": -0.4509,
+        "decision_margin_level": null,
+        "clinical_note": null
+      }
+    },
+    "summary": {
+      "flagged_conditions_count": 0,
+      "highest_probability_disease": "Atelectasis",
+      "highest_probability_value": 0.334
+    },
+    "inference_time_ms": 1019.61,
+    "telemetry": {
+      "request_id": "d5aed8ca-35f7-436c-83e1-c6b419ed71bb",
+      "decoding_ms": 0.0,
+      "validation_ms": 0.0,
+      "preprocessing_ms": 32.047,
+      "forward_pass_ms": 124.565,
+      "calibration_ms": 0.232,
+      "gradcam_ms": 0.0,
+      "total_inference_ms": 1019.61,
+      "cache_status": "NONE (FRESH_EXECUTION)",
+      "prediction_source": "REAL_PYTORCH_FORWARD_PASS",
+      "model_id": "densenet121_nih_6disease",
+      "model_architecture": "DenseNet121",
+      "model_device": "cpu",
+      "checkpoint_sha256": "8d3690cd0438587a94afb8fd2ad84c0b30f9c1cc2727ee0eb03662a02ea020af"
+    },
+    "uncertainty": null,
+    "quality_report": null,
+    "gradcam": null,
+    "provenance": null,
+    "latency_ms": 1020.61
+  }
+}

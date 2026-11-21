@@ -1,0 +1,7 @@
+model_id,operating_point_id,description,Cardiomegaly,Edema,Consolidation,Pneumonia,Atelectasis,Pneumothorax
+lungvision_phase7_msd121_224_direct,operating_point_A_f1_optimal,F1-optimal threshold profile tuned on NIH validation set. Balances precision and recall for research reporting.,0.87,0.94,0.79,0.55,0.67,0.77
+lungvision_phase7_msd121_224_direct,operating_point_B_balanced_youden,Youden J index optimal threshold profile. Maximizes (Sensitivity + Specificity - 1). Noticeably low thresholds for Pneumonia (0.1126) and Consolidation (0.3162).,0.375,0.079,0.3162,0.1126,0.4114,0.241
+lungvision_phase7_msd121_224_direct,operating_point_C_high_sensitivity,Clinical screening threshold profile designed for high sensitivity (>85%) to avoid missing emergent findings.,0.35,0.3,0.4,0.3,0.45,0.4
+lungvision_phase7_msd121_224_direct,operating_point_standard_050,Standard uncalibrated binary classification threshold (p >= 0.50).,0.5,0.5,0.5,0.5,0.5,0.5
+densenet121_nih_6disease,legacy_nih_default,Legacy validation-tuned thresholds for baseline DenseNet121. Highly conservative Atelectasis threshold (0.7495).,0.9502,0.877,0.7329,0.7529,0.7495,0.5825
+densenet121_nih_6disease,operating_point_standard_050,Standard uncalibrated binary classification threshold (p >= 0.50).,0.5,0.5,0.5,0.5,0.5,0.5

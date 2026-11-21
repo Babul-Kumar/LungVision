@@ -164,7 +164,14 @@ class ModelLoader:
             logger.error(f"Failed to load Blur-Augmented ResNet18: {e}")
 
     def get_model(self, model_id: str) -> nn.Module:
-        """Retrieves loaded model instance or raises ModelNotLoadedError."""
+        """Retrieves loaded model instance with on-demand loading or raises ModelNotLoadedError."""
+        if model_id not in self.models:
+            if model_id == "densenet121_nih_6disease":
+                self._load_densenet121()
+            elif model_id == "original_resnet18":
+                self._load_resnet18_original()
+            elif model_id == "blur_augmented_resnet18":
+                self._load_resnet18_augmented()
         if model_id not in self.models:
             raise ModelNotLoadedError(model_id)
         return self.models[model_id]

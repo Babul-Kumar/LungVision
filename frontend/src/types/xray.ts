@@ -31,6 +31,9 @@ export interface DiseasePrediction {
   experimental_flag: boolean;
   confidence_level?: string;
   margin?: number;
+  decision_margin?: number;
+  threshold_separation?: number;
+  decision_margin_level?: string;
   clinical_note?: string;
 }
 
@@ -42,6 +45,18 @@ export interface PredictionSummary {
 
 export interface XRayPredictionResponse {
   success: boolean;
+  request_id?: string;
+  model_id?: string;
+  checkpoint_hash?: string;
+  operating_point_id?: string;
+  preprocessing_id?: string;
+  calibration_id?: string;
+  class_names?: DiseaseName[];
+  raw_logits?: Record<DiseaseName, number>;
+  raw_probabilities?: Record<DiseaseName, number>;
+  calibrated_probabilities?: Record<DiseaseName, number>;
+  thresholds?: Record<DiseaseName, number>;
+  predicted_labels?: Record<DiseaseName, boolean>;
   model: ModelDescriptor;
   predictions: Record<DiseaseName, DiseasePrediction>;
   summary: PredictionSummary;

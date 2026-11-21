@@ -208,9 +208,21 @@ export const DoctorResearcherXRayView: React.FC<DoctorResearcherXRayViewProps> =
             </div>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
               <div className="p-2.5 rounded-lg bg-[#f8fafc] border border-[#e2e8f0]">
-                <span className="text-[10px] text-[#5e4b75] block uppercase">Architecture</span>
-                <span className="font-mono font-semibold text-[#1a082e] block mt-0.5">
+                <span className="text-[10px] text-[#5e4b75] block uppercase">Architecture & ID</span>
+                <span className="font-mono font-semibold text-[#1a082e] block mt-0.5 truncate" title={multiLabelResult.model_id || multiLabelResult.model.id}>
                   {multiLabelResult.model.architecture}
+                </span>
+                <span className="text-[9px] font-mono text-amber-800 block truncate">
+                  {multiLabelResult.model_id || multiLabelResult.model.id}
+                </span>
+              </div>
+              <div className="p-2.5 rounded-lg bg-[#f8fafc] border border-[#e2e8f0]">
+                <span className="text-[10px] text-[#5e4b75] block uppercase">Operating Point</span>
+                <span className="font-mono font-semibold text-[#1a082e] block mt-0.5 truncate" title={multiLabelResult.operating_point_id || 'Default'}>
+                  {multiLabelResult.operating_point_id || 'Default'}
+                </span>
+                <span className="text-[9px] font-mono text-[#5e4b75] block">
+                  {multiLabelResult.calibration_id || 'Calibrated'}
                 </span>
               </div>
               <div className="p-2.5 rounded-lg bg-[#f8fafc] border border-[#e2e8f0]">
@@ -218,11 +230,8 @@ export const DoctorResearcherXRayView: React.FC<DoctorResearcherXRayViewProps> =
                 <span className="font-mono font-semibold text-[#1a082e] block mt-0.5">
                   {multiLabelResult.model.training_dataset}
                 </span>
-              </div>
-              <div className="p-2.5 rounded-lg bg-[#f8fafc] border border-[#e2e8f0]">
-                <span className="text-[10px] text-[#5e4b75] block uppercase">Checkpoint State</span>
-                <span className="font-mono font-semibold text-[#1a082e] block mt-0.5">
-                  Epoch {multiLabelResult.model.checkpoint_epoch} (Best Val AUC)
+                <span className="text-[9px] font-mono text-[#5e4b75] block">
+                  Epoch {multiLabelResult.model.checkpoint_epoch} (Best AUC)
                 </span>
               </div>
               <div className="p-2.5 rounded-lg bg-[#f8fafc] border border-[#e2e8f0]">
@@ -231,22 +240,27 @@ export const DoctorResearcherXRayView: React.FC<DoctorResearcherXRayViewProps> =
                   <Clock className="w-3 h-3" />
                   {multiLabelResult.inference_time_ms.toFixed(1)} ms
                 </span>
+                <span className="text-[9px] font-mono text-emerald-800 block">
+                  {multiLabelResult.telemetry?.prediction_source || 'FORWARD_PASS'}
+                </span>
               </div>
             </div>
 
             <div className="text-[11px] font-mono text-[#5e4b75] bg-[#f8fafc] px-3 py-2 rounded-lg border border-[#e2e8f0] space-y-1">
               <div>
-                <strong className="text-[#1a082e]">Checkpoint Identifier:</strong>{' '}
-                <code>{multiLabelResult.model.checkpoint_filename || 'densenet121_nih_best.pth'}</code>
+                <strong className="text-[#1a082e]">Checkpoint:</strong>{' '}
+                <code>{multiLabelResult.model.checkpoint_filename || 'checkpoint.pth'}</code>
                 {' '}(SHA-256:{' '}
                 <code>
-                  {multiLabelResult.model.checkpoint_sha256
-                    ? `${multiLabelResult.model.checkpoint_sha256.substring(0, 16)}...`
-                    : '8d3690cd...'}
+                  {(() => {
+                    const h = multiLabelResult.checkpoint_hash || multiLabelResult.model.checkpoint_sha256;
+                    return h ? `${h.substring(0, 16)}...` : 'unknown';
+                  })()}
                 </code>)
               </div>
               <div>
-                <strong className="text-[#1a082e]">Input Preprocessing:</strong> 224×224 bilinear interpolation, 3-channel RGB, ImageNet normalization (μ=[0.485, 0.456, 0.406], σ=[0.229, 0.224, 0.225]).
+                <strong className="text-[#1a082e]">Preprocessing Pipeline:</strong>{' '}
+                <code>{multiLabelResult.preprocessing_id || 'phase7_direct_bilinear_224'}</code> (224×224 RGB, ImageNet μ/σ).
               </div>
               {multiLabelResult.telemetry && (
                 <div className="pt-1 mt-1 border-t border-[#e2e8f0] text-[10px] space-y-0.5">
@@ -311,8 +325,13 @@ export const DoctorResearcherXRayView: React.FC<DoctorResearcherXRayViewProps> =
             </div>
 
             <div className="space-y-2">
-              {EXPECTED_6_DISEASES.map((disease) => {
+              {(multiLabelResult.class_names && multiLabelResult.class_names.length > 0
+                ? multiLabelResult.class_names
+                : EXPECTED_6_DISEASES
+              ).map((disease) => {
                 const pred = multiLabelResult.predictions[disease];
+                if (!pred) return null;
+                const logitVal = multiLabelResult.raw_logits?.[disease];
                 return (
                   <div key={disease} className="space-y-1">
                     <ProbabilityBar
@@ -323,7 +342,18 @@ export const DoctorResearcherXRayView: React.FC<DoctorResearcherXRayViewProps> =
                     />
                     <div className="flex items-center justify-between text-[11px] font-mono text-[#5e4b75] px-1">
                       <span>
-                        Raw Probability: <strong className="text-[#1a082e] font-bold">{pred.probability.toFixed(6)}</strong> · Threshold: <strong className="text-[#1a082e] font-bold">{pred.threshold.toFixed(6)}</strong>
+                        Prob: <strong className="text-[#1a082e] font-bold">{(pred.probability * 100).toFixed(2)}%</strong>
+                        {logitVal !== undefined && (
+                          <span className="text-[#5e4b75] ml-1.5 font-normal">
+                            (Logit: <code className="text-[#1a082e]">{logitVal >= 0 ? `+${logitVal.toFixed(3)}` : logitVal.toFixed(3)}</code>)
+                          </span>
+                        )}
+                        {' · '}Threshold: <strong className="text-[#1a082e] font-bold">{(pred.threshold * 100).toFixed(2)}%</strong>
+                        {' · '}Margin: <strong className={pred.probability >= pred.threshold ? 'text-emerald-700 font-bold' : 'text-[#5e4b75]'}>
+                          {pred.decision_margin !== undefined && pred.decision_margin !== null
+                            ? (pred.decision_margin >= 0 ? `+${(pred.decision_margin * 100).toFixed(2)}%` : `${(pred.decision_margin * 100).toFixed(2)}%`)
+                            : `${((pred.probability - pred.threshold) * 100).toFixed(2)}%`}
+                        </strong>
                       </span>
                       <button
                         onClick={() => onOpenExplainability(disease)}
@@ -381,8 +411,12 @@ export const DoctorResearcherXRayView: React.FC<DoctorResearcherXRayViewProps> =
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#e2e8f0] text-[#1a082e]">
-                  {EXPECTED_6_DISEASES.map((disease) => {
+                  {(multiLabelResult.class_names && multiLabelResult.class_names.length > 0
+                    ? multiLabelResult.class_names
+                    : EXPECTED_6_DISEASES
+                  ).map((disease) => {
                     const pred = multiLabelResult.predictions[disease];
+                    if (!pred) return null;
                     const rawScore = pred.probability;
                     const threshold = pred.threshold;
                     const flag = pred.experimental_flag;

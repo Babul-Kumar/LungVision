@@ -200,9 +200,12 @@ class PredictionEngine:
         # Step 3: Forward Pass
         t_fwd_start = time.perf_counter()
         with torch.inference_mode():
-            logits = self.model(input_tensor)
-            probs = torch.sigmoid(logits).cpu().numpy()[0]
+            logits_tensor = self.model(input_tensor)
+            logits_arr = logits_tensor.cpu().numpy()[0]
+            probs = torch.sigmoid(logits_tensor).cpu().numpy()[0]
         forward_pass_ms = (time.perf_counter() - t_fwd_start) * 1000.0
+
+        raw_logits_map = {disease: round(float(logits_arr[idx]), 6) for idx, disease in enumerate(DISEASE_LABELS)}
 
         # Step 4: Thresholds & Uncertainty
         t_cal_start = time.perf_counter()
@@ -280,6 +283,8 @@ class PredictionEngine:
         return {
             "status": "COMPLETED",
             "findings": findings_map,
+            "raw_logits": raw_logits_map,
+            "operating_point_id": active_op.value if hasattr(active_op, "value") else str(active_op),
             "uncertainty": uncertainty_sum.to_dict(),
             "quality_report": quality_rep.to_dict(),
             "gradcam": cam_data,

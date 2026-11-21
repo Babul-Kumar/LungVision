@@ -7,6 +7,11 @@ import torch
 from backend.app.config import settings
 from backend.app.core.errors import ModelNotLoadedError, ResourceNotFoundError
 from backend.app.core.logging import logger
+from backend.app.core.model_registry import (
+    resolve_model_configuration,
+    resolve_operating_point,
+    ModelConfiguration
+)
 from backend.app.schemas.xray import (
     BinaryPrediction,
     DiseasePrediction,
@@ -74,18 +79,37 @@ class XRayService:
     def predict_multilabel(
         self,
         image_bytes: bytes,
-        model_id: str = "densenet121_nih_6disease",
+        model_id: str = "lungvision_phase7_msd121_224_direct",
+        operating_point: Optional[str] = None,
         generate_cam: bool = False,
         cam_target_disease: Optional[str] = None
     ) -> XRayMultiLabelResponse:
-        """Executes 6-disease multi-label classification on a chest radiograph."""
+        """Executes 6-disease multi-label classification on a chest radiograph.
+        
+        Routes explicitly to the verified ModelConfiguration. Fails closed on unknown models.
+        Populates all Phase 9.7.2 transparency fields.
+        """
         start_time = time.perf_counter()
 
-        # Route to Phase 7 MultiScaleDenseNet121 if requested
-        if model_id in ("phase7", "lungvision_phase7", "lungvision_phase7_msd121_224_direct", "msd121_224_weighted_bce_direct"):
+        # 1. Resolve explicit model configuration (fails closed with 400 on unknown ID)
+        config = resolve_model_configuration(model_id)
+        op_id, active_thresholds = resolve_operating_point(config, operating_point)
+
+        # 2. Route to Phase 7 MultiScaleDenseNet121 if requested
+        if config.canonical_id == "lungvision_phase7_msd121_224_direct":
             from backend.app.inference.prediction_engine import prediction_engine
+            from backend.app.inference.calibration import OperatingPoint
+
+            # Map operating point to Enum if valid
+            op_enum = None
+            try:
+                op_enum = OperatingPoint(op_id)
+            except ValueError:
+                op_enum = None
+
             res = prediction_engine.predict(
                 image_bytes,
+                operating_point=op_enum,
                 generate_cam=generate_cam,
                 cam_target_disease=cam_target_disease
             )
@@ -95,23 +119,35 @@ class XRayService:
             elapsed_ms = (time.perf_counter() - start_time) * 1000.0
             predictions_dict: Dict[str, DiseasePrediction] = {}
             flagged_count = 0
-            highest_disease = LABELS_6_DISEASE[0]
+            highest_disease = config.class_names[0]
             highest_prob = -1.0
 
-            for disease in LABELS_6_DISEASE:
+            raw_logits_map: Dict[str, float] = res.get("raw_logits", {})
+            raw_probs_map: Dict[str, float] = {}
+            cal_probs_map: Dict[str, float] = {}
+            thresholds_map: Dict[str, float] = {}
+            predicted_labels_map: Dict[str, bool] = {}
+
+            for disease in config.class_names:
                 detail = res["findings"].get(disease, {})
                 prob = float(detail.get("probability", 0.0))
-                thresh = float(detail.get("threshold", 0.50))
-                flag = bool(detail.get("is_positive", False))
+                thresh = float(active_thresholds.get(disease, detail.get("threshold", 0.50)))
+                flag = bool(prob >= thresh)
                 conf_level = detail.get("confidence_level")
-                margin_val = round(float(detail.get("margin", 0.0)), 4) if detail.get("margin") is not None else None
+                margin_val = round(prob - thresh, 4)
                 clin_note = detail.get("clinical_note")
+
+                raw_probs_map[disease] = round(prob, 6)
+                cal_probs_map[disease] = round(prob, 6)
+                thresholds_map[disease] = round(thresh, 6)
+                predicted_labels_map[disease] = flag
 
                 if flag:
                     flagged_count += 1
                 if prob > highest_prob:
                     highest_prob = prob
                     highest_disease = disease
+
                 predictions_dict[disease] = DiseasePrediction(
                     probability=round(prob, 4),
                     threshold=round(thresh, 4),
@@ -124,16 +160,30 @@ class XRayService:
                     clinical_note=clin_note
                 )
 
+            req_id = res.get("telemetry", {}).get("request_id", str(uuid.uuid4()))
+
             return XRayMultiLabelResponse(
+                request_id=req_id,
+                model_id=config.canonical_id,
+                checkpoint_hash=config.checkpoint_sha256,
+                operating_point_id=op_id,
+                preprocessing_id=config.preprocessing_id,
+                calibration_id=config.calibration_id,
+                class_names=config.class_names,
+                raw_logits=raw_logits_map,
+                raw_probabilities=raw_probs_map,
+                calibrated_probabilities=cal_probs_map,
+                thresholds=thresholds_map,
+                predicted_labels=predicted_labels_map,
                 model=ModelInfo(
-                    id="lungvision_phase7_msd121_224_direct",
-                    architecture="MultiScaleDenseNet121",
-                    task="Multi-label chest X-ray disease classification (Phase 7 Validated)",
-                    training_dataset="NIH ChestX-ray14",
-                    checkpoint_epoch=4,
-                    input_dimensions=[224, 224, 3],
-                    checkpoint_filename="msd121_224_weighted_bce_direct.pth",
-                    checkpoint_sha256="7dc735ee00d9e57ece14cd33f2bdbd1e7fd226adca41cdb692ba0af2a33a9b23"
+                    id=config.canonical_id,
+                    architecture=config.architecture,
+                    task=config.task,
+                    training_dataset=config.training_dataset,
+                    checkpoint_epoch=config.checkpoint_epoch,
+                    input_dimensions=config.input_dimensions,
+                    checkpoint_filename=config.checkpoint_path.name,
+                    checkpoint_sha256=config.checkpoint_sha256
                 ),
                 predictions=predictions_dict,
                 summary=PredictionSummary(
@@ -149,46 +199,57 @@ class XRayService:
                 provenance=res.get("model_metadata")
             )
 
-        # 1. Preprocess input image to exact [1, 3, 224, 224] tensor
+        # 3. Route to DenseNet121 NIH Baseline
         t_prep_start = time.perf_counter()
         input_tensor = preprocessor.preprocess_bytes(image_bytes)
         input_tensor = input_tensor.to(model_loader.device)
         prep_ms = (time.perf_counter() - t_prep_start) * 1000.0
 
-        # 2. Retrieve loaded model
         model = model_loader.get_model("densenet121_nih_6disease")
 
-        # 3. Forward pass
         t_fwd_start = time.perf_counter()
-        with torch.no_grad():
-            logits = model(input_tensor)  # Shape: [1, 6]
-            probabilities = torch.sigmoid(logits).squeeze(0).cpu().tolist()
+        with torch.inference_mode():
+            logits_tensor = model(input_tensor)  # Shape: [1, 6]
+            logits_arr = logits_tensor.squeeze(0).cpu().numpy()
+            probs_arr = torch.sigmoid(logits_tensor).squeeze(0).cpu().numpy()
         fwd_ms = (time.perf_counter() - t_fwd_start) * 1000.0
 
         elapsed_ms = (time.perf_counter() - start_time) * 1000.0
 
-        # 4. Map probabilities and apply thresholds
         t_cal_start = time.perf_counter()
-        predictions_dict: Dict[str, DiseasePrediction] = {}
+        predictions_dict = {}
         flagged_count = 0
-        highest_disease = LABELS_6_DISEASE[0]
+        highest_disease = config.class_names[0]
         highest_prob = -1.0
 
-        for idx, disease in enumerate(LABELS_6_DISEASE):
-            prob = float(probabilities[idx])
-            threshold = float(self.nih_thresholds.get(disease, DEFAULT_NIH_THRESHOLDS[disease]))
-            flag = bool(prob >= threshold)
+        raw_logits_map = {}
+        raw_probs_map = {}
+        cal_probs_map = {}
+        thresholds_map = {}
+        predicted_labels_map = {}
+
+        for idx, disease in enumerate(config.class_names):
+            l_val = float(logits_arr[idx])
+            p_val = float(probs_arr[idx])
+            thresh = float(active_thresholds.get(disease, DEFAULT_NIH_THRESHOLDS.get(disease, 0.50)))
+            flag = bool(p_val >= thresh)
+
+            raw_logits_map[disease] = round(l_val, 6)
+            raw_probs_map[disease] = round(p_val, 6)
+            cal_probs_map[disease] = round(p_val, 6)
+            thresholds_map[disease] = round(thresh, 6)
+            predicted_labels_map[disease] = flag
 
             if flag:
                 flagged_count += 1
-            if prob > highest_prob:
-                highest_prob = prob
+            if p_val > highest_prob:
+                highest_prob = p_val
                 highest_disease = disease
 
-            margin_val = round(abs(prob - threshold), 4)
+            margin_val = round(p_val - thresh, 4)
             predictions_dict[disease] = DiseasePrediction(
-                probability=round(prob, 4),
-                threshold=round(threshold, 4),
+                probability=round(p_val, 4),
+                threshold=round(thresh, 4),
                 experimental_flag=flag,
                 margin=margin_val,
                 decision_margin=margin_val,
@@ -196,8 +257,9 @@ class XRayService:
             )
         cal_ms = (time.perf_counter() - t_cal_start) * 1000.0
 
+        req_id = str(uuid.uuid4())
         telemetry = {
-            "request_id": str(uuid.uuid4()),
+            "request_id": req_id,
             "decoding_ms": 0.0,
             "validation_ms": 0.0,
             "preprocessing_ms": round(prep_ms, 3),
@@ -207,24 +269,34 @@ class XRayService:
             "total_inference_ms": round(elapsed_ms, 3),
             "cache_status": "NONE (FRESH_EXECUTION)",
             "prediction_source": "REAL_PYTORCH_FORWARD_PASS",
-            "model_id": "densenet121_nih_6disease",
-            "model_architecture": "DenseNet121",
+            "model_id": config.canonical_id,
+            "model_architecture": config.architecture,
             "model_device": str(model_loader.device),
-            "checkpoint_sha256": "8d3690cd0438587a94afb8fd2ad84c0b30f9c1cc2727ee0eb03662a02ea020af"
+            "checkpoint_sha256": config.checkpoint_sha256
         }
 
-        model_meta = model_loader.model_metadata.get("densenet121_nih_6disease", {})
-
         return XRayMultiLabelResponse(
+            request_id=req_id,
+            model_id=config.canonical_id,
+            checkpoint_hash=config.checkpoint_sha256,
+            operating_point_id=op_id,
+            preprocessing_id=config.preprocessing_id,
+            calibration_id=config.calibration_id,
+            class_names=config.class_names,
+            raw_logits=raw_logits_map,
+            raw_probabilities=raw_probs_map,
+            calibrated_probabilities=cal_probs_map,
+            thresholds=thresholds_map,
+            predicted_labels=predicted_labels_map,
             model=ModelInfo(
-                id="densenet121_nih_6disease",
-                architecture="DenseNet121",
-                task="Multi-label chest X-ray disease classification",
-                training_dataset="NIH ChestX-ray14",
-                checkpoint_epoch=model_meta.get("epoch", 4),
-                input_dimensions=[224, 224, 3],
-                checkpoint_filename="densenet121_nih_best.pth",
-                checkpoint_sha256="8d3690cd0438587a94afb8fd2ad84c0b30f9c1cc2727ee0eb03662a02ea020af"
+                id=config.canonical_id,
+                architecture=config.architecture,
+                task=config.task,
+                training_dataset=config.training_dataset,
+                checkpoint_epoch=config.checkpoint_epoch,
+                input_dimensions=config.input_dimensions,
+                checkpoint_filename=config.checkpoint_path.name,
+                checkpoint_sha256=config.checkpoint_sha256
             ),
             predictions=predictions_dict,
             summary=PredictionSummary(

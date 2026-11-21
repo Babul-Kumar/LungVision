@@ -38,6 +38,7 @@ export const XrayPage: React.FC = () => {
   const [multilabelModelId, setMultilabelModelId] = useState<string>(
     'lungvision_phase7_msd121_224_direct'
   );
+  const [operatingPoint, setOperatingPoint] = useState<string>('operating_point_A_f1_optimal');
   const [binaryModelId, setBinaryModelId] = useState<'original_resnet18' | 'blur_augmented_resnet18'>(
     'original_resnet18'
   );
@@ -142,7 +143,7 @@ export const XrayPage: React.FC = () => {
 
     try {
       if (activeModelType === 'multilabel') {
-        const result = await xrayApi.predictMultiLabel(selectedFile, multilabelModelId);
+        const result = await xrayApi.predictMultiLabel(selectedFile, multilabelModelId, operatingPoint);
         setMultiLabelResult(result);
         addHistoryItem({
           type: 'xray_multilabel',
@@ -446,14 +447,17 @@ export const XrayPage: React.FC = () => {
 
             {/* Multi-Label Model Selector if in Multi-Label Mode */}
             {activeModelType === 'multilabel' && (
-              <div className="mt-4 pt-4 border-t border-[#e2e8f0] space-y-2">
+              <div className="mt-4 pt-4 border-t border-[#e2e8f0] space-y-3">
                 <label className="text-[11px] font-semibold text-[#5e4b75] uppercase tracking-wider block">
                   Select 6-Disease Classifier:
                 </label>
                 <div className="grid grid-cols-2 gap-2">
                   <button
                     type="button"
-                    onClick={() => setMultilabelModelId('lungvision_phase7_msd121_224_direct')}
+                    onClick={() => {
+                      setMultilabelModelId('lungvision_phase7_msd121_224_direct');
+                      setOperatingPoint('operating_point_A_f1_optimal');
+                    }}
                     className={`p-2.5 rounded-lg border text-left text-xs transition-all ${
                       multilabelModelId === 'lungvision_phase7_msd121_224_direct'
                         ? 'border-amber-500 bg-amber-50 text-amber-950 font-semibold ring-1 ring-amber-400'
@@ -468,7 +472,10 @@ export const XrayPage: React.FC = () => {
                   </button>
                   <button
                     type="button"
-                    onClick={() => setMultilabelModelId('densenet121_nih_6disease')}
+                    onClick={() => {
+                      setMultilabelModelId('densenet121_nih_6disease');
+                      setOperatingPoint('legacy_nih_default');
+                    }}
                     className={`p-2.5 rounded-lg border text-left text-xs transition-all ${
                       multilabelModelId === 'densenet121_nih_6disease'
                         ? 'border-amber-500 bg-amber-50 text-amber-950 font-semibold ring-1 ring-amber-400'
@@ -478,6 +485,49 @@ export const XrayPage: React.FC = () => {
                     <div className="font-semibold text-amber-900">DenseNet121 NIH</div>
                     <div className="text-[10px] text-[#5e4b75] mt-0.5">6.96M params · Frozen NIH</div>
                   </button>
+                </div>
+
+                {/* Operating Point Selector for Active Model */}
+                <div className="pt-2">
+                  <div className="flex items-center justify-between mb-1.5">
+                    <label className="text-[10px] font-semibold text-[#5e4b75] uppercase tracking-wider">
+                      Decision Threshold Profile:
+                    </label>
+                    <span className="text-[10px] font-mono text-amber-800 font-medium">
+                      {operatingPoint}
+                    </span>
+                  </div>
+                  <select
+                    value={operatingPoint}
+                    onChange={(e) => setOperatingPoint(e.target.value)}
+                    className="w-full text-xs font-mono bg-white border border-[#cbd5e1] rounded-lg px-2.5 py-1.5 text-[#1a082e] focus:outline-none focus:ring-1 focus:ring-amber-500 shadow-xs"
+                  >
+                    {multilabelModelId === 'lungvision_phase7_msd121_224_direct' ? (
+                      <>
+                        <option value="operating_point_A_f1_optimal">
+                          Operating Point A: Validation F1-Optimal (Recommended)
+                        </option>
+                        <option value="operating_point_B_balanced_youden">
+                          Operating Point B: Balanced Youden J (High Sensitivity)
+                        </option>
+                        <option value="operating_point_C_high_sensitivity">
+                          Operating Point C: Clinical Screening (High Sens)
+                        </option>
+                        <option value="standard_0.50">
+                          Baseline: Standard 0.50 Fixed Threshold
+                        </option>
+                      </>
+                    ) : (
+                      <>
+                        <option value="legacy_nih_default">
+                          Legacy Baseline: Verified NIH Thresholds (Default)
+                        </option>
+                        <option value="standard_0.50">
+                          Baseline: Standard 0.50 Fixed Threshold
+                        </option>
+                      </>
+                    )}
+                  </select>
                 </div>
               </div>
             )}
@@ -530,7 +580,7 @@ export const XrayPage: React.FC = () => {
                 <span>
                   {isLoading
                     ? 'Computing Neural Probabilities...'
-                    : `Analyze with ${activeModelType === 'multilabel' ? 'DenseNet121' : 'ResNet18'}`}
+                    : `Analyze with ${activeModelType === 'multilabel' ? (multilabelModelId === 'lungvision_phase7_msd121_224_direct' ? 'Phase 7 MultiScale' : 'DenseNet121 NIH') : (binaryModelId === 'original_resnet18' ? 'Original ResNet18' : 'Blur-Augmented ResNet18')}`}
                 </span>
               </Button>
             </div>
@@ -583,7 +633,11 @@ export const XrayPage: React.FC = () => {
             }
             subtitle={
               activeModelType === 'multilabel'
-                ? 'DenseNet121 (NIH ChestX-ray14 Trained — Best Epoch 4 Checkpoint)'
+                ? (multiLabelResult
+                    ? `${multiLabelResult.model.architecture} [${multiLabelResult.model.id}] · Operating Point: ${multiLabelResult.operating_point_id || 'Default'}`
+                    : (multilabelModelId === 'lungvision_phase7_msd121_224_direct'
+                        ? 'Phase 7 MultiScaleDenseNet121 (Multi-Scale Feature Pyramid · 8.07M params)'
+                        : 'DenseNet121 NIH Baseline (Frozen NIH weights · 6.96M params)'))
                 : `ResNet18 (${binaryModelId === 'original_resnet18' ? 'Original' : 'Blur-Augmented'} — IN-CXR Trained)`
             }
             headerAction={

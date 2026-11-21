@@ -1,0 +1,24 @@
+{
+  "audit_phase": "Phase 9.7.2",
+  "timestamp_utc": "2026-11-21T20:55:55Z",
+  "phase7_multiscale": {
+    "checkpoint_path": "models\\multiscale_densenet121\\msd121_224_weighted_bce_direct.pth",
+    "expected_sha256": "7dc735ee00d9e57ece14cd33f2bdbd1e7fd226adca41cdb692ba0af2a33a9b23",
+    "verified_sha256": "7dc735ee00d9e57ece14cd33f2bdbd1e7fd226adca41cdb692ba0af2a33a9b23",
+    "status": "VERIFIED_IMMUTABLE",
+    "total_parameters": 8156224,
+    "trainable_parameters": 8071942,
+    "tensor_count": 749,
+    "all_parameters_finite": true
+  },
+  "densenet121_nih": {
+    "checkpoint_path": "models\\densenet121\\densenet121_nih_best.pth",
+    "expected_sha256": "8d3690cd0438587a94afb8fd2ad84c0b30f9c1cc2727ee0eb03662a02ea020af",
+    "verified_sha256": "8d3690cd0438587a94afb8fd2ad84c0b30f9c1cc2727ee0eb03662a02ea020af",
+    "status": "VERIFIED_IMMUTABLE",
+    "total_parameters": 7043775,
+    "trainable_parameters": 6959750,
+    "tensor_count": 727,
+    "all_parameters_finite": true
+  }
+}
