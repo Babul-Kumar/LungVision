@@ -1,0 +1,31 @@
+{
+  "audit_phase": "Phase 9.7.3",
+  "timestamp_utc": "2026-11-21T23:37:51Z",
+  "status": "PASS",
+  "models": {
+    "lungvision_phase7_msd121_224_direct": {
+      "checkpoint_filename": "msd121_224_weighted_bce_direct.pth",
+      "checkpoint_path": "models\\multiscale_densenet121\\msd121_224_weighted_bce_direct.pth",
+      "expected_sha256": "7dc735ee00d9e57ece14cd33f2bdbd1e7fd226adca41cdb692ba0af2a33a9b23",
+      "verified_sha256": "7dc735ee00d9e57ece14cd33f2bdbd1e7fd226adca41cdb692ba0af2a33a9b23",
+      "sha256_match": true,
+      "size_bytes": 32904058,
+      "total_parameters": 8156224,
+      "tensor_count": 749,
+      "all_parameters_finite": true,
+      "immutability_status": "VERIFIED_LOCKED"
+    },
+    "densenet121_nih_6disease": {
+      "checkpoint_filename": "densenet121_nih_best.pth",
+      "checkpoint_path": "models\\densenet121\\densenet121_nih_best.pth",
+      "expected_sha256": "8d3690cd0438587a94afb8fd2ad84c0b30f9c1cc2727ee0eb03662a02ea020af",
+      "verified_sha256": "8d3690cd0438587a94afb8fd2ad84c0b30f9c1cc2727ee0eb03662a02ea020af",
+      "sha256_match": true,
+      "size_bytes": 84457897,
+      "total_parameters": 7043775,
+      "tensor_count": 727,
+      "all_parameters_finite": true,
+      "immutability_status": "VERIFIED_LOCKED"
+    }
+  }
+}

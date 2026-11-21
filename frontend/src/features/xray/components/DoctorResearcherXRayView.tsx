@@ -249,7 +249,7 @@ export const DoctorResearcherXRayView: React.FC<DoctorResearcherXRayViewProps> =
             <div className="text-[11px] font-mono text-[#5e4b75] bg-[#f8fafc] px-3 py-2 rounded-lg border border-[#e2e8f0] space-y-1">
               <div>
                 <strong className="text-[#1a082e]">Checkpoint:</strong>{' '}
-                <code>{multiLabelResult.model.checkpoint_filename || 'checkpoint.pth'}</code>
+                <code>{multiLabelResult.model.checkpoint_filename || (multiLabelResult.model.id?.includes('phase7') ? 'msd121_224_weighted_bce_direct.pth' : 'densenet121_nih_best.pth')}</code>
                 {' '}(SHA-256:{' '}
                 <code>
                   {(() => {

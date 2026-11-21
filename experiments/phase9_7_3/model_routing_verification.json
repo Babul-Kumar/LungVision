@@ -1,0 +1,34 @@
+{
+  "timestamp_utc": "2026-11-21T23:37:57Z",
+  "status": "PASS",
+  "routing_checks": [
+    {
+      "check": "Explicit Phase 7 MultiScale Routing",
+      "model_id": "lungvision_phase7_msd121_224_direct",
+      "checkpoint_sha256": "7dc735ee00d9e57ece14cd33f2bdbd1e7fd226adca41cdb692ba0af2a33a9b23",
+      "default_operating_point": "operating_point_A_f1_optimal",
+      "status": "PASS"
+    },
+    {
+      "check": "Explicit DenseNet121 NIH Routing",
+      "model_id": "densenet121_nih_6disease",
+      "checkpoint_sha256": "8d3690cd0438587a94afb8fd2ad84c0b30f9c1cc2727ee0eb03662a02ea020af",
+      "default_operating_point": "legacy_nih_default",
+      "status": "PASS"
+    },
+    {
+      "check": "Fail-Closed Unknown Model Rejection",
+      "tested_model_id": "unregistered_adversarial_model",
+      "rejected_with_error": true,
+      "error_message": "400: Unknown model identifier 'unregistered_adversarial_model'. Silent fallback is prohibited under governance rules. Supported multi-label models: ['lungvision_phase7_msd121_224_direct', 'densenet121_nih_6disease']",
+      "status": "PASS"
+    },
+    {
+      "check": "Fail-Closed Invalid Operating Point Rejection",
+      "tested_operating_point": "invalid_operating_point_xyz",
+      "rejected_with_error": true,
+      "error_message": "400: Invalid operating point 'invalid_operating_point_xyz' for model 'lungvision_phase7_msd121_224_direct'. Supported operating points for this architecture: ['operating_point_A_f1_optimal', 'operating_point_B_balanced_youden', 'operating_point_C_high_sensitivity', 'standard_0.50']",
+      "status": "PASS"
+    }
+  ]
+}

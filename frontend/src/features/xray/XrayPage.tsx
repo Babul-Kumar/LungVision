@@ -39,6 +39,7 @@ export const XrayPage: React.FC = () => {
     'lungvision_phase7_msd121_224_direct'
   );
   const [operatingPoint, setOperatingPoint] = useState<string>('operating_point_A_f1_optimal');
+  const activeRequestIdRef = useRef<number>(0);
   const [binaryModelId, setBinaryModelId] = useState<'original_resnet18' | 'blur_augmented_resnet18'>(
     'original_resnet18'
   );
@@ -99,6 +100,7 @@ export const XrayPage: React.FC = () => {
       return;
     }
 
+    activeRequestIdRef.current++;
     setErrorMessage(null);
     setSelectedFile(file);
     setMultiLabelResult(null);
@@ -138,12 +140,17 @@ export const XrayPage: React.FC = () => {
   const runInference = async () => {
     if (!selectedFile) return;
 
+    const currentRequestId = ++activeRequestIdRef.current;
     setIsLoading(true);
     setErrorMessage(null);
 
     try {
       if (activeModelType === 'multilabel') {
         const result = await xrayApi.predictMultiLabel(selectedFile, multilabelModelId, operatingPoint);
+        if (activeRequestIdRef.current !== currentRequestId) {
+          // Stale response: a newer request was dispatched; ignore older response
+          return;
+        }
         setMultiLabelResult(result);
         addHistoryItem({
           type: 'xray_multilabel',
@@ -153,6 +160,10 @@ export const XrayPage: React.FC = () => {
         });
       } else {
         const result = await xrayApi.predictBinary(selectedFile, binaryModelId);
+        if (activeRequestIdRef.current !== currentRequestId) {
+          // Stale response: a newer request was dispatched; ignore older response
+          return;
+        }
         setBinaryResult(result);
         addHistoryItem({
           type: 'xray_binary',
@@ -162,15 +173,20 @@ export const XrayPage: React.FC = () => {
         });
       }
     } catch (err: any) {
-      setErrorMessage(
-        err.message || 'Inference execution failed. Ensure backend gateway is running on port 8000.'
-      );
+      if (activeRequestIdRef.current === currentRequestId) {
+        setErrorMessage(
+          err.message || 'Inference execution failed. Ensure backend gateway is running on port 8000.'
+        );
+      }
     } finally {
-      setIsLoading(false);
+      if (activeRequestIdRef.current === currentRequestId) {
+        setIsLoading(false);
+      }
     }
   };
 
   const resetAll = () => {
+    activeRequestIdRef.current++;
     setSelectedFile(null);
     setPreviewUrl(null);
     setMultiLabelResult(null);
@@ -314,6 +330,7 @@ export const XrayPage: React.FC = () => {
               onChange={onFileInputChange}
               accept="image/png,image/jpeg,image/webp"
               className="hidden"
+              data-testid="xray-file-input"
             />
 
             {!previewUrl ? (
@@ -455,8 +472,12 @@ export const XrayPage: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => {
-                      setMultilabelModelId('lungvision_phase7_msd121_224_direct');
-                      setOperatingPoint('operating_point_A_f1_optimal');
+                      if (multilabelModelId !== 'lungvision_phase7_msd121_224_direct') {
+                        activeRequestIdRef.current++;
+                        setMultilabelModelId('lungvision_phase7_msd121_224_direct');
+                        setOperatingPoint('operating_point_A_f1_optimal');
+                        setMultiLabelResult(null);
+                      }
                     }}
                     className={`p-2.5 rounded-lg border text-left text-xs transition-all ${
                       multilabelModelId === 'lungvision_phase7_msd121_224_direct'
@@ -473,8 +494,12 @@ export const XrayPage: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => {
-                      setMultilabelModelId('densenet121_nih_6disease');
-                      setOperatingPoint('legacy_nih_default');
+                      if (multilabelModelId !== 'densenet121_nih_6disease') {
+                        activeRequestIdRef.current++;
+                        setMultilabelModelId('densenet121_nih_6disease');
+                        setOperatingPoint('legacy_nih_default');
+                        setMultiLabelResult(null);
+                      }
                     }}
                     className={`p-2.5 rounded-lg border text-left text-xs transition-all ${
                       multilabelModelId === 'densenet121_nih_6disease'
@@ -499,7 +524,11 @@ export const XrayPage: React.FC = () => {
                   </div>
                   <select
                     value={operatingPoint}
-                    onChange={(e) => setOperatingPoint(e.target.value)}
+                    onChange={(e) => {
+                      activeRequestIdRef.current++;
+                      setOperatingPoint(e.target.value);
+                      setMultiLabelResult(null);
+                    }}
                     className="w-full text-xs font-mono bg-white border border-[#cbd5e1] rounded-lg px-2.5 py-1.5 text-[#1a082e] focus:outline-none focus:ring-1 focus:ring-amber-500 shadow-xs"
                   >
                     {multilabelModelId === 'lungvision_phase7_msd121_224_direct' ? (
