@@ -97,7 +97,8 @@ class UncertaintySummary:
             "borderline_diseases": self.borderline_diseases,
             "positive_findings": self.positive_findings,
             "recommendation": self.recommendation.value,
-            "recommendation_reason": self.recommendation_reason
+            "recommendation_reason": self.recommendation_reason,
+            "disclaimer": "RESEARCH USE ONLY. Decision margin quantifies boundary proximity, not epistemic clinical certainty. Standard reading does not confirm absence of disease."
         }
 
 
@@ -203,7 +204,7 @@ class UncertaintyAnalyzer:
             if positives:
                 reason = f"Confirmed non-acute findings: {', '.join(positives)} with high decision margin separation."
             else:
-                reason = "No target pathologies exceeded decision threshold. Standard workflow reading."
+                reason = "No target pathologies exceeded decision threshold. Routine workflow queue; not a diagnostic rule-out of abnormality (Research Use Only)."
 
         return UncertaintySummary(
             overall_confidence=overall_tier,

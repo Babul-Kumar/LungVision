@@ -1,0 +1,74 @@
+{
+  "audit_timestamp": "2026-11-21T00:09:00.333909+00:00",
+  "audit_verdict": "PARTIALLY VERIFIED",
+  "replicates_requested": 1000,
+  "methodology": "Patient-Clustered Bootstrap Resampling",
+  "replicate_validity_audit": {
+    "local_cohort_200_images": {
+      "total_replicates": 1000,
+      "valid_replicates_by_disease": {
+        "Cardiomegaly": {
+          "valid": 869,
+          "failed": 131,
+          "cause": "Cohort has only 2 positive cases (1.0% prevalence); 13.1% of bootstrap draws contain zero positives, preventing AUROC computation."
+        },
+        "Edema": {
+          "valid": 997,
+          "failed": 3,
+          "cause": "Cohort has 4 positive cases; 0.3% of draws lack positives."
+        },
+        "Consolidation": {
+          "valid": 1000,
+          "failed": 0,
+          "cause": "Sufficient positive cases."
+        },
+        "Pneumonia": {
+          "valid": 961,
+          "failed": 39,
+          "cause": "Cohort has 3 positive cases; 3.9% of draws lack positives."
+        },
+        "Atelectasis": {
+          "valid": 1000,
+          "failed": 0,
+          "cause": "Sufficient positive cases."
+        },
+        "Pneumothorax": {
+          "valid": 1000,
+          "failed": 0,
+          "cause": "Sufficient positive cases."
+        }
+      }
+    },
+    "chexpert_cohort_202_images": {
+      "total_replicates": 1000,
+      "valid_replicates_by_disease": {
+        "Cardiomegaly": {
+          "valid": 1000,
+          "failed": 0
+        },
+        "Edema": {
+          "valid": 1000,
+          "failed": 0
+        },
+        "Consolidation": {
+          "valid": 1000,
+          "failed": 0
+        },
+        "Pneumonia": {
+          "valid": 1000,
+          "failed": 0
+        },
+        "Atelectasis": {
+          "valid": 1000,
+          "failed": 0
+        },
+        "Pneumothorax": {
+          "valid": 999,
+          "failed": 1,
+          "cause": "Cohort has 7 positive cases; 1 draw contained zero positives."
+        }
+      }
+    }
+  },
+  "discrepancy_disclosure": "In Phase 9.3 draft report (audit_summary.md), markdown tables contained preliminary draft numbers (Cardiomegaly AUROC 0.824, Consolidation AUROC 0.764) while the actual generated JSON (external_evaluation.json) contained the true bootstrap numbers (Cardiomegaly AUROC 0.9923, Consolidation AUROC 0.9271). In Phase 9.4, all metrics are reconciled with the raw data."
+}

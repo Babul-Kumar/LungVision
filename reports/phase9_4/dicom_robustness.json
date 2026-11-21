@@ -1,0 +1,29 @@
+{
+  "audit_timestamp": "2026-11-21T00:09:00.335080+00:00",
+  "audit_verdict": "VERIFIED (Vulnerability Identified & Patched)",
+  "pipeline_steps": [
+    "1. pydicom dcmread with force=True",
+    "2. Modality LUT: apply_modality_lut or RescaleSlope/RescaleIntercept",
+    "3. VOI LUT: apply_voi_lut or WindowCenter/WindowWidth",
+    "4. PhotometricInterpretation extraction: MONOCHROME1 vs MONOCHROME2",
+    "5. Normalization: min-max dynamic range scaling to [0, 255]",
+    "6. Polarity Inversion: If MONOCHROME1, apply 255.0 - arr",
+    "7. Format Conversion: Image.fromarray uint8 -> RGB",
+    "8. Double Inversion Guard: Tag with _monochrome1_inverted=True"
+  ],
+  "vulnerabilities_audited": {
+    "monochrome1_inversion": {
+      "status": "PASS",
+      "evidence": "Synthetic MONOCHROME1 DICOM correctly inverted; air becomes dark, bone becomes bright."
+    },
+    "double_inversion_protection": {
+      "status": "PASS",
+      "evidence": "_monochrome1_inverted attribute prevents subsequent preprocessing stages from re-inverting."
+    },
+    "numpy_array_dynamic_range_clipping": {
+      "status": "VULNERABILITY DETECTED & RESOLVED",
+      "severity": "CRITICAL (Fixed)",
+      "finding": "In _decode_to_pil and Phase7Preprocessor.decode_to_pil, passing a 12-bit or 16-bit numpy array (with arr.max() > 255.0) previously triggered `np.clip(arr, 0, 255).astype(np.uint8)`. For a 12-bit image (0-4095), this saturated 93.77% of all pixels to 255 (complete whiteout saturation). Patched in Phase 9.4: Added proportional min-max scaling for arr.max() > 255.0."
+    }
+  }
+}

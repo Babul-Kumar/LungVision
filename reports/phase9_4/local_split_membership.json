@@ -1,0 +1,26 @@
+{
+  "audit_timestamp": "2026-11-21T00:09:00.329869+00:00",
+  "audit_verdict": "FAILED / IN-SAMPLE CONTAMINATION",
+  "cohort_path": "sample data/",
+  "total_images_in_cohort": 200,
+  "unique_patients_in_cohort": 199,
+  "manifest_source": "research/phase7_recovery/lungvision_phase7/manifests/nih_phase7_split_manifest.csv",
+  "split_membership_breakdown": {
+    "train": {
+      "count": 133,
+      "percentage": 66.5,
+      "unique_patients": 133
+    },
+    "val": {
+      "count": 28,
+      "percentage": 14.0,
+      "unique_patients": 28
+    },
+    "test": {
+      "count": 39,
+      "percentage": 19.5,
+      "unique_patients": 38
+    }
+  },
+  "critical_finding": "66.5% (133/200) of the images in the local sample cohort were directly in the training set of the frozen model. Therefore, evaluating on this cohort tests in-sample training memorization rather than external generalization. The near-perfect Cardiomegaly AUROC (0.9923) is inflated by in-sample data leakage and MUST NOT be presented as generalization performance."
+}

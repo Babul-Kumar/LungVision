@@ -1,0 +1,141 @@
+{
+  "audit_timestamp": "2026-11-21T00:09:00.327610+00:00",
+  "audit_verdict": "VERIFIED",
+  "cohort": "NIH ChestX-ray14 Validation Set (N=13,501 images, 4,202 patients)",
+  "methodology": "5-Fold GroupKFold Cross-Fitting (Patient-Separated)",
+  "patient_overlap_between_folds": 0,
+  "aggregate_metrics": {
+    "uncalibrated_ece": {
+      "reported": 0.1679,
+      "reproduced": 0.1679065,
+      "discrepancy": 6.5e-06,
+      "status": "VERIFIED"
+    },
+    "uncalibrated_brier": {
+      "reported": 0.1077,
+      "reproduced": 0.1077421,
+      "discrepancy": 4.21e-05,
+      "status": "VERIFIED"
+    },
+    "isotonic_ece": {
+      "reported": 0.0016,
+      "reproduced": 0.0016454,
+      "discrepancy": 4.54e-05,
+      "status": "VERIFIED"
+    },
+    "isotonic_brier": {
+      "reported": 0.0301,
+      "reproduced": 0.0301122,
+      "discrepancy": 1.22e-05,
+      "status": "VERIFIED"
+    },
+    "temperature_scaling_global": {
+      "mean_temperature": 1.2313,
+      "reproduced_ece": 0.1827,
+      "reproduced_brier": 0.1064,
+      "status": "VERIFIED"
+    },
+    "temperature_scaling_per_class": {
+      "reproduced_ece": 0.1795,
+      "reproduced_brier": 0.1052,
+      "status": "VERIFIED"
+    }
+  },
+  "fold_wise_breakdown": [
+    {
+      "fold": 1,
+      "val_patients": 841,
+      "val_samples": 2496,
+      "train_samples": 11005,
+      "uncalibrated_ece": 0.167,
+      "uncalibrated_brier": 0.1076,
+      "isotonic_ece": 0.0058,
+      "isotonic_brier": 0.0285
+    },
+    {
+      "fold": 2,
+      "val_patients": 841,
+      "val_samples": 2540,
+      "train_samples": 10961,
+      "uncalibrated_ece": 0.1678,
+      "uncalibrated_brier": 0.1088,
+      "isotonic_ece": 0.0066,
+      "isotonic_brier": 0.0298
+    },
+    {
+      "fold": 3,
+      "val_patients": 840,
+      "val_samples": 2790,
+      "train_samples": 10711,
+      "uncalibrated_ece": 0.1766,
+      "uncalibrated_brier": 0.1145,
+      "isotonic_ece": 0.0062,
+      "isotonic_brier": 0.0327
+    },
+    {
+      "fold": 4,
+      "val_patients": 840,
+      "val_samples": 3021,
+      "train_samples": 10480,
+      "uncalibrated_ece": 0.1713,
+      "uncalibrated_brier": 0.1096,
+      "isotonic_ece": 0.0047,
+      "isotonic_brier": 0.0309
+    },
+    {
+      "fold": 5,
+      "val_patients": 840,
+      "val_samples": 2654,
+      "train_samples": 10847,
+      "uncalibrated_ece": 0.1558,
+      "uncalibrated_brier": 0.0977,
+      "isotonic_ece": 0.0055,
+      "isotonic_brier": 0.0283
+    }
+  ],
+  "per_class_calibration": {
+    "Cardiomegaly": {
+      "uncalibrated_brier": 0.0531,
+      "isotonic_brier": 0.0152,
+      "true_prevalence": 0.02,
+      "uncalibrated_mean_pred": 0.1535,
+      "isotonic_mean_pred": 0.02
+    },
+    "Edema": {
+      "uncalibrated_brier": 0.0463,
+      "isotonic_brier": 0.0125,
+      "true_prevalence": 0.0173,
+      "uncalibrated_mean_pred": 0.1165,
+      "isotonic_mean_pred": 0.0173
+    },
+    "Consolidation": {
+      "uncalibrated_brier": 0.1173,
+      "isotonic_brier": 0.0267,
+      "true_prevalence": 0.0329,
+      "uncalibrated_mean_pred": 0.2808,
+      "isotonic_mean_pred": 0.033
+    },
+    "Pneumonia": {
+      "uncalibrated_brier": 0.0577,
+      "isotonic_brier": 0.0104,
+      "true_prevalence": 0.0107,
+      "uncalibrated_mean_pred": 0.1228,
+      "isotonic_mean_pred": 0.0107
+    },
+    "Atelectasis": {
+      "uncalibrated_brier": 0.1872,
+      "isotonic_brier": 0.0763,
+      "true_prevalence": 0.103,
+      "uncalibrated_mean_pred": 0.3683,
+      "isotonic_mean_pred": 0.103
+    },
+    "Pneumothorax": {
+      "uncalibrated_brier": 0.1849,
+      "isotonic_brier": 0.0397,
+      "true_prevalence": 0.0467,
+      "uncalibrated_mean_pred": 0.3546,
+      "isotonic_mean_pred": 0.0467
+    }
+  },
+  "root_cause_analysis_isotonic_drop": "The frozen Phase 7 model was trained with weighted BCE loss (pos_weight ~ 10-20), which imposes an additive positive shift on the output logits. As a result, the uncalibrated sigmoid probabilities severely overestimate disease prevalence (e.g., Cardiomegaly predicted mean 15.35% vs true 2.00%; Consolidation predicted mean 28.08% vs true 3.29%). Multiplicative temperature scaling sigma(z/T) cannot shift logits additively without an intercept. In contrast, non-parametric isotonic regression learns the monotonic piecewise-linear mapping from inflated probabilities directly to the empirical prevalence. Consequently, 90-99% of samples fall into Bin 0 where predicted probability and empirical accuracy are both ~0.00-0.02, causing |acc - conf| to collapse to ~0.0016. There is zero patient-level data leakage."
+}

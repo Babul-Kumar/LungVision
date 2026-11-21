@@ -109,6 +109,12 @@ class Phase7Preprocessor:
             if arr.dtype != np.uint8:
                 if arr.max() <= 1.0 and arr.min() >= 0.0:
                     arr = (arr * 255.0).clip(0, 255).astype(np.uint8)
+                elif arr.max() > 255.0:
+                    span = float(arr.max() - arr.min())
+                    if span > 1e-4:
+                        arr = (((arr - arr.min()) / span) * 255.0).clip(0, 255).astype(np.uint8)
+                    else:
+                        arr = np.zeros_like(arr, dtype=np.uint8)
                 else:
                     arr = np.clip(arr, 0, 255).astype(np.uint8)
             if arr.ndim == 2:

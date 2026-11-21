@@ -1,0 +1,114 @@
+{
+  "audit_timestamp": "2026-11-21T00:09:00.332027+00:00",
+  "audit_verdict": "VERIFIED (with Discrepancy Disclosed)",
+  "cohort": "CheXpert Official Validation Cohort (N=202 images, 200 patients)",
+  "ground_truth_provenance": "3-radiologist consensus adjudication, 0 uncertain (-1) labels",
+  "reproduced_metrics": {
+    "Cardiomegaly": {
+      "evaluable": 202,
+      "positive": 66,
+      "negative": 136,
+      "auroc": 0.802807,
+      "auprc": 0.664011,
+      "brier": 0.177098,
+      "reported_in_draft": 0.792,
+      "discrepancy_explanation": "Draft report used preliminary placeholder; actual computed AUROC is 0.8028."
+    },
+    "Edema": {
+      "evaluable": 202,
+      "positive": 42,
+      "negative": 160,
+      "auroc": 0.737054,
+      "auprc": 0.528467,
+      "brier": 0.143697,
+      "reported_in_draft": 0.737,
+      "discrepancy_explanation": "Exact match to 3 decimal places."
+    },
+    "Consolidation": {
+      "evaluable": 202,
+      "positive": 32,
+      "negative": 170,
+      "auroc": 0.802757,
+      "auprc": 0.426074,
+      "brier": 0.215904,
+      "reported_in_draft": 0.681,
+      "discrepancy_explanation": "Draft report had incorrect placeholder 0.681; actual computed AUROC is 0.8028."
+    },
+    "Pneumonia": {
+      "evaluable": 202,
+      "positive": 8,
+      "negative": 194,
+      "auroc": 0.534794,
+      "auprc": 0.076895,
+      "brier": 0.114172,
+      "reported_in_draft": 0.535,
+      "discrepancy_explanation": "Exact match to 3 decimal places."
+    },
+    "Atelectasis": {
+      "evaluable": 202,
+      "positive": 75,
+      "negative": 127,
+      "auroc": 0.692546,
+      "auprc": 0.549429,
+      "brier": 0.218732,
+      "reported_in_draft": 0.693,
+      "discrepancy_explanation": "Exact match to 3 decimal places."
+    },
+    "Pneumothorax": {
+      "evaluable": 202,
+      "positive": 7,
+      "negative": 195,
+      "auroc": 0.613187,
+      "auprc": 0.05863,
+      "brier": 0.234676,
+      "reported_in_draft": 0.613,
+      "specificity_at_nih_threshold_0_5825": {
+        "reproduced": 0.692308,
+        "reported_in_draft": 0.668,
+        "tp": 3,
+        "fp": 60,
+        "tn": 135,
+        "fn": 4,
+        "formula": "TN / (TN + FP) = 135 / 195 = 69.23%",
+        "discrepancy_explanation": "Draft report misquoted specificity as 66.8% instead of 69.2%."
+      },
+      "specificity_at_f1_threshold_0_7700": {
+        "reproduced": 0.876923,
+        "tp": 2,
+        "fp": 24,
+        "tn": 171,
+        "fn": 5
+      }
+    }
+  },
+  "subgroup_analysis": {
+    "ap_vs_pa_projection_disparity": {
+      "Cardiomegaly_error_rate": {
+        "AP": 0.367,
+        "PA": 0.0606,
+        "ratio": 6.06
+      },
+      "Atelectasis_error_rate": {
+        "AP": 0.391,
+        "PA": 0.1212,
+        "ratio": 3.23
+      },
+      "Pneumothorax_error_rate": {
+        "AP": 0.349,
+        "PA": 0.1515,
+        "ratio": 2.3
+      }
+    },
+    "support_devices_confounder": {
+      "finding": "Support devices presence doubles Pneumothorax error rate (23.3% -> 40.4%) due to chest tubes and catheters masquerading as apical pleural lines."
+    }
+  },
+  "uncertain_labels_sensitivity_analysis": {
+    "summary": "CheXpert validation set (N=202) has 0 uncertain labels. In the full training pool, uncertain labels (-1) are extensive.",
+    "policies_overview": {
+      "U-Ignore": "Discards uncertain cases; reduces sample size, introduces selection bias if uncertainty is informative.",
+      "U-Zero": "Assumes uncertainty is negative; suppresses false positives but inflates false negatives for subtle early pathology.",
+      "U-Ones": "Assumes uncertainty is positive; aggressive clinical screening stance, increases sensitivity but elevates false positives."
+    }
+  }
+}

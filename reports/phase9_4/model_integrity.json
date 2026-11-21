@@ -1,0 +1,19 @@
+{
+  "verification_timestamp": "2026-11-21T00:09:00.326261+00:00",
+  "checkpoint_path": "models/multiscale_densenet121/msd121_224_weighted_bce_direct.pth",
+  "expected_sha256": "7dc735ee00d9e57ece14cd33f2bdbd1e7fd226adca41cdb692ba0af2a33a9b23",
+  "verified_sha256": "7dc735ee00d9e57ece14cd33f2bdbd1e7fd226adca41cdb692ba0af2a33a9b23",
+  "sha256_match": true,
+  "architecture": "Phase7MultiScaleDenseNet121",
+  "expected_parameters": 8071942,
+  "active_parameters": 8071942,
+  "parameter_count_match": true,
+  "strict_loading": true,
+  "non_finite_parameters_count": 0,
+  "numerical_determinism": {
+    "verified": true,
+    "max_absolute_logit_difference": 0.0,
+    "device": "cpu"
+  },
+  "audit_verdict": "VERIFIED"
+}

@@ -286,6 +286,7 @@ class PredictionEngine:
             "duration_ms": round(duration_ms, 2),
             "telemetry": telemetry,
             "model_metadata": self.get_model_info(),
+            "disclaimer": "RESEARCH USE ONLY. Not for diagnostic use. Automated model predictions and decision margins are investigational and must not be used as standalone clinical diagnoses or rule-outs. Negative findings do not exclude pathology.",
             "timestamp": datetime.now(timezone.utc).isoformat()
         }
 
