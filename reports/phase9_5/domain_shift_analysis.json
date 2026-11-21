@@ -1,0 +1,598 @@
+{
+  "cohort": "CheXpert Official Validation Cohort (N=202)",
+  "disclaimer": "CRITICAL CAUTION: These subgroup metrics reflect observational differences across real-world patient cohorts. They do not establish a causal mechanism between patient attributes or hardware devices and neural network errors. For example, patients receiving portable AP views or support devices are predominantly critically ill ICU inpatients with severe multi-system disease and complex pulmonary parenchymal distortion.",
+  "subgroups": {
+    "Projection (AP vs PA)": {
+      "AP": {
+        "subgroup_name": "Projection (AP vs PA): AP",
+        "sample_count": 169,
+        "percentage_of_cohort": 83.66,
+        "diseases": {
+          "Cardiomegaly": {
+            "sample_size": 169,
+            "positives": 65,
+            "negatives": 104,
+            "prevalence": 0.3846,
+            "auroc": 0.7908,
+            "auprc": 0.7077,
+            "sensitivity": 0.2923,
+            "specificity": 0.9615,
+            "error_rate": 0.2959
+          },
+          "Edema": {
+            "sample_size": 169,
+            "positives": 41,
+            "negatives": 128,
+            "prevalence": 0.2426,
+            "auroc": 0.7193,
+            "auprc": 0.5605,
+            "sensitivity": 0.0244,
+            "specificity": 1.0,
+            "error_rate": 0.2367
+          },
+          "Consolidation": {
+            "sample_size": 169,
+            "positives": 32,
+            "negatives": 137,
+            "prevalence": 0.1893,
+            "auroc": 0.7744,
+            "auprc": 0.4364,
+            "sensitivity": 0.3438,
+            "specificity": 0.927,
+            "error_rate": 0.1834
+          },
+          "Pneumonia": {
+            "sample_size": 169,
+            "positives": 8,
+            "negatives": 161,
+            "prevalence": 0.0473,
+            "auroc": 0.5217,
+            "auprc": 0.0925,
+            "sensitivity": 0.25,
+            "specificity": 0.9193,
+            "error_rate": 0.1124
+          },
+          "Atelectasis": {
+            "sample_size": 169,
+            "positives": 71,
+            "negatives": 98,
+            "prevalence": 0.4201,
+            "auroc": 0.6371,
+            "auprc": 0.5562,
+            "sensitivity": 0.2958,
+            "specificity": 0.8469,
+            "error_rate": 0.3846
+          },
+          "Pneumothorax": {
+            "sample_size": 169,
+            "positives": 5,
+            "negatives": 164,
+            "prevalence": 0.0296,
+            "auroc": 0.661,
+            "auprc": 0.0623,
+            "sensitivity": 0.4,
+            "specificity": 0.8537,
+            "error_rate": 0.1598
+          }
+        }
+      },
+      "PA": {
+        "subgroup_name": "Projection (AP vs PA): PA",
+        "sample_count": 33,
+        "percentage_of_cohort": 16.34,
+        "diseases": {
+          "Cardiomegaly": {
+            "sample_size": 33,
+            "positives": 1,
+            "negatives": 32,
+            "prevalence": 0.0303,
+            "auroc": 0.75,
+            "auprc": 0.1111,
+            "sensitivity": 0.0,
+            "specificity": 0.9688,
+            "error_rate": 0.0606
+          },
+          "Edema": {
+            "sample_size": 33,
+            "positives": 1,
+            "negatives": 32,
+            "prevalence": 0.0303,
+            "auroc": 0.9062,
+            "auprc": 0.25,
+            "sensitivity": 0.0,
+            "specificity": 1.0,
+            "error_rate": 0.0303
+          },
+          "Consolidation": {
+            "sample_size": 33,
+            "positives": 0,
+            "negatives": 33,
+            "prevalence": 0.0,
+            "auroc": "Degenerate (Single Class)",
+            "auprc": "Degenerate (Single Class)",
+            "sensitivity": "N/A (No Positives)",
+            "specificity": 1.0,
+            "error_rate": 0.0
+          },
+          "Pneumonia": {
+            "sample_size": 33,
+            "positives": 0,
+            "negatives": 33,
+            "prevalence": 0.0,
+            "auroc": "Degenerate (Single Class)",
+            "auprc": "Degenerate (Single Class)",
+            "sensitivity": "N/A (No Positives)",
+            "specificity": 0.9091,
+            "error_rate": 0.0909
+          },
+          "Atelectasis": {
+            "sample_size": 33,
+            "positives": 4,
+            "negatives": 29,
+            "prevalence": 0.1212,
+            "auroc": 0.8103,
+            "auprc": 0.4777,
+            "sensitivity": 0.0,
+            "specificity": 1.0,
+            "error_rate": 0.1212
+          },
+          "Pneumothorax": {
+            "sample_size": 33,
+            "positives": 2,
+            "negatives": 31,
+            "prevalence": 0.0606,
+            "auroc": 0.7258,
+            "auprc": 0.1484,
+            "sensitivity": 0.0,
+            "specificity": 1.0,
+            "error_rate": 0.0606
+          }
+        }
+      }
+    },
+    "Support Devices": {
+      "0.0": {
+        "subgroup_name": "Support Devices: 0.0",
+        "sample_count": 103,
+        "percentage_of_cohort": 50.99,
+        "diseases": {
+          "Cardiomegaly": {
+            "sample_size": 103,
+            "positives": 32,
+            "negatives": 71,
+            "prevalence": 0.3107,
+            "auroc": 0.8424,
+            "auprc": 0.7337,
+            "sensitivity": 0.4062,
+            "specificity": 0.9718,
+            "error_rate": 0.2039
+          },
+          "Edema": {
+            "sample_size": 103,
+            "positives": 18,
+            "negatives": 85,
+            "prevalence": 0.1748,
+            "auroc": 0.7379,
+            "auprc": 0.486,
+            "sensitivity": 0.0,
+            "specificity": 1.0,
+            "error_rate": 0.1748
+          },
+          "Consolidation": {
+            "sample_size": 103,
+            "positives": 16,
+            "negatives": 87,
+            "prevalence": 0.1553,
+            "auroc": 0.8405,
+            "auprc": 0.4925,
+            "sensitivity": 0.3125,
+            "specificity": 0.9425,
+            "error_rate": 0.1553
+          },
+          "Pneumonia": {
+            "sample_size": 103,
+            "positives": 5,
+            "negatives": 98,
+            "prevalence": 0.0485,
+            "auroc": 0.6878,
+            "auprc": 0.1879,
+            "sensitivity": 0.4,
+            "specificity": 0.9592,
+            "error_rate": 0.068
+          },
+          "Atelectasis": {
+            "sample_size": 103,
+            "positives": 35,
+            "negatives": 68,
+            "prevalence": 0.3398,
+            "auroc": 0.7366,
+            "auprc": 0.555,
+            "sensitivity": 0.2571,
+            "specificity": 0.9265,
+            "error_rate": 0.301
+          },
+          "Pneumothorax": {
+            "sample_size": 103,
+            "positives": 3,
+            "negatives": 100,
+            "prevalence": 0.0291,
+            "auroc": 0.5433,
+            "auprc": 0.0406,
+            "sensitivity": 0.0,
+            "specificity": 0.95,
+            "error_rate": 0.0777
+          }
+        }
+      },
+      "1.0": {
+        "subgroup_name": "Support Devices: 1.0",
+        "sample_count": 99,
+        "percentage_of_cohort": 49.01,
+        "diseases": {
+          "Cardiomegaly": {
+            "sample_size": 99,
+            "positives": 34,
+            "negatives": 65,
+            "prevalence": 0.3434,
+            "auroc": 0.7584,
+            "auprc": 0.5816,
+            "sensitivity": 0.1765,
+            "specificity": 0.9538,
+            "error_rate": 0.3131
+          },
+          "Edema": {
+            "sample_size": 99,
+            "positives": 24,
+            "negatives": 75,
+            "prevalence": 0.2424,
+            "auroc": 0.72,
+            "auprc": 0.5725,
+            "sensitivity": 0.0417,
+            "specificity": 1.0,
+            "error_rate": 0.2323
+          },
+          "Consolidation": {
+            "sample_size": 99,
+            "positives": 16,
+            "negatives": 83,
+            "prevalence": 0.1616,
+            "auroc": 0.7538,
+            "auprc": 0.3676,
+            "sensitivity": 0.375,
+            "specificity": 0.9398,
+            "error_rate": 0.1515
+          },
+          "Pneumonia": {
+            "sample_size": 99,
+            "positives": 3,
+            "negatives": 96,
+            "prevalence": 0.0303,
+            "auroc": 0.2778,
+            "auprc": 0.0269,
+            "sensitivity": 0.0,
+            "specificity": 0.875,
+            "error_rate": 0.1515
+          },
+          "Atelectasis": {
+            "sample_size": 99,
+            "positives": 40,
+            "negatives": 59,
+            "prevalence": 0.404,
+            "auroc": 0.6386,
+            "auprc": 0.5588,
+            "sensitivity": 0.3,
+            "specificity": 0.8305,
+            "error_rate": 0.3838
+          },
+          "Pneumothorax": {
+            "sample_size": 99,
+            "positives": 4,
+            "negatives": 95,
+            "prevalence": 0.0404,
+            "auroc": 0.6579,
+            "auprc": 0.0834,
+            "sensitivity": 0.5,
+            "specificity": 0.8,
+            "error_rate": 0.2121
+          }
+        }
+      }
+    },
+    "Sex": {
+      "Female": {
+        "subgroup_name": "Sex: Female",
+        "sample_count": 94,
+        "percentage_of_cohort": 46.53,
+        "diseases": {
+          "Cardiomegaly": {
+            "sample_size": 94,
+            "positives": 30,
+            "negatives": 64,
+            "prevalence": 0.3191,
+            "auroc": 0.7729,
+            "auprc": 0.632,
+            "sensitivity": 0.3333,
+            "specificity": 0.9375,
+            "error_rate": 0.2553
+          },
+          "Edema": {
+            "sample_size": 94,
+            "positives": 19,
+            "negatives": 75,
+            "prevalence": 0.2021,
+            "auroc": 0.7965,
+            "auprc": 0.6756,
+            "sensitivity": 0.0526,
+            "specificity": 1.0,
+            "error_rate": 0.1915
+          },
+          "Consolidation": {
+            "sample_size": 94,
+            "positives": 19,
+            "negatives": 75,
+            "prevalence": 0.2021,
+            "auroc": 0.7551,
+            "auprc": 0.4211,
+            "sensitivity": 0.2632,
+            "specificity": 0.9333,
+            "error_rate": 0.2021
+          },
+          "Pneumonia": {
+            "sample_size": 94,
+            "positives": 4,
+            "negatives": 90,
+            "prevalence": 0.0426,
+            "auroc": 0.6889,
+            "auprc": 0.1545,
+            "sensitivity": 0.5,
+            "specificity": 0.9,
+            "error_rate": 0.117
+          },
+          "Atelectasis": {
+            "sample_size": 94,
+            "positives": 34,
+            "negatives": 60,
+            "prevalence": 0.3617,
+            "auroc": 0.6333,
+            "auprc": 0.5033,
+            "sensitivity": 0.2059,
+            "specificity": 0.8667,
+            "error_rate": 0.3723
+          },
+          "Pneumothorax": {
+            "sample_size": 94,
+            "positives": 4,
+            "negatives": 90,
+            "prevalence": 0.0426,
+            "auroc": 0.7139,
+            "auprc": 0.119,
+            "sensitivity": 0.5,
+            "specificity": 0.8667,
+            "error_rate": 0.1489
+          }
+        }
+      },
+      "Male": {
+        "subgroup_name": "Sex: Male",
+        "sample_count": 108,
+        "percentage_of_cohort": 53.47,
+        "diseases": {
+          "Cardiomegaly": {
+            "sample_size": 108,
+            "positives": 36,
+            "negatives": 72,
+            "prevalence": 0.3333,
+            "auroc": 0.8403,
+            "auprc": 0.7304,
+            "sensitivity": 0.25,
+            "specificity": 0.9861,
+            "error_rate": 0.2593
+          },
+          "Edema": {
+            "sample_size": 108,
+            "positives": 23,
+            "negatives": 85,
+            "prevalence": 0.213,
+            "auroc": 0.7013,
+            "auprc": 0.407,
+            "sensitivity": 0.0,
+            "specificity": 1.0,
+            "error_rate": 0.213
+          },
+          "Consolidation": {
+            "sample_size": 108,
+            "positives": 13,
+            "negatives": 95,
+            "prevalence": 0.1204,
+            "auroc": 0.8567,
+            "auprc": 0.4952,
+            "sensitivity": 0.4615,
+            "specificity": 0.9474,
+            "error_rate": 0.1111
+          },
+          "Pneumonia": {
+            "sample_size": 108,
+            "positives": 4,
+            "negatives": 104,
+            "prevalence": 0.037,
+            "auroc": 0.3486,
+            "auprc": 0.034,
+            "sensitivity": 0.0,
+            "specificity": 0.9327,
+            "error_rate": 0.1019
+          },
+          "Atelectasis": {
+            "sample_size": 108,
+            "positives": 41,
+            "negatives": 67,
+            "prevalence": 0.3796,
+            "auroc": 0.7341,
+            "auprc": 0.6019,
+            "sensitivity": 0.3415,
+            "specificity": 0.8955,
+            "error_rate": 0.3148
+          },
+          "Pneumothorax": {
+            "sample_size": 108,
+            "positives": 3,
+            "negatives": 105,
+            "prevalence": 0.0278,
+            "auroc": 0.4794,
+            "auprc": 0.0339,
+            "sensitivity": 0.0,
+            "specificity": 0.8857,
+            "error_rate": 0.1389
+          }
+        }
+      }
+    },
+    "Age Group": {
+      "<60": {
+        "subgroup_name": "Age Group: <60",
+        "sample_count": 88,
+        "percentage_of_cohort": 43.56,
+        "diseases": {
+          "Cardiomegaly": {
+            "sample_size": 88,
+            "positives": 25,
+            "negatives": 63,
+            "prevalence": 0.2841,
+            "auroc": 0.8908,
+            "auprc": 0.7394,
+            "sensitivity": 0.44,
+            "specificity": 0.9683,
+            "error_rate": 0.1818
+          },
+          "Edema": {
+            "sample_size": 88,
+            "positives": 15,
+            "negatives": 73,
+            "prevalence": 0.1705,
+            "auroc": 0.7516,
+            "auprc": 0.5785,
+            "sensitivity": 0.0667,
+            "specificity": 1.0,
+            "error_rate": 0.1591
+          },
+          "Consolidation": {
+            "sample_size": 88,
+            "positives": 14,
+            "negatives": 74,
+            "prevalence": 0.1591,
+            "auroc": 0.8041,
+            "auprc": 0.4001,
+            "sensitivity": 0.4286,
+            "specificity": 0.9459,
+            "error_rate": 0.1364
+          },
+          "Pneumonia": {
+            "sample_size": 88,
+            "positives": 3,
+            "negatives": 85,
+            "prevalence": 0.0341,
+            "auroc": 0.5529,
+            "auprc": 0.0795,
+            "sensitivity": 0.3333,
+            "specificity": 0.9059,
+            "error_rate": 0.1136
+          },
+          "Atelectasis": {
+            "sample_size": 88,
+            "positives": 26,
+            "negatives": 62,
+            "prevalence": 0.2955,
+            "auroc": 0.786,
+            "auprc": 0.6219,
+            "sensitivity": 0.3462,
+            "specificity": 0.9194,
+            "error_rate": 0.25
+          },
+          "Pneumothorax": {
+            "sample_size": 88,
+            "positives": 5,
+            "negatives": 83,
+            "prevalence": 0.0568,
+            "auroc": 0.7277,
+            "auprc": 0.154,
+            "sensitivity": 0.4,
+            "specificity": 0.9036,
+            "error_rate": 0.125
+          }
+        }
+      },
+      ">=60": {
+        "subgroup_name": "Age Group: >=60",
+        "sample_count": 114,
+        "percentage_of_cohort": 56.44,
+        "diseases": {
+          "Cardiomegaly": {
+            "sample_size": 114,
+            "positives": 41,
+            "negatives": 73,
+            "prevalence": 0.3596,
+            "auroc": 0.719,
+            "auprc": 0.6151,
+            "sensitivity": 0.1951,
+            "specificity": 0.9589,
+            "error_rate": 0.3158
+          },
+          "Edema": {
+            "sample_size": 114,
+            "positives": 27,
+            "negatives": 87,
+            "prevalence": 0.2368,
+            "auroc": 0.7297,
+            "auprc": 0.5219,
+            "sensitivity": 0.0,
+            "specificity": 1.0,
+            "error_rate": 0.2368
+          },
+          "Consolidation": {
+            "sample_size": 114,
+            "positives": 18,
+            "negatives": 96,
+            "prevalence": 0.1579,
+            "auroc": 0.8009,
+            "auprc": 0.4535,
+            "sensitivity": 0.2778,
+            "specificity": 0.9375,
+            "error_rate": 0.1667
+          },
+          "Pneumonia": {
+            "sample_size": 114,
+            "positives": 5,
+            "negatives": 109,
+            "prevalence": 0.0439,
+            "auroc": 0.5193,
+            "auprc": 0.0833,
+            "sensitivity": 0.2,
+            "specificity": 0.9266,
+            "error_rate": 0.1053
+          },
+          "Atelectasis": {
+            "sample_size": 114,
+            "positives": 49,
+            "negatives": 65,
+            "prevalence": 0.4298,
+            "auroc": 0.6163,
+            "auprc": 0.5166,
+            "sensitivity": 0.2449,
+            "specificity": 0.8462,
+            "error_rate": 0.4123
+          },
+          "Pneumothorax": {
+            "sample_size": 114,
+            "positives": 2,
+            "negatives": 112,
+            "prevalence": 0.0175,
+            "auroc": 0.3839,
+            "auprc": 0.0208,
+            "sensitivity": 0.0,
+            "specificity": 0.8571,
+            "error_rate": 0.1579
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,158 @@
+{
+  "Cardiomegaly": {
+    "raw_uncalibrated": {
+      "auroc": 0.8028,
+      "auprc": 0.664,
+      "brier": 0.1771,
+      "ece": 0.1292
+    },
+    "global_temperature": {
+      "auroc": 0.8028,
+      "auprc": 0.664,
+      "brier": 0.1717,
+      "ece": 0.1039
+    },
+    "per_class_temperature": {
+      "auroc": 0.8028,
+      "auprc": 0.664,
+      "brier": 0.1674,
+      "ece": 0.0963
+    },
+    "nih_isotonic_regression": {
+      "auroc": 0.7845,
+      "auprc": 0.6081,
+      "brier": 0.2887,
+      "ece": 0.2921
+    }
+  },
+  "Edema": {
+    "raw_uncalibrated": {
+      "auroc": 0.7371,
+      "auprc": 0.5285,
+      "brier": 0.1437,
+      "ece": 0.089
+    },
+    "global_temperature": {
+      "auroc": 0.7371,
+      "auprc": 0.5285,
+      "brier": 0.1404,
+      "ece": 0.0817
+    },
+    "per_class_temperature": {
+      "auroc": 0.7371,
+      "auprc": 0.5285,
+      "brier": 0.1398,
+      "ece": 0.0743
+    },
+    "nih_isotonic_regression": {
+      "auroc": 0.7351,
+      "auprc": 0.4577,
+      "brier": 0.1945,
+      "ece": 0.1905
+    }
+  },
+  "Consolidation": {
+    "raw_uncalibrated": {
+      "auroc": 0.8028,
+      "auprc": 0.4261,
+      "brier": 0.2159,
+      "ece": 0.305
+    },
+    "global_temperature": {
+      "auroc": 0.8028,
+      "auprc": 0.4261,
+      "brier": 0.2132,
+      "ece": 0.3085
+    },
+    "per_class_temperature": {
+      "auroc": 0.8028,
+      "auprc": 0.4261,
+      "brier": 0.2128,
+      "ece": 0.3101
+    },
+    "nih_isotonic_regression": {
+      "auroc": 0.8004,
+      "auprc": 0.3905,
+      "brier": 0.136,
+      "ece": 0.1072
+    }
+  },
+  "Pneumonia": {
+    "raw_uncalibrated": {
+      "auroc": 0.5348,
+      "auprc": 0.0769,
+      "brier": 0.1142,
+      "ece": 0.2043
+    },
+    "global_temperature": {
+      "auroc": 0.5348,
+      "auprc": 0.0769,
+      "brier": 0.1206,
+      "ece": 0.2362
+    },
+    "per_class_temperature": {
+      "auroc": 0.5348,
+      "auprc": 0.0769,
+      "brier": 0.1105,
+      "ece": 0.1803
+    },
+    "nih_isotonic_regression": {
+      "auroc": 0.5171,
+      "auprc": 0.0597,
+      "brier": 0.0385,
+      "ece": 0.0238
+    }
+  },
+  "Atelectasis": {
+    "raw_uncalibrated": {
+      "auroc": 0.6925,
+      "auprc": 0.5494,
+      "brier": 0.2187,
+      "ece": 0.1073
+    },
+    "global_temperature": {
+      "auroc": 0.6925,
+      "auprc": 0.5494,
+      "brier": 0.2145,
+      "ece": 0.0924
+    },
+    "per_class_temperature": {
+      "auroc": 0.6925,
+      "auprc": 0.5494,
+      "brier": 0.213,
+      "ece": 0.0917
+    },
+    "nih_isotonic_regression": {
+      "auroc": 0.6905,
+      "auprc": 0.5349,
+      "brier": 0.2877,
+      "ece": 0.2657
+    }
+  },
+  "Pneumothorax": {
+    "raw_uncalibrated": {
+      "auroc": 0.6132,
+      "auprc": 0.0586,
+      "brier": 0.2347,
+      "ece": 0.3534
+    },
+    "global_temperature": {
+      "auroc": 0.6132,
+      "auprc": 0.0586,
+      "brier": 0.2262,
+      "ece": 0.3627
+    },
+    "per_class_temperature": {
+      "auroc": 0.6132,
+      "auprc": 0.0586,
+      "brier": 0.2346,
+      "ece": 0.3535
+    },
+    "nih_isotonic_regression": {
+      "auroc": 0.633,
+      "auprc": 0.0529,
+      "brier": 0.0398,
+      "ece": 0.0463
+    }
+  }
+}

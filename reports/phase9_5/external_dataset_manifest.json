@@ -1,0 +1,58 @@
+{
+  "audit_timestamp": "2026-11-21T00:37:46.169835+00:00",
+  "purpose": "Reproducible multi-institutional external validation pipeline specifications",
+  "datasets": {
+    "MIMIC-CXR": {
+      "source_institution": "Beth Israel Deaconess Medical Center / PhysioNet",
+      "total_studies": 227827,
+      "total_images": 377110,
+      "modality": "DICOM (12/16-bit) & JPG formats",
+      "local_access_status": "BLOCKED (Credentialed DUA Required)",
+      "access_prerequisites": [
+        "PhysioNet credentialed account",
+        "CITI 'Data or Specimens Only Research' certification",
+        "Signed PhysioNet Credentialed Data Use Agreement (DUA)",
+        "HIPAA compliance training"
+      ],
+      "pipeline_implementation_status": "READY FOR DATA MOUNTING",
+      "label_mapping_to_lungvision_6": {
+        "Cardiomegaly": "MIMIC 'Cardiomegaly' (1.0 -> 1, 0.0 -> 0)",
+        "Edema": "MIMIC 'Edema' (1.0 -> 1, 0.0 -> 0)",
+        "Consolidation": "MIMIC 'Consolidation' (1.0 -> 1, 0.0 -> 0)",
+        "Pneumonia": "MIMIC 'Pneumonia' (1.0 -> 1, 0.0 -> 0)",
+        "Atelectasis": "MIMIC 'Atelectasis' (1.0 -> 1, 0.0 -> 0)",
+        "Pneumothorax": "MIMIC 'Pneumothorax' (1.0 -> 1, 0.0 -> 0)"
+      },
+      "uncertainty_policies": {
+        "U-Ignore": "Exclude rows with -1.0 for the evaluated pathology (benchmark standard).",
+        "U-Zero": "Convert -1.0 to 0.0 (conservative screening policy).",
+        "U-Ones": "Convert -1.0 to 1.0 (aggressive triage policy)."
+      },
+      "patient_level_separation": "Strictly partition by 'subject_id' to prevent multi-study patient leakage."
+    },
+    "PadChest": {
+      "source_institution": "San Juan Hospital, Alicante, Spain / BIMCV Consortium",
+      "total_studies": 109931,
+      "total_images": 160868,
+      "modality": "DICOM (12/14/16-bit) & PNG formats",
+      "local_access_status": "BLOCKED (BIMCV Research Agreement Required)",
+      "access_prerequisites": [
+        "BIMCV PadChest Research Use Agreement",
+        "Institutional registration via University of Alicante / CRIB"
+      ],
+      "pipeline_implementation_status": "READY FOR DATA MOUNTING",
+      "label_mapping_to_lungvision_6": {
+        "Cardiomegaly": "PadChest labels: ['cardiomegaly', 'heart enlargement']",
+        "Edema": "PadChest labels: ['pulmonary edema', 'alveolar pattern', 'interstitial pattern']",
+        "Consolidation": "PadChest labels: ['consolidation', 'air bronchogram']",
+        "Pneumonia": "PadChest labels: ['pneumonia', 'infectious pneumonia', 'atypical pneumonia']",
+        "Atelectasis": "PadChest labels: ['atelectasis', 'lobar atelectasis', 'segmental atelectasis', 'laminar atelectasis']",
+        "Pneumothorax": "PadChest labels: ['pneumothorax', 'hydropneumothorax', 'tension pneumothorax']"
+      },
+      "uncertainty_policies": {
+        "padchest_uncertainty_handling": "PadChest labels marked with 'uncertain' or 'suboptimal' are mapped per policy (U-Ignore, U-Zero, U-Ones)."
+      },
+      "patient_level_separation": "Strictly partition by 'PatientID' across all clinical visits."
+    }
+  }
+}

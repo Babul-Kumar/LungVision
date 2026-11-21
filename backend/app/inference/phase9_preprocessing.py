@@ -215,10 +215,12 @@ def _decode_to_pil(
             converted = img.convert("RGB")
     elif isinstance(image_input, np.ndarray):
         arr = image_input.copy()
+        if np.isnan(arr).any() or np.isinf(arr).any():
+            arr = np.nan_to_num(arr, nan=0.0, posinf=255.0, neginf=0.0)
         if arr.dtype != np.uint8:
             if arr.max() <= 1.0 and arr.min() >= 0.0:
                 arr = (arr * 255.0).clip(0, 255).astype(np.uint8)
-            elif arr.max() > 255.0:
+            elif arr.max() > 255.0 or arr.min() < 0.0:
                 span = float(arr.max() - arr.min())
                 if span > 1e-4:
                     arr = (((arr - arr.min()) / span) * 255.0).clip(0, 255).astype(np.uint8)

@@ -1,0 +1,305 @@
+{
+  "audit_timestamp": "2026-11-21T00:37:43.995202+00:00",
+  "preprocessor_tested": "Phase9Preprocessor & Phase7Preprocessor",
+  "cases_evaluated": 11,
+  "results": {
+    "case_01_uint8_standard": {
+      "input_dtype": "uint8",
+      "input_min": 0.0,
+      "input_max": 255.0,
+      "output_shape": [
+        224,
+        224,
+        3
+      ],
+      "output_dtype": "uint8",
+      "output_min": 0,
+      "output_max": 255,
+      "output_mean": 126.98,
+      "output_std": 73.75,
+      "saturation_rate_255": 0.38,
+      "blackout_rate_0": 0.37,
+      "predictions_finite": true,
+      "sample_predictions": {
+        "Cardiomegaly": 0.5561,
+        "Edema": 0.9074,
+        "Consolidation": 0.7203,
+        "Pneumonia": 0.7096,
+        "Atelectasis": 0.3708,
+        "Pneumothorax": 0.1542
+      },
+      "status": "PASS"
+    },
+    "case_02_uint12_high_dynamic": {
+      "input_dtype": "uint16",
+      "input_min": 0.0,
+      "input_max": 4095.0,
+      "output_shape": [
+        224,
+        224,
+        3
+      ],
+      "output_dtype": "uint8",
+      "output_min": 0,
+      "output_max": 255,
+      "output_mean": 126.97,
+      "output_std": 73.64,
+      "saturation_rate_255": 0.04,
+      "blackout_rate_0": 0.38,
+      "predictions_finite": true,
+      "sample_predictions": {
+        "Cardiomegaly": 0.556,
+        "Edema": 0.9041,
+        "Consolidation": 0.7197,
+        "Pneumonia": 0.7101,
+        "Atelectasis": 0.3716,
+        "Pneumothorax": 0.1584
+      },
+      "status": "PASS"
+    },
+    "case_03_uint16_full_dynamic": {
+      "input_dtype": "uint16",
+      "input_min": 1.0,
+      "input_max": 65534.0,
+      "output_shape": [
+        224,
+        224,
+        3
+      ],
+      "output_dtype": "uint8",
+      "output_min": 0,
+      "output_max": 255,
+      "output_mean": 126.89,
+      "output_std": 73.68,
+      "saturation_rate_255": 0.0,
+      "blackout_rate_0": 0.36,
+      "predictions_finite": true,
+      "sample_predictions": {
+        "Cardiomegaly": 0.5548,
+        "Edema": 0.908,
+        "Consolidation": 0.7215,
+        "Pneumonia": 0.7169,
+        "Atelectasis": 0.3681,
+        "Pneumothorax": 0.1575
+      },
+      "status": "PASS"
+    },
+    "case_04_int16_signed_hu": {
+      "input_dtype": "int16",
+      "input_min": -1024.0,
+      "input_max": 3071.0,
+      "output_shape": [
+        224,
+        224,
+        3
+      ],
+      "output_dtype": "uint8",
+      "output_min": 0,
+      "output_max": 255,
+      "output_mean": 127.04,
+      "output_std": 73.63,
+      "saturation_rate_255": 0.03,
+      "blackout_rate_0": 0.4,
+      "predictions_finite": true,
+      "sample_predictions": {
+        "Cardiomegaly": 0.5562,
+        "Edema": 0.9084,
+        "Consolidation": 0.7221,
+        "Pneumonia": 0.7174,
+        "Atelectasis": 0.3709,
+        "Pneumothorax": 0.1547
+      },
+      "status": "PASS"
+    },
+    "case_05_monochrome1_dicom_sim": {
+      "input_dtype": "uint16",
+      "input_min": 0.0,
+      "input_max": 4095.0,
+      "output_shape": [
+        224,
+        224,
+        3
+      ],
+      "output_dtype": "uint8",
+      "output_min": 0,
+      "output_max": 255,
+      "output_mean": 126.97,
+      "output_std": 73.61,
+      "saturation_rate_255": 0.0,
+      "blackout_rate_0": 0.42,
+      "predictions_finite": true,
+      "sample_predictions": {
+        "Cardiomegaly": 0.1705,
+        "Edema": 0.1948,
+        "Consolidation": 0.4819,
+        "Pneumonia": 0.3051,
+        "Atelectasis": 0.529,
+        "Pneumothorax": 0.1918
+      },
+      "status": "PASS"
+    },
+    "case_06_monochrome2_dicom_sim": {
+      "input_dtype": "uint16",
+      "input_min": 0.0,
+      "input_max": 4095.0,
+      "output_shape": [
+        224,
+        224,
+        3
+      ],
+      "output_dtype": "uint8",
+      "output_min": 0,
+      "output_max": 255,
+      "output_mean": 126.97,
+      "output_std": 73.61,
+      "saturation_rate_255": 0.0,
+      "blackout_rate_0": 0.42,
+      "predictions_finite": true,
+      "sample_predictions": {
+        "Cardiomegaly": 0.2351,
+        "Edema": 0.5419,
+        "Consolidation": 0.6037,
+        "Pneumonia": 0.2567,
+        "Atelectasis": 0.5901,
+        "Pneumothorax": 0.3714
+      },
+      "status": "PASS"
+    },
+    "case_07_modality_lut_rescaled": {
+      "input_dtype": "float32",
+      "input_min": -1000.0,
+      "input_max": 2070.5,
+      "output_shape": [
+        224,
+        224,
+        3
+      ],
+      "output_dtype": "uint8",
+      "output_min": 0,
+      "output_max": 255,
+      "output_mean": 126.63,
+      "output_std": 73.83,
+      "saturation_rate_255": 0.05,
+      "blackout_rate_0": 0.47,
+      "predictions_finite": true,
+      "sample_predictions": {
+        "Cardiomegaly": 0.5589,
+        "Edema": 0.9074,
+        "Consolidation": 0.7247,
+        "Pneumonia": 0.7165,
+        "Atelectasis": 0.3668,
+        "Pneumothorax": 0.1533
+      },
+      "status": "PASS"
+    },
+    "case_08_voi_lut_windowed": {
+      "input_dtype": "float32",
+      "input_min": 0.0,
+      "input_max": 255.0,
+      "output_shape": [
+        224,
+        224,
+        3
+      ],
+      "output_dtype": "uint8",
+      "output_min": 0,
+      "output_max": 255,
+      "output_mean": 127.02,
+      "output_std": 104.29,
+      "saturation_rate_255": 25.14,
+      "blackout_rate_0": 25.45,
+      "predictions_finite": true,
+      "sample_predictions": {
+        "Cardiomegaly": 0.6051,
+        "Edema": 0.93,
+        "Consolidation": 0.7386,
+        "Pneumonia": 0.7574,
+        "Atelectasis": 0.3071,
+        "Pneumothorax": 0.0767
+      },
+      "status": "PASS"
+    },
+    "case_09_pixel_padding_collimated": {
+      "input_dtype": "uint16",
+      "input_min": 0.0,
+      "input_max": 3499.0,
+      "output_shape": [
+        224,
+        224,
+        3
+      ],
+      "output_dtype": "uint8",
+      "output_min": 0,
+      "output_max": 255,
+      "output_mean": 93.66,
+      "output_std": 85.98,
+      "saturation_rate_255": 0.02,
+      "blackout_rate_0": 35.43,
+      "predictions_finite": true,
+      "sample_predictions": {
+        "Cardiomegaly": 0.4395,
+        "Edema": 0.7383,
+        "Consolidation": 0.6829,
+        "Pneumonia": 0.6206,
+        "Atelectasis": 0.351,
+        "Pneumothorax": 0.2858
+      },
+      "status": "PASS"
+    },
+    "case_10_constant_value_zero_contrast": {
+      "input_dtype": "uint16",
+      "input_min": 2048.0,
+      "input_max": 2048.0,
+      "output_shape": [
+        224,
+        224,
+        3
+      ],
+      "output_dtype": "uint8",
+      "output_min": 0,
+      "output_max": 0,
+      "output_mean": 0.0,
+      "output_std": 0.0,
+      "saturation_rate_255": 0.0,
+      "blackout_rate_0": 100.0,
+      "predictions_finite": true,
+      "sample_predictions": {
+        "Cardiomegaly": 0.1795,
+        "Edema": 0.2702,
+        "Consolidation": 0.6202,
+        "Pneumonia": 0.2517,
+        "Atelectasis": 0.626,
+        "Pneumothorax": 0.5684
+      },
+      "status": "PASS"
+    },
+    "case_11_nan_and_inf_corrupted": {
+      "input_dtype": "float32",
+      "input_min": 500.0,
+      "input_max": 3499.0,
+      "output_shape": [
+        224,
+        224,
+        3
+      ],
+      "output_dtype": "uint8",
+      "output_min": 0,
+      "output_max": 255,
+      "output_mean": 138.17,
+      "output_std": 69.2,
+      "saturation_rate_255": 0.03,
+      "blackout_rate_0": 5.0,
+      "predictions_finite": true,
+      "sample_predictions": {
+        "Cardiomegaly": 0.528,
+        "Edema": 0.8982,
+        "Consolidation": 0.7162,
+        "Pneumonia": 0.6937,
+        "Atelectasis": 0.3762,
+        "Pneumothorax": 0.1785
+      },
+      "status": "PASS"
+    }
+  },
+  "scientific_critique_of_min_max_normalization": "CRITICAL CLINICAL FINDING: Simple per-image min-max normalization ((x - min) / (max - min) * 255) prevents array saturation, but is NOT clinically or model-distribution equivalent to standard radiological contrast. Specifically: (1) Outlier pixels (e.g. lead anatomical markers 'L'/'R', pacemakers, or peripheral dark collimation padding) heavily compress lung parenchymal dynamic range, shifting tissue densities relative to the training distribution. (2) Per-image normalization destroys inter-image density comparability: an identical pulmonary consolidation will map to different pixel values depending on whether a radiopaque metallic implant is present. (3) Clinical DICOM standard requires VOI LUT windowing (WindowCenter / WindowWidth) to define anatomical tissue windows. Recommendation: In Phase 9.6, enforce robust percentile-based outlier trimming (e.g. 0.5% - 99.5%) and adhere strictly to DICOM VOI LUT when metadata exists."
+}

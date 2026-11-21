@@ -106,10 +106,12 @@ class Phase7Preprocessor:
         if isinstance(image_input, np.ndarray):
             # Check dimensions: [H, W], [H, W, 1], [H, W, 3], or [H, W, 4]
             arr = image_input.copy()
+            if np.isnan(arr).any() or np.isinf(arr).any():
+                arr = np.nan_to_num(arr, nan=0.0, posinf=255.0, neginf=0.0)
             if arr.dtype != np.uint8:
                 if arr.max() <= 1.0 and arr.min() >= 0.0:
                     arr = (arr * 255.0).clip(0, 255).astype(np.uint8)
-                elif arr.max() > 255.0:
+                elif arr.max() > 255.0 or arr.min() < 0.0:
                     span = float(arr.max() - arr.min())
                     if span > 1e-4:
                         arr = (((arr - arr.min()) / span) * 255.0).clip(0, 255).astype(np.uint8)
