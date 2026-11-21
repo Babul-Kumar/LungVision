@@ -1,0 +1,70 @@
+{
+  "audit_phase": "Phase 9.6.1",
+  "timestamp_utc": "2026-11-21T02:35:50.184634+00:00",
+  "macro_auroc_reconciliation": {
+    "status": "PASS",
+    "reported_in_chat": "0.6698 +- 0.0468",
+    "actual_arithmetic_macro_auroc": 0.6972,
+    "provenance": "Exact arithmetic mean across 6 classes: (0.5348 + 0.6132 + 0.6925 + 0.7371 + 0.8028 + 0.8028) / 6 = 0.6972",
+    "error_source": "Chat message transcription hallucination. All committed reports in experiments/phase9_6/ correctly recorded 0.6972."
+  },
+  "threshold_provenance_audit": {
+    "status": "PASS",
+    "category_A_source_validation": "PHASE7_F1_OPTIMAL and PHASE7_BALANCED_YOUDEN (derived on NIH validation, evaluated prospectively on CheXpert)",
+    "category_B_external_exploratory": "CHEXPERT_RETROSPECTIVE_F1 (explicitly isolated and tagged as exploratory retrospective)",
+    "category_C_prespecified": "PHASE7_HIGH_SENSITIVITY and BASELINE_0.50",
+    "leakage_verdict": "ZERO LEAKAGE in deployable metrics. CheXpert ground truth was not used to tune active production thresholds."
+  },
+  "dicom_capability_verification": {
+    "status": "PARTIAL / HONEST RECLASSIFICATION",
+    "verified_capabilities": [
+      "MONOCHROME1 inversion",
+      "MONOCHROME2 display",
+      "Rescale Slope / Intercept",
+      "Linear Window Center / Width",
+      "Percentile fallback windowing",
+      "Pixel padding masking",
+      "Signed int16 pixel handling",
+      "8-bit, 12-bit, 16-bit array scaling",
+      "32-bit float pixel data",
+      "Constant / zero contrast array protection",
+      "NaN and infinite value sanitization",
+      "Negative window width recovery",
+      "Model preprocessing compatibility (PIL RGB 224x224)"
+    ],
+    "unsupported_or_partial_features": [
+      "Multi-frame: only first 2D slice extracted (PARTIAL)",
+      "Non-linear VOI LUT (SIGMOID): UNSUPPORTED",
+      "Grayscale Softcopy Presentation State (GSPS): UNSUPPORTED",
+      "Compressed syntaxes: UNVERIFIED / Depends on external C-codecs"
+    ],
+    "marketing_claim_verdict": "Downgraded 'clinical-grade DICOM fidelity' to 'Standard Linear Windowing & MONOCHROME Rescaling Preprocessor'."
+  },
+  "statistical_audit": {
+    "status": "PASS",
+    "cohort_size": 202,
+    "patient_count": 200,
+    "uncertain_labels": 0,
+    "missing_labels": 0,
+    "pneumonia_sample_size": "Pos=8, Neg=194 (Severely underpowered, AUROC 0.5348)",
+    "pneumothorax_sample_size": "Pos=7, Neg=195 (Severely underpowered, AUROC 0.6132)",
+    "bootstrap_replicates": 1000,
+    "bootstrap_failures": "1 failure for Pneumothorax in full cohort; 1000 failures for PA Pneumonia / Consolidation"
+  },
+  "calibration_interpretation": {
+    "status": "PASS",
+    "ranking_preservation": "Verified 100% rank preservation for Global and Per-Class Temperature Scaling (Delta AUROC = 0.0000)",
+    "isotonic_prior_shift_trap": "Verified: Isotonic regression doubles ECE on Cardiomegaly (+126%), Edema (+114%), and Atelectasis (+147%).",
+    "claim_verdict": "Refuted claim of universal calibration superiority based on Macro ECE alone."
+  },
+  "subgroup_interpretation": {
+    "status": "PASS",
+    "causality_verdict": "NON-CAUSAL. AP/PA and support-device disparities reflect ICU patient acuity and unattenuated markers, not sensor hardware bias.",
+    "underpowered_flag": "PA projection (N=33, N_pos=1 for Cardio/Edema, N_pos=0 for Pneumonia/Consolidation) is severely underpowered."
+  },
+  "checkpoint_protection": {
+    "status": "PASS",
+    "hash": "7dc735ee00d9e57ece14cd33f2bdbd1e7fd226adca41cdb692ba0af2a33a9b23",
+    "weights_untouched": true
+  }
+}

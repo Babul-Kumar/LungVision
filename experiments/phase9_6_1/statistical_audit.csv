@@ -1,0 +1,7 @@
+disease,n_samples,n_patients,positives,negatives,prevalence_pct,auroc,auprc,brier_score,ece_uniform_10bin,bootstrap_valid_draws,bootstrap_failed_draws,bootstrap_auroc_mean,bootstrap_auroc_std,bootstrap_auroc_95ci_low,bootstrap_auroc_95ci_high,sample_size_stability_verdict
+Pneumonia,202,200,8,194,3.96,0.5348,0.0769,0.1142,0.2043,1000,0,0.537,0.121,0.2942,0.7669,UNDERPOWERED_EXTREME_VARIANCE
+Pneumothorax,202,200,7,195,3.47,0.6132,0.0586,0.2347,0.3534,1000,0,0.6223,0.1203,0.4052,0.8794,UNDERPOWERED_EXTREME_VARIANCE
+Atelectasis,202,200,75,127,37.13,0.6925,0.5494,0.2187,0.1073,1000,0,0.6924,0.0394,0.6165,0.764,WELL_POWERED
+Edema,202,200,42,160,20.79,0.7371,0.5285,0.1437,0.089,1000,0,0.7384,0.0424,0.6537,0.8223,WELL_POWERED
+Consolidation,202,200,32,170,15.84,0.8028,0.4261,0.2159,0.305,1000,0,0.8041,0.0361,0.7318,0.8758,WELL_POWERED
+Cardiomegaly,202,200,66,136,32.67,0.8028,0.664,0.1771,0.1292,1000,0,0.8037,0.0327,0.7375,0.8655,WELL_POWERED

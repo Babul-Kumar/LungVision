@@ -1,0 +1,8 @@
+disease,cohort,n_total,positives,negatives,prevalence,auroc_direct,auprc_direct,brier_direct,ece_10bin_direct,reported_macro_in_chat,actual_arithmetic_macro,discrepancy_explanation
+Pneumonia,CheXpert Official Validation (Frontal),202,8,194,0.0396,0.5348,0.0769,0.1142,0.2043,0.6698 +- 0.0468,0.6972,Chat message hallucinated 0.6698 +- 0.0468. Exact arithmetic mean across 6 classes is 0.6972.
+Pneumothorax,CheXpert Official Validation (Frontal),202,7,195,0.0347,0.6132,0.0586,0.2347,0.3534,0.6698 +- 0.0468,0.6972,Chat message hallucinated 0.6698 +- 0.0468. Exact arithmetic mean across 6 classes is 0.6972.
+Atelectasis,CheXpert Official Validation (Frontal),202,75,127,0.3713,0.6925,0.5494,0.2187,0.1073,0.6698 +- 0.0468,0.6972,Chat message hallucinated 0.6698 +- 0.0468. Exact arithmetic mean across 6 classes is 0.6972.
+Edema,CheXpert Official Validation (Frontal),202,42,160,0.2079,0.7371,0.5285,0.1437,0.089,0.6698 +- 0.0468,0.6972,Chat message hallucinated 0.6698 +- 0.0468. Exact arithmetic mean across 6 classes is 0.6972.
+Consolidation,CheXpert Official Validation (Frontal),202,32,170,0.1584,0.8028,0.4261,0.2159,0.305,0.6698 +- 0.0468,0.6972,Chat message hallucinated 0.6698 +- 0.0468. Exact arithmetic mean across 6 classes is 0.6972.
+Cardiomegaly,CheXpert Official Validation (Frontal),202,66,136,0.3267,0.8028,0.664,0.1771,0.1292,0.6698 +- 0.0468,0.6972,Chat message hallucinated 0.6698 +- 0.0468. Exact arithmetic mean across 6 classes is 0.6972.
+MACRO_AVERAGE,CheXpert Official Validation (Frontal),202,230,982,0.1898,0.6972,0.3839,0.1841,0.198,0.6698 +- 0.0468,0.6972,Confirmed mathematical mean: 4.183145 / 6 = 0.6972. Chat string 0.6698 was an ungrounded transcription error.
