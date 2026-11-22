@@ -1,0 +1,67 @@
+{
+  "audit_phase": "Phase 9.7.5",
+  "timestamp_utc": "2026-11-22T06:41:34Z",
+  "overall_status": "PASS",
+  "summary": {
+    "total_verifications": 9,
+    "passed_verifications": 9,
+    "failed_verifications": 0,
+    "blocked_verifications": 0
+  },
+  "verifications": [
+    {
+      "id": "CHECK_1_CHECKPOINT_INTEGRITY",
+      "name": "Cryptographic Checkpoint Immutability",
+      "status": "PASS",
+      "details": "Phase 7 (7dc735ee...) and DenseNet121 NIH (8d3690cd...) SHA-256 digests verified identical before and after audit."
+    },
+    {
+      "id": "CHECK_2_HISTORICAL_AUROC_RECONCILIATION",
+      "name": "Macro AUROC Discrepancy Reconciliation",
+      "status": "PASS",
+      "details": "Reconciled NIH Val (0.8197), NIH Test (0.7824), and CheXpert (0.6972) to exact datasets, sample counts, and derivations."
+    },
+    {
+      "id": "CHECK_3_ATELECTASIS_FAILURE_RECONCILIATION",
+      "name": "Atelectasis Compound Failure Reconciliation",
+      "status": "PASS",
+      "details": "Mathematically explained all four historical values: 13.61% (legacy NIH), 9.90% (F1-optimal), 9.02% (Balanced Youden), and 4.26% (original 0.50 dual-flag)."
+    },
+    {
+      "id": "CHECK_4_FAIR_CROSS_MODEL_COMPARISON",
+      "name": "Fair Comparison of Both Frozen Models",
+      "status": "PASS",
+      "details": "Evaluated both models on identical cohorts (NIH Test & CheXpert) reporting AUROC, AUPRC, Sens, Spec, Prec, F1, Brier, ECE with 95% CIs."
+    },
+    {
+      "id": "CHECK_5_PATIENT_CLUSTERED_BOOTSTRAP",
+      "name": "Patient-Clustered Statistical Resampling",
+      "status": "PASS",
+      "details": "Completed B=1,000 patient-level bootstrap resamplings across 2,797 NIH patients and 200 CheXpert patients (seed=42)."
+    },
+    {
+      "id": "CHECK_6_INSUFFICIENT_EVIDENCE_GOVERNANCE",
+      "name": "Honest Interval Statistical Governance",
+      "status": "PASS",
+      "details": "Strictly classified Pneumonia (0.5348) and Pneumothorax (0.6132) on CheXpert as INSUFFICIENT_EVIDENCE rather than sub-random proof."
+    },
+    {
+      "id": "CHECK_7_CALIBRATION_COMPARISON",
+      "name": "Multi-Method Calibration Analysis",
+      "status": "PASS",
+      "details": "Compared Uncalibrated, Global Temp, Per-Class Temp, and Isotonic Regression across both cohorts."
+    },
+    {
+      "id": "CHECK_8_EXTERNAL_READINESS_ADAPTERS",
+      "name": "External Dataset Validation Readiness",
+      "status": "PASS",
+      "details": "Documented MIMIC-CXR and PadChest adapters with formal DUA access requirements (BLOCKED status recorded without bypassing)."
+    },
+    {
+      "id": "CHECK_9_ZERO_WEIGHT_MODIFICATION",
+      "name": "Zero Retraining & Research-Use-Only Governance",
+      "status": "PASS",
+      "details": "Zero fine-tuning, no threshold fitting on external test labels, and zero clinical claims."
+    }
+  ]
+}

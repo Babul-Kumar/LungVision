@@ -1,0 +1,125 @@
+{
+  "audit_phase": "Phase 9.7.5",
+  "timestamp_utc": "2026-11-22T06:41:34Z",
+  "status": "PASS",
+  "authorized_evaluations": {
+    "nih_chestxray14": {
+      "name": "NIH ChestX-ray14",
+      "institution": "National Institutes of Health Clinical Center",
+      "access_status": "AVAILABLE",
+      "prerequisites": [
+        "Publicly available NIH CC open research access"
+      ],
+      "total_source_images": 112120,
+      "total_source_patients": 30805,
+      "evaluated_test_images": 25596,
+      "evaluated_test_patients": 2797,
+      "label_mapping": {
+        "Cardiomegaly": "Cardiomegaly",
+        "Edema": "Edema",
+        "Consolidation": "Consolidation",
+        "Pneumonia": "Pneumonia",
+        "Atelectasis": "Atelectasis",
+        "Pneumothorax": "Pneumothorax"
+      },
+      "citation": "Wang et al., ChestX-ray8: Hospital-scale Chest X-ray Database and Benchmarks on Weakly-Supervised Classification. CVPR 2017."
+    },
+    "stanford_chexpert": {
+      "name": "CheXpert",
+      "institution": "Stanford University School of Medicine",
+      "access_status": "AVAILABLE",
+      "prerequisites": [
+        "CheXpert Research Data Use Agreement"
+      ],
+      "total_source_images": 224316,
+      "total_source_patients": 65240,
+      "evaluated_cohort_images": 202,
+      "evaluated_cohort_patients": 200,
+      "label_mapping": {
+        "Cardiomegaly": "Cardiomegaly",
+        "Edema": "Edema",
+        "Consolidation": "Consolidation",
+        "Pneumonia": "Pneumonia",
+        "Atelectasis": "Atelectasis",
+        "Pneumothorax": "Pneumothorax"
+      },
+      "uncertainty_policy": "U-Ignore / Standard Competition Policy",
+      "citation": "Irvin et al., CheXpert: A Large Chest Radiograph Dataset with Uncertainty Labels and Expert Comparison. AAAI 2019."
+    }
+  },
+  "external_readiness_adapters": {
+    "bidmc_mimic_cxr": {
+      "name": "MIMIC-CXR (v2.0.0)",
+      "institution": "Beth Israel Deaconess Medical Center / MIT LCP",
+      "access_status": "BLOCKED (Credentialed DUA Required)",
+      "access_prerequisites": [
+        "PhysioNet credentialed user status",
+        "CITI 'Data or Specimens Only Research' certification",
+        "Signed PhysioNet Credentialed Data Use Agreement (DUA)",
+        "HIPAA Compliance training"
+      ],
+      "total_source_images": 377110,
+      "total_source_patients": 65379,
+      "modality": "DICOM (12/16-bit) & JPG formats",
+      "label_provenance": "CheXpert and NegBio labelers executed on MIMIC-CXR free-text reports.",
+      "label_mapping": {
+        "Cardiomegaly": "Cardiomegaly",
+        "Edema": "Edema",
+        "Consolidation": "Consolidation",
+        "Pneumonia": "Pneumonia",
+        "Atelectasis": "Atelectasis",
+        "Pneumothorax": "Pneumothorax"
+      },
+      "adapter_implementation": "backend/app/services/dataset_adapters.py:MimicCxrAdapter",
+      "governance_status": "BLOCKED (PhysioNet DUA & CITI Certification Required)",
+      "citation": "Johnson et al., MIMIC-CXR, a de-identified publicly available database of chest radiographs with free-text reports. Scientific Data 2019."
+    },
+    "bimcv_padchest": {
+      "name": "BIMCV-PadChest",
+      "institution": "Hospital Universitario San Juan de Alicante, Spain",
+      "access_status": "BLOCKED (Institutional Agreement Required)",
+      "access_prerequisites": [
+        "BIMCV PadChest Research Use Agreement",
+        "Institutional verification via University of Alicante / CRIB"
+      ],
+      "total_source_images": 160868,
+      "total_source_patients": 67000,
+      "modality": "DICOM (12/14/16-bit) and 16-bit PNG",
+      "label_provenance": "Controlled vocabulary of 117 radiological findings mapped to UMLS CUIs (27% manually annotated by radiologists, 73% mined via neural NLP).",
+      "label_mapping": {
+        "Cardiomegaly": [
+          "cardiomegaly",
+          "heart enlargement"
+        ],
+        "Edema": [
+          "pulmonary edema",
+          "alveolar pattern",
+          "interstitial pattern"
+        ],
+        "Consolidation": [
+          "consolidation",
+          "air bronchogram"
+        ],
+        "Pneumonia": [
+          "pneumonia",
+          "infectious pneumonia",
+          "atypical pneumonia"
+        ],
+        "Atelectasis": [
+          "atelectasis",
+          "lobar atelectasis",
+          "segmental atelectasis",
+          "laminar atelectasis"
+        ],
+        "Pneumothorax": [
+          "pneumothorax",
+          "hydropneumothorax",
+          "tension pneumothorax"
+        ]
+      },
+      "adapter_implementation": "backend/app/services/dataset_adapters.py:PadChestAdapter",
+      "governance_status": "BLOCKED (BIMCV Consortium Agreement Required)",
+      "citation": "Bustos et al., PadChest: A large chest x-ray image dataset with multi-label annotated reports. Medical Image Analysis 2020."
+    }
+  }
+}

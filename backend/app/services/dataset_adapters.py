@@ -319,3 +319,8 @@ def get_adapter(name: str, uncertainty_policy: UncertaintyPolicy = UncertaintyPo
         return PadChestAdapter(uncertainty_policy=uncertainty_policy)
     else:
         raise ValueError(f"Unknown dataset adapter name: {name}")
+
+
+# Alias for backwards compatibility
+NihChestXray14Adapter = NIHAdapter
+
