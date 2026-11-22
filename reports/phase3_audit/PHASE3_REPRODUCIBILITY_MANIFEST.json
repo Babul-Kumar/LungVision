@@ -1,0 +1,55 @@
+{
+  "audit_phase": "Phase 3 Independent Statistical Validation & Calibration Reassessment",
+  "timestamp_utc": "2026-11-22T14:43:22.722481+00:00",
+  "git_branch": "phase3-audit",
+  "git_commit": "e6a2c90833267ee7f215fac1fdcbc36e36fc0370",
+  "execution_environment": {
+    "platform": "win32",
+    "python_version": "3.14.7 (tags/v3.14.7:823f032, Aug  5 2026, 10:51:32) [MSC v.1944 64 bit (AMD64)]",
+    "pytorch_version": "2.14.1+cpu",
+    "cuda_available": false
+  },
+  "model_checkpoint": {
+    "path": "models/multiscale_densenet121/msd121_224_weighted_bce_direct.pth",
+    "expected_sha256": "7dc735ee00d9e57ece14cd33f2bdbd1e7fd226adca41cdb692ba0af2a33a9b23",
+    "verified_sha256": "7dc735ee00d9e57ece14cd33f2bdbd1e7fd226adca41cdb692ba0af2a33a9b23",
+    "sha256_match": true,
+    "parameter_count": 8071942
+  },
+  "datasets": {
+    "nih_validation_predictions": {
+      "path": "research/chexpert_nih_eval/nih_validation_predictions.csv",
+      "sha256": "620584104cc6466df2901d1cc3c6c6cf5ef5984c34345bdf16c2e16d9c00ded4",
+      "total_images": 13501,
+      "unique_patients": 4202
+    },
+    "chexpert_external_predictions": {
+      "path": "research/chexpert_nih_eval/chexpert_external_predictions.csv",
+      "sha256": "182eac8f3256a5fe13fa3fc4af281450856bfaac763fdd8de3d59c86e9667423",
+      "total_images": 202,
+      "unique_patients": 200
+    }
+  },
+  "calibration_split": {
+    "methodology": "Patient-Grouped GroupShuffleSplit (50/50)",
+    "random_seed": 42,
+    "calibration_patients": 2101,
+    "evaluation_patients": 2101,
+    "patient_overlap": 0
+  },
+  "generated_artifacts": [
+    "reports/phase3_audit/PHASE3_STATISTICAL_REPRODUCTION.md",
+    "reports/phase3_audit/CARDIOMEGALY_PROBABILITY_SLICE_AUDIT.csv",
+    "reports/phase3_audit/PHASE3_CALIBRATION_AUDIT.md",
+    "reports/phase3_audit/CALIBRATION_COMPARISON.csv",
+    "reports/phase3_audit/PHASE3_OPERATING_POINT_AUDIT.csv",
+    "reports/phase3_audit/PHASE3_EXTERNAL_VALIDATION.md",
+    "reports/phase3_audit/ASPECT_RATIO_EXPERIMENT_DESIGN.md",
+    "reports/phase3_audit/PHASE3_FINAL_RESEARCH_VERDICT.md",
+    "reports/phase3_audit/PHASE3_REPRODUCIBILITY_MANIFEST.json",
+    "reports/phase3_audit/plots/cardiomegaly_probability_slice_distribution.png",
+    "reports/phase3_audit/plots/reliability_diagrams_calibration.png",
+    "reports/phase3_audit/plots/roc_pr_curves_nih_validation.png",
+    "reports/phase3_audit/plots/chexpert_external_validation_roc.png"
+  ]
+}
