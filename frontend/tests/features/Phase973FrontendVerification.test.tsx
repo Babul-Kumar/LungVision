@@ -132,6 +132,10 @@ describe('Phase 9.7.3 Frontend Production Verification', () => {
     const fileInput = screen.getByTestId('xray-file-input');
     fireEvent.change(fileInput, { target: { files: [file] } });
 
+    // Select Phase 7 MultiScale
+    const phase7Btn = screen.getByText('Phase 7 MultiScale');
+    fireEvent.click(phase7Btn);
+
     // Click Analyze button
     const analyzeBtn = screen.getByText(/Analyze with Phase 7 MultiScale/i);
     fireEvent.click(analyzeBtn);
@@ -168,6 +172,10 @@ describe('Phase 9.7.3 Frontend Production Verification', () => {
     const file = new File(['dummy-xray-content'], 'test_cxr.png', { type: 'image/png' });
     const fileInput = screen.getByTestId('xray-file-input');
     fireEvent.change(fileInput, { target: { files: [file] } });
+
+    // Select Phase 7 MultiScale
+    const phase7Btn = screen.getByText('Phase 7 MultiScale');
+    fireEvent.click(phase7Btn);
 
     // Request 1 fired and is in-flight
     const analyzeBtn = screen.getByText(/Analyze with Phase 7 MultiScale/i);

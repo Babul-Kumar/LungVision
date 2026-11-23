@@ -36,7 +36,7 @@ export const XrayPage: React.FC = () => {
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [activeModelType, setActiveModelType] = useState<'multilabel' | 'binary'>('multilabel');
   const [multilabelModelId, setMultilabelModelId] = useState<string>(
-    'lungvision_phase7_msd121_224_direct'
+    'lungvision_phase10a_msd121_224_direct'
   );
   const [operatingPoint, setOperatingPoint] = useState<string>('operating_point_A_f1_optimal');
   const activeRequestIdRef = useRef<number>(0);
@@ -468,7 +468,29 @@ export const XrayPage: React.FC = () => {
                 <label className="text-[11px] font-semibold text-[#5e4b75] uppercase tracking-wider block">
                   Select 6-Disease Classifier:
                 </label>
-                <div className="grid grid-cols-2 gap-2">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (multilabelModelId !== 'lungvision_phase10a_msd121_224_direct') {
+                        activeRequestIdRef.current++;
+                        setMultilabelModelId('lungvision_phase10a_msd121_224_direct');
+                        setOperatingPoint('operating_point_A_f1_optimal');
+                        setMultiLabelResult(null);
+                      }
+                    }}
+                    className={`p-2.5 rounded-lg border text-left text-xs transition-all ${
+                      multilabelModelId === 'lungvision_phase10a_msd121_224_direct'
+                        ? 'border-amber-500 bg-amber-50 text-amber-950 font-semibold ring-1 ring-amber-400'
+                        : 'border-[#e2e8f0] text-[#5e4b75] hover:border-amber-400 hover:text-[#1a082e] hover:bg-slate-50'
+                    }`}
+                  >
+                    <div className="font-semibold text-amber-900 flex items-center justify-between">
+                      <span>Phase 10A MultiScale</span>
+                      <span className="text-[9px] bg-amber-200 text-amber-950 px-1 py-0.5 rounded font-mono font-bold">PRIMARY</span>
+                    </div>
+                    <div className="text-[10px] text-[#5e4b75] mt-0.5">8.07M params · AUROC 0.9522</div>
+                  </button>
                   <button
                     type="button"
                     onClick={() => {
@@ -487,7 +509,7 @@ export const XrayPage: React.FC = () => {
                   >
                     <div className="font-semibold text-amber-900 flex items-center justify-between">
                       <span>Phase 7 MultiScale</span>
-                      <span className="text-[9px] bg-amber-200 text-amber-950 px-1 py-0.5 rounded font-mono font-bold">SOTA</span>
+                      <span className="text-[9px] bg-slate-200 text-slate-800 px-1 py-0.5 rounded font-mono font-bold">ROLLBACK</span>
                     </div>
                     <div className="text-[10px] text-[#5e4b75] mt-0.5">8.07M params · AUROC 0.8197</div>
                   </button>
@@ -508,7 +530,7 @@ export const XrayPage: React.FC = () => {
                     }`}
                   >
                     <div className="font-semibold text-amber-900">DenseNet121 NIH</div>
-                    <div className="text-[10px] text-[#5e4b75] mt-0.5">6.96M params · Frozen NIH</div>
+                    <div className="text-[10px] text-[#5e4b75] mt-0.5">6.96M params · Baseline</div>
                   </button>
                 </div>
 
@@ -531,7 +553,7 @@ export const XrayPage: React.FC = () => {
                     }}
                     className="w-full text-xs font-mono bg-white border border-[#cbd5e1] rounded-lg px-2.5 py-1.5 text-[#1a082e] focus:outline-none focus:ring-1 focus:ring-amber-500 shadow-xs"
                   >
-                    {multilabelModelId === 'lungvision_phase7_msd121_224_direct' ? (
+                    {multilabelModelId.includes('msd121') ? (
                       <>
                         <option value="operating_point_A_f1_optimal">
                           Operating Point A: Validation F1-Optimal (Recommended)
@@ -609,7 +631,7 @@ export const XrayPage: React.FC = () => {
                 <span>
                   {isLoading
                     ? 'Computing Neural Probabilities...'
-                    : `Analyze with ${activeModelType === 'multilabel' ? (multilabelModelId === 'lungvision_phase7_msd121_224_direct' ? 'Phase 7 MultiScale' : 'DenseNet121 NIH') : (binaryModelId === 'original_resnet18' ? 'Original ResNet18' : 'Blur-Augmented ResNet18')}`}
+                    : `Analyze with ${activeModelType === 'multilabel' ? (multilabelModelId === 'lungvision_phase10a_msd121_224_direct' ? 'Phase 10A MultiScale' : multilabelModelId === 'lungvision_phase7_msd121_224_direct' ? 'Phase 7 MultiScale' : 'DenseNet121 NIH') : (binaryModelId === 'original_resnet18' ? 'Original ResNet18' : 'Blur-Augmented ResNet18')}`}
                 </span>
               </Button>
             </div>

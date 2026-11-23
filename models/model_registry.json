@@ -55,6 +55,44 @@
                 "achieved_specificity": 0.8222222222222222
             }
         },
+        "lungvision_phase10a_msd121_224_direct": {
+            "checkpoint_epoch": 8,
+            "validation_macro_auc": 0.9521830541546055,
+            "architecture": "MultiScaleDenseNet121",
+            "number_of_parameters": 8071942,
+            "checkpoint": "models/multiscale_densenet121/phase10A_best.pth",
+            "sha256": "cbea088f0420b6a92b75a5f6583bd472b67fb723e5cf81682f3cd9a96c30bb0e",
+            "status": "production_candidate_validated",
+            "image_size": [
+                224,
+                224
+            ],
+            "preprocessing": "direct",
+            "labels": [
+                "Cardiomegaly",
+                "Edema",
+                "Consolidation",
+                "Pneumonia",
+                "Atelectasis",
+                "Pneumothorax"
+            ],
+            "thresholds": {
+                "Cardiomegaly": 0.50,
+                "Edema": 0.50,
+                "Consolidation": 0.50,
+                "Pneumonia": 0.50,
+                "Atelectasis": 0.50,
+                "Pneumothorax": 0.50
+            },
+            "per_disease_auc": {
+                "Cardiomegaly": 0.9870,
+                "Edema": 0.9704,
+                "Consolidation": 0.9385,
+                "Pneumonia": 0.9689,
+                "Atelectasis": 0.9599,
+                "Pneumothorax": 0.8883
+            }
+        },
         "lungvision_phase7_msd121_224_direct": {
             "checkpoint_epoch": 4,
             "validation_macro_auc": 0.8197257752392035,

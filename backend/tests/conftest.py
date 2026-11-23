@@ -30,9 +30,11 @@ def client():
 
 @pytest.fixture
 def sample_xray_png_bytes() -> bytes:
-    """Generates a synthetic 224x224 grayscale chest X-ray image in PNG format."""
-    # Create realistic gradient image simulating thoracic exposure
-    img = Image.new("L", (224, 224), color=128)
+    """Generates a synthetic 224x224 grayscale chest X-ray image in PNG format with realistic contrast."""
+    import numpy as np
+    x = np.linspace(30, 220, 224, dtype=np.uint8)
+    arr = np.tile(x, (224, 1))
+    img = Image.fromarray(arr, mode="L")
     buf = io.BytesIO()
     img.save(buf, format="PNG")
     return buf.getvalue()
@@ -40,8 +42,12 @@ def sample_xray_png_bytes() -> bytes:
 
 @pytest.fixture
 def sample_xray_rgb_jpeg_bytes() -> bytes:
-    """Generates a synthetic 3-channel 256x256 RGB JPEG image."""
-    img = Image.new("RGB", (256, 256), color=(100, 100, 100))
+    """Generates a synthetic 3-channel 256x256 RGB JPEG image with realistic contrast."""
+    import numpy as np
+    x = np.linspace(40, 210, 256, dtype=np.uint8)
+    arr = np.tile(x, (256, 1))
+    rgb_arr = np.stack([arr, arr, arr], axis=-1)
+    img = Image.fromarray(rgb_arr, mode="RGB")
     buf = io.BytesIO()
     img.save(buf, format="JPEG")
     return buf.getvalue()

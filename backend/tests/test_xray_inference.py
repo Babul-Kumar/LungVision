@@ -15,7 +15,7 @@ EXPECTED_6_DISEASES = [
 def test_multilabel_xray_inference_png(client, sample_xray_png_bytes):
     """Verifies complete multi-label DenseNet121 inference on PNG input."""
     files = {"file": ("test_chest.png", sample_xray_png_bytes, "image/png")}
-    response = client.post("/api/v1/xray/predict", files=files)
+    response = client.post("/api/v1/xray/predict", files=files, data={"model_id": "densenet121_nih_6disease"})
     
     assert response.status_code == status.HTTP_200_OK
     data = response.json()
@@ -109,7 +109,7 @@ def test_multilabel_xray_inference_real_radiograph(client):
         real_img_bytes = fp.read()
     
     files = {"file": ("vindr_chest_xray.png", real_img_bytes, "image/png")}
-    response = client.post("/api/v1/xray/predict", files=files)
+    response = client.post("/api/v1/xray/predict", files=files, data={"model_id": "densenet121_nih_6disease"})
     
     assert response.status_code == status.HTTP_200_OK
     data = response.json()

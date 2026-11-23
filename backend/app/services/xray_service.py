@@ -55,10 +55,12 @@ class XRayService:
     """Handles 2D chest radiograph inference and calibrated thresholding."""
 
     def __init__(self):
-        self.nih_thresholds = self._load_nih_thresholds()
+        # Strictly scope NIH CSV thresholds to the legacy densenet121_nih_6disease baseline.
+        # CRITICAL ARCHITECTURAL BOUNDARY: These thresholds are NEVER applied to Phase 7 MultiScale models.
+        self._legacy_densenet_nih_thresholds = self._load_legacy_nih_thresholds()
 
-    def _load_nih_thresholds(self) -> Dict[str, float]:
-        """Loads thresholds from CSV if available, otherwise uses verified constants."""
+    def _load_legacy_nih_thresholds(self) -> Dict[str, float]:
+        """Loads thresholds strictly scoped to densenet121_nih_6disease if available."""
         csv_path = settings.NIH_VALIDATION_THRESHOLDS_PATH
         if csv_path.exists():
             try:
@@ -70,7 +72,10 @@ class XRayService:
                         thresh = row.get("Best_Threshold")
                         if disease and thresh:
                             thresholds[disease] = float(thresh)
-                logger.info(f"Loaded {len(thresholds)} calibrated thresholds from {csv_path}")
+                logger.info(
+                    f"Loaded {len(thresholds)} baseline thresholds from {csv_path} "
+                    f"(strictly scoped to densenet121_nih_6disease model only; NOT applied to Phase 7 MultiScale)"
+                )
                 return thresholds
             except Exception as e:
                 logger.warning(f"Error reading thresholds CSV ({e}), using default verified constants.")
@@ -79,7 +84,7 @@ class XRayService:
     def predict_multilabel(
         self,
         image_bytes: bytes,
-        model_id: str = "lungvision_phase7_msd121_224_direct",
+        model_id: str = "lungvision_phase10a_msd121_224_direct",
         operating_point: Optional[str] = None,
         generate_cam: bool = False,
         cam_target_disease: Optional[str] = None
@@ -87,7 +92,7 @@ class XRayService:
         """Executes 6-disease multi-label classification on a chest radiograph.
         
         Routes explicitly to the verified ModelConfiguration. Fails closed on unknown models.
-        Populates all Phase 9.7.2 transparency fields.
+        Populates all Phase 9.7.2 / Phase 10A transparency fields.
         """
         start_time = time.perf_counter()
 
@@ -95,10 +100,10 @@ class XRayService:
         config = resolve_model_configuration(model_id)
         op_id, active_thresholds = resolve_operating_point(config, operating_point)
 
-        # 2. Route to Phase 7 MultiScaleDenseNet121 if requested
-        if config.canonical_id == "lungvision_phase7_msd121_224_direct":
+        # 2. Route to MultiScaleDenseNet121 (Phase 10A or Phase 7) if requested
+        if config.canonical_id in ("lungvision_phase10a_msd121_224_direct", "lungvision_phase7_msd121_224_direct"):
             from backend.app.inference.prediction_engine import prediction_engine
-            from backend.app.inference.calibration import OperatingPoint
+            from backend.app.inference.calibration import OperatingPoint, apply_temperature_scaling
 
             # Map operating point to Enum if valid
             op_enum = None
@@ -109,12 +114,17 @@ class XRayService:
 
             res = prediction_engine.predict(
                 image_bytes,
+                model_id=config.canonical_id,
                 operating_point=op_enum,
                 generate_cam=generate_cam,
                 cam_target_disease=cam_target_disease
             )
             if res.get("status") == "REJECTED":
-                raise ValueError(res.get("error", "Image rejected by quality screening"))
+                from backend.app.core.errors import FileValidationError
+                raise FileValidationError(
+                    res.get("error", "Image rejected by quality screening"),
+                    details=res.get("quality_report")
+                )
 
             elapsed_ms = (time.perf_counter() - start_time) * 1000.0
             predictions_dict: Dict[str, DiseasePrediction] = {}
@@ -128,17 +138,20 @@ class XRayService:
             thresholds_map: Dict[str, float] = {}
             predicted_labels_map: Dict[str, bool] = {}
 
+            # Apply validated per-class temperature scaling
+            cal_scaled_map = apply_temperature_scaling(raw_logits_map)
+
             for disease in config.class_names:
                 detail = res["findings"].get(disease, {})
                 prob = float(detail.get("probability", 0.0))
-                thresh = float(active_thresholds.get(disease, detail.get("threshold", 0.50)))
-                flag = bool(prob >= thresh)
+                thresh = float(detail.get("threshold", active_thresholds.get(disease, 0.50)))
+                flag = bool(detail.get("is_positive", prob >= thresh))
                 conf_level = detail.get("confidence_level")
-                margin_val = round(prob - thresh, 4)
+                margin_val = detail.get("margin", round(prob - thresh, 4))
                 clin_note = detail.get("clinical_note")
 
                 raw_probs_map[disease] = round(prob, 6)
-                cal_probs_map[disease] = round(prob, 6)
+                cal_probs_map[disease] = round(cal_scaled_map.get(disease, prob), 6)
                 thresholds_map[disease] = round(thresh, 6)
                 predicted_labels_map[disease] = flag
 
@@ -231,7 +244,7 @@ class XRayService:
         for idx, disease in enumerate(config.class_names):
             l_val = float(logits_arr[idx])
             p_val = float(probs_arr[idx])
-            thresh = float(active_thresholds.get(disease, DEFAULT_NIH_THRESHOLDS.get(disease, 0.50)))
+            thresh = float(active_thresholds.get(disease, self._legacy_densenet_nih_thresholds.get(disease, DEFAULT_NIH_THRESHOLDS.get(disease, 0.50))))
             flag = bool(p_val >= thresh)
 
             raw_logits_map[disease] = round(l_val, 6)

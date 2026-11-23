@@ -1,5 +1,5 @@
 """
-LungVision AI — Phase 7 Clinical Prediction & Model Governance Endpoints.
+LungVision AI — Phase 10A / MultiScaleDenseNet121 Clinical Prediction & Model Governance Endpoints.
 
 Provides:
 - POST /api/v1/predictions: End-to-end multi-label thoracic disease inference with
@@ -21,13 +21,13 @@ from backend.app.inference.calibration import OperatingPoint
 from backend.app.inference.prediction_engine import prediction_engine
 
 
-router = APIRouter(tags=["Phase 7 Clinical Prediction Engine"])
+router = APIRouter(tags=["MultiScaleDenseNet121 Clinical Prediction Engine"])
 
 
 @router.post(
     "/predictions",
     status_code=status.HTTP_200_OK,
-    summary="Phase 7 MultiScaleDenseNet121 Clinical Inference"
+    summary="MultiScaleDenseNet121 Clinical Inference"
 )
 async def predict_phase7(
     file: UploadFile = File(..., description="Frontal thoracic radiograph (DICOM, PNG, JPEG, WebP)"),
@@ -47,7 +47,7 @@ async def predict_phase7(
     """
     Executes end-to-end clinical inference pipeline:
     1. Pre-inference quality and plausibility screening.
-    2. Exact Phase 7 deterministic preprocessing.
+    2. Deterministic preprocessing.
     3. MultiScaleDenseNet121 forward pass (8,071,942 parameters).
     4. Calibrated threshold application and margin assessment.
     5. Uncertainty quantification and clinical recommendation.

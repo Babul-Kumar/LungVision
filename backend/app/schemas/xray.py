@@ -47,7 +47,14 @@ class XRayMultiLabelResponse(StandardResponse):
     class_names: Optional[List[str]] = Field(None, description="Ordered class labels emitted by the model")
     raw_logits: Optional[Dict[str, float]] = Field(None, description="Pre-sigmoid logit activations per disease")
     raw_probabilities: Optional[Dict[str, float]] = Field(None, description="Independent sigmoid probabilities per disease")
-    calibrated_probabilities: Optional[Dict[str, float]] = Field(None, description="Calibrated probabilities per disease")
+    calibrated_probabilities: Optional[Dict[str, float]] = Field(
+        None,
+        description=(
+            "Per-class temperature-scaled probabilities (Phase 9.6 calibration transfer parameters "
+            "fitted on NIH validation cohort). Distinct from raw_probabilities; preserves ranking "
+            "invariance while mitigating empirical overconfidence."
+        )
+    )
     thresholds: Optional[Dict[str, float]] = Field(None, description="Applied decision cutoffs per disease")
     predicted_labels: Optional[Dict[str, bool]] = Field(None, description="Binary classification flags (p >= threshold)")
 

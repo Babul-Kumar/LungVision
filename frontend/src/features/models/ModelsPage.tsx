@@ -17,7 +17,7 @@ import { useAppStore } from '@/store/useAppStore';
 export const ModelsPage: React.FC = () => {
   const { readiness, fetchHealth } = useAppStore();
   const [models, setModels] = useState<ModelInfo[]>([]);
-  const [selectedModelId, setSelectedModelId] = useState<string>('densenet121_nih_6disease');
+  const [selectedModelId, setSelectedModelId] = useState<string>('lungvision_phase10a_msd121_224_direct');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -409,6 +409,10 @@ export const ModelsPage: React.FC = () => {
                                   ? label === 'Abnormal'
                                     ? `Calibrated at 90.0% Target Sensitivity on IN-CXR validation split (Spec: ${((selectedModel.calibration?.achieved_specificity ?? (selectedModel.id.includes('augmented') ? 0.8222 : 0.7952)) * 100).toFixed(1)}%)`
                                     : 'Negative triage class assigned when P(Abnormal) < operating threshold'
+                                  : selectedModel.id.includes('phase10a')
+                                  ? 'Phase 10A fine-tuned operating point (pooled NIH + CheXpert Macro AUROC 0.9522)'
+                                  : selectedModel.id.includes('phase7')
+                                  ? 'Phase 7 multi-scale validation operating point (Macro AUROC 0.8197)'
                                   : activeThresholdTab === 'A'
                                   ? 'NIH validation set empirical Youden J optimization (Locked in Live Backend)'
                                   : activeThresholdTab === 'B'

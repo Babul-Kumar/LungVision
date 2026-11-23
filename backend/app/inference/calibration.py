@@ -75,6 +75,31 @@ PHASE7_BRIER_SCORES: Dict[str, float] = {
     "Pneumothorax": 0.117270
 }
 
+# Empirically validated per-class temperature scaling parameters (Phase 9.6 external transfer audit)
+# Optimized via NLL minimization on NIH validation cohort (13,501 images), benchmarked on Stanford CheXpert (N=202)
+# Preserves 100% discriminative ranking (Delta AUROC = 0.0000) while resolving overconfidence
+PHASE7_PER_CLASS_TEMPERATURES: Dict[str, float] = {
+    "Cardiomegaly": 1.521901,
+    "Edema": 1.301662,
+    "Consolidation": 1.342916,
+    "Pneumonia": 0.830720,
+    "Atelectasis": 1.469927,
+    "Pneumothorax": 1.002794,
+}
+
+
+def apply_temperature_scaling(logits_map: Dict[str, float]) -> Dict[str, float]:
+    """Applies Phase 9.6 validated per-class temperature scaling to raw logits.
+    
+    Transforms raw uncalibrated logit z -> sigma(z / T_c).
+    """
+    calibrated = {}
+    for disease, logit in logits_map.items():
+        t_val = PHASE7_PER_CLASS_TEMPERATURES.get(disease, 1.0)
+        p = 1.0 / (1.0 + np.exp(-logit / t_val))
+        calibrated[disease] = float(p)
+    return calibrated
+
 # Per-disease validation metrics (AUROC / AUPRC at 0.50 baseline)
 PHASE7_VALIDATION_METRICS: Dict[str, Dict[str, float]] = {
     "Cardiomegaly": {"auroc": 0.8857, "auprc": 0.2320, "sensitivity": 0.6778, "specificity": 0.8965},

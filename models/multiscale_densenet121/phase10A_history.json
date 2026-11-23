@@ -1,0 +1,554 @@
+[
+  {
+    "epoch": 1,
+    "train_loss": 0.4833342571159204,
+    "validation_loss": 0.6812565582515447,
+    "macro_auroc": 0.9427398541817787,
+    "macro_auprc": 0.7996624948581298,
+    "sensitivity_at_90_specificity": {
+      "Cardiomegaly": 0.9729622266401591,
+      "Edema": 0.9304941743672157,
+      "Consolidation": 0.7951030927835051,
+      "Pneumonia": 0.9130434782608695,
+      "Atelectasis": 0.8717456837489723,
+      "Pneumothorax": 0.5295530994714079
+    },
+    "sensitivity_at_95_specificity": {
+      "Cardiomegaly": 0.9248508946322067,
+      "Edema": 0.7274005624748895,
+      "Consolidation": 0.7152061855670103,
+      "Pneumonia": 0.8695652173913043,
+      "Atelectasis": 0.8194025760482324,
+      "Pneumothorax": 0.3546371936568957
+    },
+    "per_class": {
+      "Cardiomegaly": {
+        "AUROC": 0.9839908100836084,
+        "AUPRC": 0.9474160898897017,
+        "observed": 10656,
+        "positives": 2515,
+        "negatives": 8141
+      },
+      "Edema": {
+        "AUROC": 0.9609984736952486,
+        "AUPRC": 0.9065230086440047,
+        "observed": 13932,
+        "positives": 4978,
+        "negatives": 8954
+      },
+      "Consolidation": {
+        "AUROC": 0.9257564980253707,
+        "AUPRC": 0.7568262432318783,
+        "observed": 10759,
+        "positives": 1552,
+        "negatives": 9207
+      },
+      "Pneumonia": {
+        "AUROC": 0.9640250390160132,
+        "AUPRC": 0.7466402569335313,
+        "observed": 8139,
+        "positives": 552,
+        "negatives": 7587
+      },
+      "Atelectasis": {
+        "AUROC": 0.9533614523692931,
+        "AUPRC": 0.928653096619148,
+        "observed": 10481,
+        "positives": 3649,
+        "negatives": 6832
+      },
+      "Pneumothorax": {
+        "AUROC": 0.868306851901139,
+        "AUPRC": 0.5119162738305153,
+        "observed": 14010,
+        "positives": 2081,
+        "negatives": 11929
+      }
+    },
+    "learning_rate": 1e-05,
+    "duration_seconds": 1827.97261095047
+  },
+  {
+    "epoch": 2,
+    "train_loss": 0.42272819762304426,
+    "validation_loss": 0.6423730403235384,
+    "macro_auroc": 0.947226875653394,
+    "macro_auprc": 0.8137688390784369,
+    "sensitivity_at_90_specificity": {
+      "Cardiomegaly": 0.9781312127236581,
+      "Edema": 0.9393330654881479,
+      "Consolidation": 0.8021907216494846,
+      "Pneumonia": 0.9221014492753623,
+      "Atelectasis": 0.8783228281721019,
+      "Pneumothorax": 0.573282075925036
+    },
+    "sensitivity_at_95_specificity": {
+      "Cardiomegaly": 0.9332007952286282,
+      "Edema": 0.7836480514262756,
+      "Consolidation": 0.7429123711340206,
+      "Pneumonia": 0.8713768115942029,
+      "Atelectasis": 0.8394080570019183,
+      "Pneumothorax": 0.3921191734742912
+    },
+    "per_class": {
+      "Cardiomegaly": {
+        "AUROC": 0.9854243168919172,
+        "AUPRC": 0.9514417560470606,
+        "observed": 10656,
+        "positives": 2515,
+        "negatives": 8141
+      },
+      "Edema": {
+        "AUROC": 0.9661437284067769,
+        "AUPRC": 0.9215828476118031,
+        "observed": 13932,
+        "positives": 4978,
+        "negatives": 8954
+      },
+      "Consolidation": {
+        "AUROC": 0.9315944474117072,
+        "AUPRC": 0.7826859998616595,
+        "observed": 10759,
+        "positives": 1552,
+        "negatives": 9207
+      },
+      "Pneumonia": {
+        "AUROC": 0.96616853198549,
+        "AUPRC": 0.7603856850518461,
+        "observed": 8139,
+        "positives": 552,
+        "negatives": 7587
+      },
+      "Atelectasis": {
+        "AUROC": 0.9571781439911997,
+        "AUPRC": 0.9340899579741546,
+        "observed": 10481,
+        "positives": 3649,
+        "negatives": 6832
+      },
+      "Pneumothorax": {
+        "AUROC": 0.8768520852332733,
+        "AUPRC": 0.5324267879240969,
+        "observed": 14010,
+        "positives": 2081,
+        "negatives": 11929
+      }
+    },
+    "learning_rate": 1e-05,
+    "duration_seconds": 1002.0209589004517
+  },
+  {
+    "epoch": 3,
+    "train_loss": 0.408780465601633,
+    "validation_loss": 0.6234546652873726,
+    "macro_auroc": 0.9489924931994712,
+    "macro_auprc": 0.8195345987873299,
+    "sensitivity_at_90_specificity": {
+      "Cardiomegaly": 0.9801192842942346,
+      "Edema": 0.9433507432703897,
+      "Consolidation": 0.8112113402061856,
+      "Pneumonia": 0.9202898550724637,
+      "Atelectasis": 0.8854480679638257,
+      "Pneumothorax": 0.5881787602114368
+    },
+    "sensitivity_at_95_specificity": {
+      "Cardiomegaly": 0.9391650099403579,
+      "Edema": 0.7830453997589394,
+      "Consolidation": 0.7519329896907216,
+      "Pneumonia": 0.8840579710144928,
+      "Atelectasis": 0.8385859139490272,
+      "Pneumothorax": 0.39692455550216243
+    },
+    "per_class": {
+      "Cardiomegaly": {
+        "AUROC": 0.9864097078260079,
+        "AUPRC": 0.9548718378026819,
+        "observed": 10656,
+        "positives": 2515,
+        "negatives": 8141
+      },
+      "Edema": {
+        "AUROC": 0.9668824489581272,
+        "AUPRC": 0.9230074926419156,
+        "observed": 13932,
+        "positives": 4978,
+        "negatives": 8954
+      },
+      "Consolidation": {
+        "AUROC": 0.9342910523593098,
+        "AUPRC": 0.7966208558722916,
+        "observed": 10759,
+        "positives": 1552,
+        "negatives": 9207
+      },
+      "Pneumonia": {
+        "AUROC": 0.9681040509796505,
+        "AUPRC": 0.7670581347139118,
+        "observed": 8139,
+        "positives": 552,
+        "negatives": 7587
+      },
+      "Atelectasis": {
+        "AUROC": 0.9578591316282475,
+        "AUPRC": 0.9345435355014865,
+        "observed": 10481,
+        "positives": 3649,
+        "negatives": 6832
+      },
+      "Pneumothorax": {
+        "AUROC": 0.8804085674454845,
+        "AUPRC": 0.5411057361916929,
+        "observed": 14010,
+        "positives": 2081,
+        "negatives": 11929
+      }
+    },
+    "learning_rate": 1e-05,
+    "duration_seconds": 924.8350338935852
+  },
+  {
+    "epoch": 4,
+    "train_loss": 0.4088831625021994,
+    "validation_loss": 0.6134741155095454,
+    "macro_auroc": 0.9507819499634816,
+    "macro_auprc": 0.8245491696519301,
+    "sensitivity_at_90_specificity": {
+      "Cardiomegaly": 0.9801192842942346,
+      "Edema": 0.9459622338288469,
+      "Consolidation": 0.8144329896907216,
+      "Pneumonia": 0.9257246376811594,
+      "Atelectasis": 0.886818306385311,
+      "Pneumothorax": 0.5963479096588179
+    },
+    "sensitivity_at_95_specificity": {
+      "Cardiomegaly": 0.9347912524850894,
+      "Edema": 0.8053435114503816,
+      "Consolidation": 0.7474226804123711,
+      "Pneumonia": 0.8822463768115942,
+      "Atelectasis": 0.8394080570019183,
+      "Pneumothorax": 0.4142239308024988
+    },
+    "per_class": {
+      "Cardiomegaly": {
+        "AUROC": 0.9863266781817386,
+        "AUPRC": 0.9539754894592433,
+        "observed": 10656,
+        "positives": 2515,
+        "negatives": 8141
+      },
+      "Edema": {
+        "AUROC": 0.9687737391406261,
+        "AUPRC": 0.9291277498297458,
+        "observed": 13932,
+        "positives": 4978,
+        "negatives": 8954
+      },
+      "Consolidation": {
+        "AUROC": 0.9391325543428969,
+        "AUPRC": 0.808685316753673,
+        "observed": 10759,
+        "positives": 1552,
+        "negatives": 9207
+      },
+      "Pneumonia": {
+        "AUROC": 0.9684379793430027,
+        "AUPRC": 0.7726141865304749,
+        "observed": 8139,
+        "positives": 552,
+        "negatives": 7587
+      },
+      "Atelectasis": {
+        "AUROC": 0.9590969390734879,
+        "AUPRC": 0.9359259817417176,
+        "observed": 10481,
+        "positives": 3649,
+        "negatives": 6832
+      },
+      "Pneumothorax": {
+        "AUROC": 0.8829238096991372,
+        "AUPRC": 0.5469662935967265,
+        "observed": 14010,
+        "positives": 2081,
+        "negatives": 11929
+      }
+    },
+    "learning_rate": 1e-05,
+    "duration_seconds": 870.4437439441681
+  },
+  {
+    "epoch": 5,
+    "train_loss": 0.3845011227034653,
+    "validation_loss": 0.5958212643842135,
+    "macro_auroc": 0.9512961288299687,
+    "macro_auprc": 0.8253743843879392,
+    "sensitivity_at_90_specificity": {
+      "Cardiomegaly": 0.9813121272365806,
+      "Edema": 0.9465648854961832,
+      "Consolidation": 0.8144329896907216,
+      "Pneumonia": 0.9311594202898551,
+      "Atelectasis": 0.8912030693340641,
+      "Pneumothorax": 0.6025949062950504
+    },
+    "sensitivity_at_95_specificity": {
+      "Cardiomegaly": 0.9355864811133201,
+      "Edema": 0.810365608678184,
+      "Consolidation": 0.7487113402061856,
+      "Pneumonia": 0.8858695652173914,
+      "Atelectasis": 0.8476294875308303,
+      "Pneumothorax": 0.4180682364247958
+    },
+    "per_class": {
+      "Cardiomegaly": {
+        "AUROC": 0.98673989718488,
+        "AUPRC": 0.9551018299104738,
+        "observed": 10656,
+        "positives": 2515,
+        "negatives": 8141
+      },
+      "Edema": {
+        "AUROC": 0.9689923691941662,
+        "AUPRC": 0.9294389653681043,
+        "observed": 13932,
+        "positives": 4978,
+        "negatives": 8954
+      },
+      "Consolidation": {
+        "AUROC": 0.9378160414700155,
+        "AUPRC": 0.8048587746912682,
+        "observed": 10759,
+        "positives": 1552,
+        "negatives": 9207
+      },
+      "Pneumonia": {
+        "AUROC": 0.9695881637736555,
+        "AUPRC": 0.7723783410988193,
+        "observed": 8139,
+        "positives": 552,
+        "negatives": 7587
+      },
+      "Atelectasis": {
+        "AUROC": 0.9599111198217342,
+        "AUPRC": 0.9378749647363323,
+        "observed": 10481,
+        "positives": 3649,
+        "negatives": 6832
+      },
+      "Pneumothorax": {
+        "AUROC": 0.8847291815353608,
+        "AUPRC": 0.5525934305226367,
+        "observed": 14010,
+        "positives": 2081,
+        "negatives": 11929
+      }
+    },
+    "learning_rate": 1e-05,
+    "duration_seconds": 865.516179561615
+  },
+  {
+    "epoch": 6,
+    "train_loss": 0.37455810263132056,
+    "validation_loss": 0.598899488091884,
+    "macro_auroc": 0.9521432019087438,
+    "macro_auprc": 0.8293520721375915,
+    "sensitivity_at_90_specificity": {
+      "Cardiomegaly": 0.979324055666004,
+      "Edema": 0.9443551627159502,
+      "Consolidation": 0.8176546391752577,
+      "Pneumonia": 0.9293478260869565,
+      "Atelectasis": 0.89065497396547,
+      "Pneumothorax": 0.6174915905814512
+    },
+    "sensitivity_at_95_specificity": {
+      "Cardiomegaly": 0.9391650099403579,
+      "Edema": 0.8107673764564082,
+      "Consolidation": 0.7596649484536082,
+      "Pneumonia": 0.8894927536231884,
+      "Atelectasis": 0.8506440120580981,
+      "Pneumothorax": 0.4257568476693897
+    },
+    "per_class": {
+      "Cardiomegaly": {
+        "AUROC": 0.9870300613711174,
+        "AUPRC": 0.9563938362617966,
+        "observed": 10656,
+        "positives": 2515,
+        "negatives": 8141
+      },
+      "Edema": {
+        "AUROC": 0.9696261046931269,
+        "AUPRC": 0.9312258943340485,
+        "observed": 13932,
+        "positives": 4978,
+        "negatives": 8954
+      },
+      "Consolidation": {
+        "AUROC": 0.9406219942468694,
+        "AUPRC": 0.8117217478659979,
+        "observed": 10759,
+        "positives": 1552,
+        "negatives": 9207
+      },
+      "Pneumonia": {
+        "AUROC": 0.9688846100213371,
+        "AUPRC": 0.781656042106861,
+        "observed": 8139,
+        "positives": 552,
+        "negatives": 7587
+      },
+      "Atelectasis": {
+        "AUROC": 0.9601085729432144,
+        "AUPRC": 0.9378234400562493,
+        "observed": 10481,
+        "positives": 3649,
+        "negatives": 6832
+      },
+      "Pneumothorax": {
+        "AUROC": 0.8865878681767976,
+        "AUPRC": 0.5572914722005958,
+        "observed": 14010,
+        "positives": 2081,
+        "negatives": 11929
+      }
+    },
+    "learning_rate": 1e-05,
+    "duration_seconds": 796.5167269706726
+  },
+  {
+    "epoch": 7,
+    "train_loss": 0.3758505469082544,
+    "validation_loss": 0.5923149992808621,
+    "macro_auroc": 0.9520368560759511,
+    "macro_auprc": 0.8289143908126984,
+    "sensitivity_at_90_specificity": {
+      "Cardiomegaly": 0.9801192842942346,
+      "Edema": 0.9473684210526315,
+      "Consolidation": 0.8137886597938144,
+      "Pneumonia": 0.9365942028985508,
+      "Atelectasis": 0.8887366401753906,
+      "Pneumothorax": 0.6146083613647285
+    },
+    "sensitivity_at_95_specificity": {
+      "Cardiomegaly": 0.9439363817097416,
+      "Edema": 0.8177983125753314,
+      "Consolidation": 0.7596649484536082,
+      "Pneumonia": 0.8840579710144928,
+      "Atelectasis": 0.850095916689504,
+      "Pneumothorax": 0.4204709274387314
+    },
+    "per_class": {
+      "Cardiomegaly": {
+        "AUROC": 0.9872634235124813,
+        "AUPRC": 0.9572899778732658,
+        "observed": 10656,
+        "positives": 2515,
+        "negatives": 8141
+      },
+      "Edema": {
+        "AUROC": 0.9704453336023152,
+        "AUPRC": 0.934010268562902,
+        "observed": 13932,
+        "positives": 4978,
+        "negatives": 8954
+      },
+      "Consolidation": {
+        "AUROC": 0.9395483210331896,
+        "AUPRC": 0.8115435115745746,
+        "observed": 10759,
+        "positives": 1552,
+        "negatives": 9207
+      },
+      "Pneumonia": {
+        "AUROC": 0.969123266724355,
+        "AUPRC": 0.7794501245039266,
+        "observed": 8139,
+        "positives": 552,
+        "negatives": 7587
+      },
+      "Atelectasis": {
+        "AUROC": 0.9603768043344459,
+        "AUPRC": 0.938252969730765,
+        "observed": 10481,
+        "positives": 3649,
+        "negatives": 6832
+      },
+      "Pneumothorax": {
+        "AUROC": 0.8854639872489194,
+        "AUPRC": 0.5529394926307563,
+        "observed": 14010,
+        "positives": 2081,
+        "negatives": 11929
+      }
+    },
+    "learning_rate": 1e-05,
+    "duration_seconds": 776.2409143447876
+  },
+  {
+    "epoch": 8,
+    "train_loss": 0.3744547462152938,
+    "validation_loss": 0.6172924880936835,
+    "macro_auroc": 0.9521830541546055,
+    "macro_auprc": 0.8290397656379508,
+    "sensitivity_at_90_specificity": {
+      "Cardiomegaly": 0.9817097415506958,
+      "Edema": 0.946163117717959,
+      "Consolidation": 0.8112113402061856,
+      "Pneumonia": 0.9347826086956522,
+      "Atelectasis": 0.8884625924910935,
+      "Pneumothorax": 0.6333493512734263
+    },
+    "sensitivity_at_95_specificity": {
+      "Cardiomegaly": 0.941948310139165,
+      "Edema": 0.8097629570108478,
+      "Consolidation": 0.7545103092783505,
+      "Pneumonia": 0.8840579710144928,
+      "Atelectasis": 0.8437928199506715,
+      "Pneumothorax": 0.4291206150888996
+    },
+    "per_class": {
+      "Cardiomegaly": {
+        "AUROC": 0.9869576546372179,
+        "AUPRC": 0.9565235749479579,
+        "observed": 10656,
+        "positives": 2515,
+        "negatives": 8141
+      },
+      "Edema": {
+        "AUROC": 0.9704431125273741,
+        "AUPRC": 0.933443729178831,
+        "observed": 13932,
+        "positives": 4978,
+        "negatives": 8954
+      },
+      "Consolidation": {
+        "AUROC": 0.9385417961344964,
+        "AUPRC": 0.8093591245710015,
+        "observed": 10759,
+        "positives": 1552,
+        "negatives": 9207
+      },
+      "Pneumonia": {
+        "AUROC": 0.9689404836266459,
+        "AUPRC": 0.7775245610015498,
+        "observed": 8139,
+        "positives": 552,
+        "negatives": 7587
+      },
+      "Atelectasis": {
+        "AUROC": 0.9599337231399574,
+        "AUPRC": 0.9381928159350743,
+        "observed": 10481,
+        "positives": 3649,
+        "negatives": 6832
+      },
+      "Pneumothorax": {
+        "AUROC": 0.8882815548619416,
+        "AUPRC": 0.5591947881932904,
+        "observed": 14010,
+        "positives": 2081,
+        "negatives": 11929
+      }
+    },
+    "learning_rate": 5e-06,
+    "duration_seconds": 784.4394462108612
+  }
+]

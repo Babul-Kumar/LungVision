@@ -35,10 +35,41 @@ class Settings(BaseSettings):
     TORCH_DEVICE: str = "auto"
     
     # Checkpoint Paths (Resolved relative to project root)
+    MULTISCALE_PHASE10A_PATH: Path = BASE_DIR / "models" / "multiscale_densenet121" / "phase10A_best.pth"
+    MULTISCALE_PHASE7_PATH: Path = BASE_DIR / "models" / "multiscale_densenet121" / "msd121_224_weighted_bce_direct.pth"
     DENSENET121_CHECKPOINT_PATH: Path = BASE_DIR / "models" / "densenet121" / "densenet121_nih_best.pth"
     RESNET18_ORIGINAL_PATH: Path = BASE_DIR / "models" / "resnet18" / "original_resnet18.pth"
     RESNET18_AUGMENTED_PATH: Path = BASE_DIR / "models" / "resnet18" / "blur_augmented_resnet18.pth"
     MULTISCALE_512_PATH: Path = BASE_DIR / "models" / "multiscale_densenet121" / "multiscale_densenet121_fpn_512_v1.pth"
+
+    @property
+    def RESOLVED_PHASE10A_PATH(self) -> Path:
+        primary = self.MULTISCALE_PHASE10A_PATH
+        if primary.exists():
+            return primary
+        candidates = [
+            BASE_DIR / "phase_10_result" / "LungVision_Phase10A_Package" / "phase10A_best.pth",
+            BASE_DIR / "phase_10_result" / "artifact" / "LungVision_Phase10A" / "phase10A_best.pth",
+            BASE_DIR / "phase_10_result" / "lungvision_phase10" / "phase10A_best.pth",
+        ]
+        for c in candidates:
+            if c.exists():
+                return c
+        return primary
+
+    @property
+    def RESOLVED_PHASE7_PATH(self) -> Path:
+        primary = self.MULTISCALE_PHASE7_PATH
+        if primary.exists():
+            return primary
+        candidates = [
+            BASE_DIR / "research" / "phase7_recovery" / "lungvision_phase7" / "checkpoints" / "msd121_224_weighted_bce_direct.pth",
+            BASE_DIR / "phase7 result" / "lungvision_phase7" / "checkpoints" / "msd121_224_weighted_bce_direct.pth",
+        ]
+        for c in candidates:
+            if c.exists():
+                return c
+        return primary
 
     @property
     def RESOLVED_DENSENET121_PATH(self) -> Path:

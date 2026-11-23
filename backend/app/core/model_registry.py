@@ -21,6 +21,7 @@ from fastapi import HTTPException, status
 from backend.app.config import BASE_DIR
 
 
+EXPECTED_PHASE10A_SHA256 = "cbea088f0420b6a92b75a5f6583bd472b67fb723e5cf81682f3cd9a96c30bb0e"
 EXPECTED_PHASE7_SHA256 = "7dc735ee00d9e57ece14cd33f2bdbd1e7fd226adca41cdb692ba0af2a33a9b23"
 EXPECTED_DENSENET121_SHA256 = "8d3690cd0438587a94afb8fd2ad84c0b30f9c1cc2727ee0eb03662a02ea020af"
 EXPECTED_RESNET18_ORIG_SHA256 = "b7a0fba75496a75f8582725fa58097b8979c323f46f4eb272d3e91d8e1c6670a"
@@ -58,6 +59,61 @@ class ModelConfiguration:
     validation_metric_name: str
     validation_metric_value: float
 
+
+# Phase 10A MultiScaleDenseNet121 Configuration (Primary Production Candidate)
+PHASE10A_MULTISCALE_CONFIG = ModelConfiguration(
+    model_id="lungvision_phase10a_msd121_224_direct",
+    canonical_id="lungvision_phase10a_msd121_224_direct",
+    architecture="MultiScaleDenseNet121",
+    display_name="Phase 10A MultiScaleDenseNet121 (Sensitivity-Focused Fine-Tuned)",
+    task="Multi-label chest X-ray disease classification (Phase 10A Validated)",
+    checkpoint_path=BASE_DIR / "models" / "multiscale_densenet121" / "phase10A_best.pth",
+    checkpoint_sha256=EXPECTED_PHASE10A_SHA256,
+    parameter_count=8071942,
+    preprocessing_id="phase10a_direct_bilinear_224",
+    calibration_id="validation_ece_operating_points",
+    default_operating_point="operating_point_A_f1_optimal",
+    supported_operating_points={
+        "operating_point_A_f1_optimal": {
+            "Cardiomegaly": 0.50,
+            "Edema": 0.50,
+            "Consolidation": 0.50,
+            "Pneumonia": 0.50,
+            "Atelectasis": 0.50,
+            "Pneumothorax": 0.50
+        },
+        "operating_point_B_balanced_youden": {
+            "Cardiomegaly": 0.3750,
+            "Edema": 0.0790,
+            "Consolidation": 0.3162,
+            "Pneumonia": 0.1126,
+            "Atelectasis": 0.4114,
+            "Pneumothorax": 0.2410
+        },
+        "operating_point_C_high_sensitivity": {
+            "Cardiomegaly": 0.35,
+            "Edema": 0.30,
+            "Consolidation": 0.40,
+            "Pneumonia": 0.30,
+            "Atelectasis": 0.45,
+            "Pneumothorax": 0.40
+        },
+        "standard_0.50": {
+            "Cardiomegaly": 0.50,
+            "Edema": 0.50,
+            "Consolidation": 0.50,
+            "Pneumonia": 0.50,
+            "Atelectasis": 0.50,
+            "Pneumothorax": 0.50
+        }
+    },
+    class_names=EXPECTED_6_DISEASES,
+    input_dimensions=[224, 224, 3],
+    training_dataset="NIH ChestX-ray14 + Stanford CheXpert (Multi-Dataset Fine-Tuning)",
+    checkpoint_epoch=8,
+    validation_metric_name="Pooled Macro-AUROC",
+    validation_metric_value=0.952183
+)
 
 # Phase 7 MultiScaleDenseNet121 Configuration
 PHASE7_MULTISCALE_CONFIG = ModelConfiguration(
@@ -156,12 +212,22 @@ DENSENET121_NIH_CONFIG = ModelConfiguration(
 
 # Canonical model dictionary
 MODEL_REGISTRY: Dict[str, ModelConfiguration] = {
+    # Phase 10A MultiScaleDenseNet121 (Primary Production Candidate)
+    "lungvision_phase10a_msd121_224_direct": PHASE10A_MULTISCALE_CONFIG,
+    "phase10a": PHASE10A_MULTISCALE_CONFIG,
+    "phase10A": PHASE10A_MULTISCALE_CONFIG,
+    "phase10a_best": PHASE10A_MULTISCALE_CONFIG,
+    "phase10a_multiscale": PHASE10A_MULTISCALE_CONFIG,
+    "lungvision_phase10a": PHASE10A_MULTISCALE_CONFIG,
+    "latest_production": PHASE10A_MULTISCALE_CONFIG,
+    # Phase 7 MultiScaleDenseNet121 (Preserved for Rollback & Comparison)
     "lungvision_phase7_msd121_224_direct": PHASE7_MULTISCALE_CONFIG,
     "phase7": PHASE7_MULTISCALE_CONFIG,
     "phase7_multiscale": PHASE7_MULTISCALE_CONFIG,
     "multiscale_densenet121": PHASE7_MULTISCALE_CONFIG,
     "lungvision_phase7": PHASE7_MULTISCALE_CONFIG,
     "msd121_224_weighted_bce_direct": PHASE7_MULTISCALE_CONFIG,
+    # DenseNet121 NIH Baseline
     "densenet121_nih_6disease": DENSENET121_NIH_CONFIG,
     "densenet121_nih": DENSENET121_NIH_CONFIG,
     "densenet121_baseline": DENSENET121_NIH_CONFIG,
@@ -169,6 +235,7 @@ MODEL_REGISTRY: Dict[str, ModelConfiguration] = {
 }
 
 CANONICAL_MULTILABEL_MODELS: List[str] = [
+    "lungvision_phase10a_msd121_224_direct",
     "lungvision_phase7_msd121_224_direct",
     "densenet121_nih_6disease"
 ]

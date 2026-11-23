@@ -24,8 +24,8 @@ router = APIRouter(prefix="/xray", tags=["2D Chest X-Ray Inference"])
 async def predict_xray_multilabel(
     file: UploadFile = File(..., description="Frontal chest X-ray image (PNG, JPEG, WebP)"),
     model_id: str = Form(
-        "lungvision_phase7_msd121_224_direct",
-        description="Target model: 'lungvision_phase7_msd121_224_direct' (Phase 7 MultiScale) or 'densenet121_nih_6disease' (Frozen NIH Baseline)"
+        "lungvision_phase10a_msd121_224_direct",
+        description="Target model: 'lungvision_phase10a_msd121_224_direct' (Phase 10A MultiScale), 'lungvision_phase7_msd121_224_direct' (Phase 7 MultiScale), or 'densenet121_nih_6disease' (Frozen NIH Baseline)"
     ),
     operating_point: Optional[str] = Form(
         None,

@@ -45,7 +45,7 @@ export interface Phase7PredictionResponse {
 export const xrayApi = {
   predictMultiLabel: async (
     file: File,
-    modelId: string = 'lungvision_phase7_msd121_224_direct',
+    modelId: string = 'lungvision_phase10a_msd121_224_direct',
     operatingPoint?: string
   ): Promise<XRayPredictionResponse> => {
     const formData = new FormData();

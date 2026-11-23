@@ -23,7 +23,71 @@ class RegistryService:
         """Loads model registry definitions from filesystem."""
         catalog: Dict[str, ModelRegistryEntry] = {}
 
-        # 0. Phase 7 MultiScaleDenseNet121 (Primary Production Validated)
+        # 0. Phase 10A MultiScaleDenseNet121 (Primary Production Fine-Tuned)
+        catalog["lungvision_phase10a_msd121_224_direct"] = ModelRegistryEntry(
+            id="lungvision_phase10a_msd121_224_direct",
+            name="LungVision Phase 10A MultiScaleDenseNet121 Classifier (Sensitivity-Focused Fine-Tuned)",
+            architecture="MultiScaleDenseNet121",
+            task="Multi-label chest radiograph disease classification (Phase 10A Validated)",
+            checkpoint_path=str(BASE_DIR / "models" / "multiscale_densenet121" / "phase10A_best.pth"),
+            sha256="cbea088f0420b6a92b75a5f6583bd472b67fb723e5cf81682f3cd9a96c30bb0e",
+            input_size=[224, 224, 3],
+            labels=[
+                "Cardiomegaly", "Edema", "Consolidation", "Pneumonia", "Atelectasis", "Pneumothorax"
+            ],
+            status="production_candidate_validated",
+            active_threshold_set="Operating Point A: Validation F1-Optimal (Phase 10A Calibrated)",
+            metrics={
+                "training_dataset": "NIH ChestX-ray14 + Stanford CheXpert (Multi-Dataset Fine-Tuning)",
+                "checkpoint_epoch": 8,
+                "macro_val_auc": 0.952183,
+                "parameters": 8071942,
+                "cardiomegaly_auc": 0.9870,
+                "edema_auc": 0.9704,
+                "consolidation_auc": 0.9385,
+                "pneumonia_auc": 0.9689,
+                "atelectasis_auc": 0.9599,
+                "pneumothorax_auc": 0.8883
+            },
+            calibration={
+                "Cardiomegaly": 0.50,
+                "Edema": 0.50,
+                "Consolidation": 0.50,
+                "Pneumonia": 0.50,
+                "Atelectasis": 0.50,
+                "Pneumothorax": 0.50,
+                "default_threshold": 0.50,
+                "active_threshold_set": "Operating Point A: Validation F1-Optimal (Phase 10A Calibrated)",
+                "alternative_operating_points": {
+                    "operating_point_A_f1_optimal": {
+                        "Cardiomegaly": 0.50,
+                        "Edema": 0.50,
+                        "Consolidation": 0.50,
+                        "Pneumonia": 0.50,
+                        "Atelectasis": 0.50,
+                        "Pneumothorax": 0.50
+                    },
+                    "operating_point_B_balanced_youden": {
+                        "Cardiomegaly": 0.3750,
+                        "Edema": 0.0790,
+                        "Consolidation": 0.3162,
+                        "Pneumonia": 0.1126,
+                        "Atelectasis": 0.4114,
+                        "Pneumothorax": 0.2410
+                    },
+                    "operating_point_C_high_sensitivity": {
+                        "Cardiomegaly": 0.35,
+                        "Edema": 0.30,
+                        "Consolidation": 0.40,
+                        "Pneumonia": 0.30,
+                        "Atelectasis": 0.45,
+                        "Pneumothorax": 0.40
+                    }
+                }
+            }
+        )
+
+        # 1. Phase 7 MultiScaleDenseNet121 (Rollback Baseline)
         catalog["lungvision_phase7_msd121_224_direct"] = ModelRegistryEntry(
             id="lungvision_phase7_msd121_224_direct",
             name="LungVision Phase 7 MultiScaleDenseNet121 Multi-Label Classifier",
