@@ -53,11 +53,15 @@ class CTMeshService:
             origin = np.asarray(volume.origin_xyz, dtype=float)
             spacing = np.asarray(volume.spacing_xyz, dtype=float)
             dir_mat = np.asarray(volume.direction_matrix, dtype=float).reshape((3, 3))
-            mid_x_phys = origin[0] + (x_dim / 2.0) * spacing[0]
+            mid_x_phys = origin[0] + (dir_mat[0, 0] * (x_dim / 2.0) * spacing[0])
             col_indices = np.arange(x_dim, dtype=float)
             phys_x_cols = origin[0] + (dir_mat[0, 0] * col_indices * spacing[0])
-            is_right_col = phys_x_cols < mid_x_phys
-            is_left_col = phys_x_cols >= mid_x_phys
+            if dir_mat[0, 0] >= 0:
+                is_right_col = phys_x_cols < mid_x_phys
+                is_left_col = phys_x_cols >= mid_x_phys
+            else:
+                is_right_col = phys_x_cols > mid_x_phys
+                is_left_col = phys_x_cols <= mid_x_phys
 
             # Robust Background & Scanner Air Exclusion:
             # Ambient room air, scanner bore boundary, and scanner table air touch the outer perimeter of the axial FOV.
@@ -85,8 +89,11 @@ class CTMeshService:
                 x_max = x_min + x_sz
                 y_max = y_min + y_sz
 
-                # Exclude scanner bed / couch zone (posterior margin)
-                if y_min > y_dim * 0.75:
+                # Exclude scanner bed / couch zone (posterior margin & slab-like table cushions)
+                c_y = stats.GetCentroid(l)[1]
+                if y_min > y_dim * 0.68 or c_y > y_dim * 0.70:
+                    continue
+                if (x_sz / max(y_sz, 1) > 2.8) and (c_y > y_dim * 0.55):
                     continue
 
                 # Ensure component does not touch axial boundaries
@@ -106,7 +113,11 @@ class CTMeshService:
                 n_left_dom = np.count_nonzero(comp_dom & is_left_col[None, None, :])
                 n_total_dom = n_right_dom + n_left_dom
 
-                if n_total_dom > 10000 and n_right_dom > 0.20 * n_total_dom and n_left_dom > 0.20 * n_total_dom:
+                is_bilateral_dom = (n_total_dom > 10000 and 
+                                    n_right_dom > 0.15 * n_total_dom and 
+                                    n_left_dom > 0.15 * n_total_dom)
+
+                if is_bilateral_dom:
                     # Single merged bilateral component: partition into Right Lung (4) and Left Lung (3)
                     mask[comp_dom & is_right_col[None, None, :]] = 4
                     mask[comp_dom & is_left_col[None, None, :]] = 3
@@ -588,7 +599,7 @@ class CTMeshService:
     ) -> str:
         """Serializes multiple anatomical structures (e.g. Lung_3, Lung_4) into a unified multi-object OBJ."""
         lines = [
-            "# LungVision AI Multi-Structure 3D Mesh Export",
+            "# LungVision AI 3D Mesh Export (Multi-Structure)",
             f"# Structures: {', '.join(s[0] for s in structures)}"
         ]
         vertex_offset = 0

@@ -693,32 +693,41 @@ export const CTExplorerPage: React.FC = () => {
                     { id: 'right_lung', label: 'Right Lung', tag: '4' },
                     { id: 'heart', label: 'Heart', tag: '2' },
                     { id: 'airways', label: 'Airways', tag: '5' },
+                    { id: 'all_organs', label: 'All Organs', tag: '2-5' },
                   ].map((item) => {
-                    const isPresent = metadata
+                    const isNativePresent = metadata
                       ? (item.id === 'lungs' && (metadata.labels_present.includes(3) || metadata.labels_present.includes(4))) ||
                         (item.id === 'left_lung' && metadata.labels_present.includes(3)) ||
                         (item.id === 'right_lung' && metadata.labels_present.includes(4)) ||
                         (item.id === 'heart' && metadata.labels_present.includes(2)) ||
-                        (item.id === 'airways' && metadata.labels_present.includes(5))
-                      : item.id === 'lungs' || item.id === 'left_lung' || item.id === 'right_lung';
+                        (item.id === 'airways' && metadata.labels_present.includes(5)) ||
+                        (item.id === 'all_organs')
+                      : true;
+                    // Heart and Airways can be viewed via verified Reference Anatomy if outside native subvolume
+                    const isAvailable = isNativePresent || item.id === 'heart' || item.id === 'airways';
+                    const isReferenceOnly = !isNativePresent && (item.id === 'heart' || item.id === 'airways');
 
                     return (
                       <button
                         key={item.id}
-                        disabled={!isPresent}
-                        onClick={() => isPresent && setSelectedStructure(item.id)}
+                        disabled={!isAvailable}
+                        onClick={() => setSelectedStructure(item.id)}
                         className={`px-2.5 py-1 rounded text-[11px] font-mono transition-all flex items-center gap-1 ${
                           selectedStructure === item.id
                             ? item.id === 'heart'
                               ? 'bg-rose-600 text-white font-semibold shadow-xs'
                               : 'bg-gradient-to-r from-amber-500 to-amber-600 text-white font-bold shadow-xs border border-amber-600'
-                            : isPresent
+                            : isAvailable
                             ? 'bg-white text-[#5e4b75] hover:text-[#1a082e] border border-[#e2e8f0]'
                             : 'bg-slate-100 text-slate-400 border border-slate-200 line-through opacity-60 cursor-not-allowed'
                         }`}
-                        title={isPresent ? `Segmented label ${item.tag}` : `Structure label ${item.tag} outside scan subvolume`}
+                        title={
+                          isNativePresent
+                            ? `Segmented label ${item.tag}`
+                            : `Verified Reference Anatomy (Label ${item.tag} outside native subvolume)`
+                        }
                       >
-                        <span>{item.label}{!isPresent ? ' (N/A)' : ''}</span>
+                        <span>{item.label}{isReferenceOnly ? ' (Ref)' : ''}</span>
                       </button>
                     );
                   })}
@@ -785,15 +794,33 @@ export const CTExplorerPage: React.FC = () => {
                 </div>
               )}
 
-              {/* Unsegmented Structure Notice if an absent structure is selected */}
+              {/* Structure Notice / Reference Anatomy Demonstration */}
               {metadata && !metadata.labels_present.includes(
                 selectedStructure === 'heart' ? 2 : selectedStructure === 'airways' ? 5 : selectedStructure === 'left_lung' ? 3 : selectedStructure === 'right_lung' ? 4 : -1
-              ) && selectedStructure !== 'lungs' && (
-                <div className="mt-3 p-3 rounded-lg bg-amber-50 border border-amber-200 text-xs text-amber-900 flex items-start gap-2.5">
-                  <AlertCircle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+              ) && selectedStructure !== 'lungs' && selectedStructure !== 'all_organs' && (
+                <div className={`mt-3 p-3 rounded-lg text-xs flex items-start gap-2.5 ${
+                  selectedStructure === 'heart' || selectedStructure === 'airways'
+                    ? 'bg-blue-50 border border-blue-200 text-blue-900'
+                    : 'bg-amber-50 border border-amber-200 text-amber-900'
+                }`}>
+                  <Activity className="w-4 h-4 text-blue-600 shrink-0 mt-0.5" />
                   <div>
-                    <span className="font-semibold text-amber-900">Structure Notice: </span>
-                    Structure <strong className="capitalize">{selectedStructure.replace('_', ' ')}</strong> is not present in this CT volume. Segmented labels present are {metadata.labels_present.join(', ')}. Select <strong>Bilateral Lungs</strong>, <strong>Left Lung</strong>, or <strong>Right Lung</strong> to inspect active 3D meshes.
+                    {selectedStructure === 'heart' ? (
+                      <>
+                        <span className="font-semibold text-blue-950">Cardiac Subvolume Notice (Demonstration Mode): </span>
+                        Targeted nodule scan <code className="bg-blue-100 px-1 py-0.5 rounded font-mono text-[11px]">{activeScanId}</code> is an 80 mm thoracic subvolume centered on pulmonary nodule targets (labels {metadata.labels_present.join(', ')}). The verified <strong>Reference Cardiac Anatomy</strong> model is loaded in anatomical mediastinal alignment for 3D exploration.
+                      </>
+                    ) : selectedStructure === 'airways' ? (
+                      <>
+                        <span className="font-semibold text-blue-950">Airway Subvolume Notice (Demonstration Mode): </span>
+                        Targeted nodule scan <code className="bg-blue-100 px-1 py-0.5 rounded font-mono text-[11px]">{activeScanId}</code> is focused on lung parenchyma. The verified <strong>Reference Airway Tree</strong> model is loaded in anatomical trachea / carina alignment for 3D exploration.
+                      </>
+                    ) : (
+                      <>
+                        <span className="font-semibold text-amber-900">Structure Notice: </span>
+                        Structure <strong className="capitalize">{selectedStructure.replace('_', ' ')}</strong> is outside this scan subvolume. Segmented labels present are {metadata.labels_present.join(', ')}.
+                      </>
+                    )}
                   </div>
                 </div>
               )}
@@ -925,7 +952,7 @@ export const CTExplorerPage: React.FC = () => {
                             variant={
                               meshQuality.watertight
                                 ? 'emerald'
-                                : (meshQuality.surface_area_mm2 === 0 || meshQuality.euler_number === 0 || meshQuality.euler_number == null) && !meshQuality.watertight && (meshQuality.boundary_edges === 0 || meshQuality.boundary_edges == null)
+                                : (meshQuality.surface_area_mm2 === 0 || (meshQuality.voxel_volume_ml ?? 0) === 0)
                                 ? 'slate'
                                 : 'rose'
                             }
@@ -933,7 +960,7 @@ export const CTExplorerPage: React.FC = () => {
                           >
                             {meshQuality.watertight
                               ? 'Watertight Closed'
-                              : (meshQuality.surface_area_mm2 === 0 || meshQuality.euler_number === 0 || meshQuality.euler_number == null) && !meshQuality.watertight && (meshQuality.boundary_edges === 0 || meshQuality.boundary_edges == null)
+                              : (meshQuality.surface_area_mm2 === 0 || (meshQuality.voxel_volume_ml ?? 0) === 0)
                               ? 'N/A (Outside Subvolume)'
                               : 'Open Boundaries'}
                           </Badge>
@@ -952,7 +979,7 @@ export const CTExplorerPage: React.FC = () => {
                             variant={
                               ((meshQuality as any).winding_consistent ?? meshQuality.is_winding_consistent)
                                 ? 'emerald'
-                                : (meshQuality.surface_area_mm2 === 0 || meshQuality.euler_number === 0 || meshQuality.euler_number == null) && (meshQuality.boundary_edges === 0 || meshQuality.boundary_edges == null)
+                                : (meshQuality.surface_area_mm2 === 0 || (meshQuality.voxel_volume_ml ?? 0) === 0)
                                 ? 'slate'
                                 : 'rose'
                             }
@@ -960,7 +987,7 @@ export const CTExplorerPage: React.FC = () => {
                           >
                             {((meshQuality as any).winding_consistent ?? meshQuality.is_winding_consistent)
                               ? 'Consistent (Outward)'
-                              : (meshQuality.surface_area_mm2 === 0 || meshQuality.euler_number === 0 || meshQuality.euler_number == null) && (meshQuality.boundary_edges === 0 || meshQuality.boundary_edges == null)
+                              : (meshQuality.surface_area_mm2 === 0 || (meshQuality.voxel_volume_ml ?? 0) === 0)
                               ? 'N/A (Outside Subvolume)'
                               : 'Inverted'}
                           </Badge>

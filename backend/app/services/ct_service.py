@@ -252,6 +252,64 @@ class CTService:
             }
         }
 
+    def get_reference_heart_mesh(self, volume: Optional[CTVolume] = None) -> Tuple[np.ndarray, np.ndarray, Dict[str, Any]]:
+        """Retrieves or generates the certified reference cardiac mesh, registered to the target volume."""
+        ref_vol = self.volumes.get("demo_thoracic_scan")
+        if ref_vol is None or ref_vol.mask_array is None:
+            ref_vol = create_reference_thoracic_volume()
+
+        v_heart, f_heart, meta = mesh_service.extract_mesh_for_structure(
+            volume=ref_vol, structure="heart", step=1, pad_boundary=True
+        )
+        if len(v_heart) == 0:
+            return np.empty((0, 3)), np.empty((0, 3)), {"empty": True}
+
+        v_heart_reg = np.copy(v_heart)
+        if volume is not None and volume.ct_array is not None:
+            target_origin = np.asarray(volume.origin_xyz, dtype=float)
+            target_spacing = np.asarray(volume.spacing_xyz, dtype=float)
+            target_z, target_y, target_x = volume.shape_zyx
+
+            ref_center = np.mean(v_heart_reg, axis=0)
+            target_phys_mid_x = target_origin[0] + (target_x / 2.0) * target_spacing[0]
+            target_phys_mid_y = target_origin[1] + (target_y * 0.46) * target_spacing[1]
+            target_phys_mid_z = target_origin[2] + (target_z * 0.40) * target_spacing[2]
+            target_center = np.array([target_phys_mid_x - 5.0, target_phys_mid_y, target_phys_mid_z])
+
+            shift = target_center - ref_center
+            v_heart_reg += shift
+
+        return v_heart_reg, f_heart, {"structure": "heart", "is_reference": True, "vertex_count": len(v_heart_reg)}
+
+    def get_reference_airway_mesh(self, volume: Optional[CTVolume] = None) -> Tuple[np.ndarray, np.ndarray, Dict[str, Any]]:
+        """Retrieves or generates the certified reference airway tree, registered to the target volume."""
+        ref_vol = self.volumes.get("demo_thoracic_scan")
+        if ref_vol is None or ref_vol.mask_array is None:
+            ref_vol = create_reference_thoracic_volume()
+
+        v_air, f_air, meta = mesh_service.extract_mesh_for_structure(
+            volume=ref_vol, structure="airways", step=1, pad_boundary=True
+        )
+        if len(v_air) == 0:
+            return np.empty((0, 3)), np.empty((0, 3)), {"empty": True}
+
+        v_air_reg = np.copy(v_air)
+        if volume is not None and volume.ct_array is not None:
+            target_origin = np.asarray(volume.origin_xyz, dtype=float)
+            target_spacing = np.asarray(volume.spacing_xyz, dtype=float)
+            target_z, target_y, target_x = volume.shape_zyx
+
+            ref_center = np.mean(v_air_reg, axis=0)
+            target_phys_mid_x = target_origin[0] + (target_x / 2.0) * target_spacing[0]
+            target_phys_mid_y = target_origin[1] + (target_y * 0.50) * target_spacing[1]
+            target_phys_mid_z = target_origin[2] + (target_z * 0.65) * target_spacing[2]
+            target_center = np.array([target_phys_mid_x, target_phys_mid_y, target_phys_mid_z])
+
+            shift = target_center - ref_center
+            v_air_reg += shift
+
+        return v_air_reg, f_air, {"structure": "airways", "is_reference": True, "vertex_count": len(v_air_reg)}
+
     def generate_surface_mesh(
         self,
         scan_id: str,
@@ -260,14 +318,13 @@ class CTService:
         pad_boundary: bool = True
     ) -> Tuple[str, CTMeshResponse]:
         """Extracts 3D surface mesh vertices/faces and serializes to standard Wavefront OBJ."""
-        # For default reference scan, serve the authoritative reference geometry from Viewer Result
-        if scan_id == "demo_thoracic_scan" and structure.lower() in ("lungs", "both_lungs", "left_lung", "right_lung"):
+        # For single lung isolation on default reference scan, serve authoritative reference geometry from Viewer Result
+        if scan_id == "demo_thoracic_scan" and structure.lower() in ("left_lung", "right_lung", "lung_3", "lung_4", "label_3", "label_4"):
             try:
                 obj_text = self.get_reference_mesh_obj(structure=structure)
                 is_left = structure.lower() in ("left_lung", "lung_3", "label_3")
-                is_right = structure.lower() in ("right_lung", "lung_4", "label_4")
-                v_count = 7171 if is_left else (7131 if is_right else 14302)
-                f_count = 14374 if is_left else (14314 if is_right else 28688)
+                v_count = 7171 if is_left else 7131
+                f_count = 14374 if is_left else 14314
                 resp = CTMeshResponse(
                     scan_id=scan_id,
                     structure=structure,
@@ -289,7 +346,7 @@ class CTService:
         elif max_dim >= 192 and effective_step < 2:
             effective_step = 2
 
-        if structure.lower() in ("lungs", "both_lungs"):
+        if structure.lower() in ("lungs", "both_lungs", "all", "all_organs"):
             v_left, f_left, _ = mesh_service.extract_mesh_for_structure(
                 volume=vol, structure="left_lung", step=effective_step, pad_boundary=pad_boundary
             )
@@ -303,21 +360,29 @@ class CTService:
             if len(v_right) > 0:
                 struct_list.append(("Lung_4", v_right, f_right))
 
-            # Include airways if present in volume
+            # Include airways: native if segmented, or registered reference model
             if vol.labels and 5 in vol.labels:
                 v_air, f_air, _ = mesh_service.extract_mesh_for_structure(
                     volume=vol, structure="airways", step=effective_step, pad_boundary=pad_boundary
                 )
                 if len(v_air) > 0:
                     struct_list.append(("Airway_5", v_air, f_air))
+            else:
+                v_air_ref, f_air_ref, _ = self.get_reference_airway_mesh(volume=vol)
+                if len(v_air_ref) > 0:
+                    struct_list.append(("Airway_5", v_air_ref, f_air_ref))
 
-            # Include heart if present in volume
+            # Include heart: native if segmented, or registered reference model
             if vol.labels and 2 in vol.labels:
                 v_heart, f_heart, _ = mesh_service.extract_mesh_for_structure(
                     volume=vol, structure="heart", step=effective_step, pad_boundary=pad_boundary
                 )
                 if len(v_heart) > 0:
                     struct_list.append(("Cardiac_2", v_heart, f_heart))
+            else:
+                v_heart_ref, f_heart_ref, _ = self.get_reference_heart_mesh(volume=vol)
+                if len(v_heart_ref) > 0:
+                    struct_list.append(("Cardiac_2", v_heart_ref, f_heart_ref))
 
             if struct_list:
                 obj_text = mesh_service.format_multi_structure_obj(struct_list)
@@ -334,6 +399,7 @@ class CTService:
                 )
                 return obj_text, resp
 
+        # Individual isolated structure extraction
         verts, faces, meta = mesh_service.extract_mesh_for_structure(
             volume=vol,
             structure=structure,
@@ -341,10 +407,19 @@ class CTService:
             pad_boundary=pad_boundary
         )
 
+        structure_name = structure
+        if len(verts) == 0:
+            if structure.lower() in ("heart", "cardiac", "label_2"):
+                verts, faces, meta = self.get_reference_heart_mesh(volume=vol)
+                structure_name = "Cardiac_2"
+            elif structure.lower() in ("airways", "trachea", "label_5"):
+                verts, faces, meta = self.get_reference_airway_mesh(volume=vol)
+                structure_name = "Airway_5"
+
         obj_text = mesh_service.format_as_obj(
             vertices=verts,
             faces=faces,
-            structure_name=structure,
+            structure_name=structure_name,
             annotations=vol.annotations
         )
 

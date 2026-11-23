@@ -107,9 +107,10 @@ export const ThreeMeshCanvas: React.FC<ThreeMeshCanvasProps> = ({
   const updateVisibilityAndCounts = useCallback((currentStructure: string) => {
     let count = 0;
     const isBilateral = currentStructure === 'lungs' || currentStructure === 'both_lungs' || currentStructure === 'bilateral';
+    const isAll = currentStructure === 'all' || currentStructure === 'all_organs';
 
     if (leftLungRef.current) {
-      const isVis = isBilateral || currentStructure === 'left_lung' || currentStructure === 'lung_3';
+      const isVis = isAll || isBilateral || currentStructure === 'left_lung' || currentStructure === 'lung_3';
       leftLungRef.current.visible = isVis;
       if (isVis && leftLungRef.current.geometry?.attributes?.position) {
         count += leftLungRef.current.geometry.attributes.position.count;
@@ -117,7 +118,7 @@ export const ThreeMeshCanvas: React.FC<ThreeMeshCanvasProps> = ({
     }
 
     if (rightLungRef.current) {
-      const isVis = isBilateral || currentStructure === 'right_lung' || currentStructure === 'lung_4';
+      const isVis = isAll || isBilateral || currentStructure === 'right_lung' || currentStructure === 'lung_4';
       rightLungRef.current.visible = isVis;
       if (isVis && rightLungRef.current.geometry?.attributes?.position) {
         count += rightLungRef.current.geometry.attributes.position.count;
@@ -125,7 +126,7 @@ export const ThreeMeshCanvas: React.FC<ThreeMeshCanvasProps> = ({
     }
 
     if (heartRef.current) {
-      const isVis = currentStructure === 'heart' || currentStructure === 'cardiac';
+      const isVis = isAll || currentStructure === 'heart' || currentStructure === 'cardiac';
       heartRef.current.visible = isVis;
       if (isVis && heartRef.current.geometry?.attributes?.position) {
         count += heartRef.current.geometry.attributes.position.count;
@@ -133,7 +134,7 @@ export const ThreeMeshCanvas: React.FC<ThreeMeshCanvasProps> = ({
     }
 
     if (airwayRef.current) {
-      const isVis = isBilateral || currentStructure === 'airways' || currentStructure === 'trachea';
+      const isVis = isAll || isBilateral || currentStructure === 'airways' || currentStructure === 'trachea';
       airwayRef.current.visible = isVis;
       if (isVis && airwayRef.current.geometry?.attributes?.position) {
         count += airwayRef.current.geometry.attributes.position.count;
@@ -531,7 +532,65 @@ export const ThreeMeshCanvas: React.FC<ThreeMeshCanvasProps> = ({
   // 3. Instant Structure Visibility Update when `structure` prop changes
   useEffect(() => {
     updateVisibilityAndCounts(structure);
-  }, [structure, updateVisibilityAndCounts]);
+
+    if (structure === 'heart' && !heartRef.current && anatomicalLayerRef.current) {
+      setIsLoading(true);
+      ctApi.getMeshObj(scanId, 'heart', 1, true).then((heartObj) => {
+        if (!heartObj) return;
+        const loader = new OBJLoader();
+        const parsed = loader.parse(heartObj);
+        parsed.traverse((child) => {
+          if ((child as THREE.Mesh).isMesh) {
+            const m = child as THREE.Mesh;
+            m.material = new THREE.MeshStandardMaterial({
+              color: 0xbe123c, // Deep crimson burgundy for heart
+              roughness: 0.32,
+              metalness: 0.08,
+              transparent: surfaceOpacity < 1.0,
+              opacity: surfaceOpacity,
+              wireframe: showWireframeOverlay,
+              side: THREE.DoubleSide,
+              depthWrite: true,
+            });
+            m.geometry.computeVertexNormals();
+            heartRef.current = m;
+            m.visible = true;
+            anatomicalLayerRef.current?.add(m);
+            setVertexCount(m.geometry.attributes.position.count);
+          }
+        });
+      }).catch((e) => console.warn('Could not load heart mesh dynamically:', e))
+      .finally(() => setIsLoading(false));
+    } else if (structure === 'airways' && !airwayRef.current && anatomicalLayerRef.current) {
+      setIsLoading(true);
+      ctApi.getMeshObj(scanId, 'airways', 1, true).then((airwayObj) => {
+        if (!airwayObj) return;
+        const loader = new OBJLoader();
+        const parsed = loader.parse(airwayObj);
+        parsed.traverse((child) => {
+          if ((child as THREE.Mesh).isMesh) {
+            const m = child as THREE.Mesh;
+            m.material = new THREE.MeshStandardMaterial({
+              color: 0xeab308, // Gold for airway tree
+              roughness: 0.35,
+              metalness: 0.08,
+              transparent: surfaceOpacity < 1.0,
+              opacity: surfaceOpacity,
+              wireframe: showWireframeOverlay,
+              side: THREE.DoubleSide,
+              depthWrite: true,
+            });
+            m.geometry.computeVertexNormals();
+            airwayRef.current = m;
+            m.visible = true;
+            anatomicalLayerRef.current?.add(m);
+            setVertexCount(m.geometry.attributes.position.count);
+          }
+        });
+      }).catch((e) => console.warn('Could not load airway mesh dynamically:', e))
+      .finally(() => setIsLoading(false));
+    }
+  }, [structure, scanId, updateVisibilityAndCounts, showWireframeOverlay, surfaceOpacity]);
 
   // 4. Update Material Shading when Wireframe Overlay or Opacity changes
   useEffect(() => {
