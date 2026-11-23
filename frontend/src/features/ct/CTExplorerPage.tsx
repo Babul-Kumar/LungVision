@@ -49,6 +49,8 @@ export const CTExplorerPage: React.FC = () => {
   const [searchParams] = useSearchParams();
   const initialTab = (searchParams.get('tab') as '3d' | 'mpr' | 'annotations' | 'drr' | 'ssm') || '3d';
   const initialView = (searchParams.get('view') as 'axial' | 'coronal' | 'sagittal') || 'axial';
+  const initialStructure = searchParams.get('structure') || 'lungs';
+  const initialAudit = searchParams.get('audit') === 'true' || searchParams.get('tab') === 'verification';
 
   const [activeScanId, setActiveScanId] = useState<string>('demo_thoracic_scan');
   const [activeTab, setActiveTab] = useState<'3d' | 'mpr' | 'annotations' | 'drr' | 'ssm'>(initialTab);
@@ -58,10 +60,10 @@ export const CTExplorerPage: React.FC = () => {
   const [annotations, setAnnotations] = useState<CTAnnotationItem[]>([]);
   const [measurements, setMeasurements] = useState<CTMeasurementResponse | null>(null);
   const [meshQuality, setMeshQuality] = useState<CTMeshQualityResponse | null>(null);
-  const [selectedStructure, setSelectedStructure] = useState<string>('lungs');
+  const [selectedStructure, setSelectedStructure] = useState<string>(initialStructure);
   const [selectedNoduleId, setSelectedNoduleId] = useState<string | null>(null);
   const [viewRendererMode, setViewRendererMode] = useState<'three' | 'workstation'>('three');
-  const [showAuditDetails, setShowAuditDetails] = useState<boolean>(false);
+  const [showAuditDetails, setShowAuditDetails] = useState<boolean>(initialAudit);
 
   // MPR Viewport States
   const [mprView, setMprView] = useState<'axial' | 'coronal' | 'sagittal'>(initialView);

@@ -108,6 +108,8 @@ export const ThreeMeshCanvas: React.FC<ThreeMeshCanvasProps> = ({
     let count = 0;
     const isBilateral = currentStructure === 'lungs' || currentStructure === 'both_lungs' || currentStructure === 'bilateral';
     const isAll = currentStructure === 'all' || currentStructure === 'all_organs';
+    const isHeart = currentStructure === 'heart' || currentStructure === 'cardiac';
+    const isAirway = currentStructure === 'airways' || currentStructure === 'trachea';
 
     if (leftLungRef.current) {
       const isVis = isAll || isBilateral || currentStructure === 'left_lung' || currentStructure === 'lung_3';
@@ -126,23 +128,53 @@ export const ThreeMeshCanvas: React.FC<ThreeMeshCanvasProps> = ({
     }
 
     if (heartRef.current) {
-      const isVis = isAll || currentStructure === 'heart' || currentStructure === 'cardiac';
+      const isVis = isAll || isHeart;
       heartRef.current.visible = isVis;
       if (isVis && heartRef.current.geometry?.attributes?.position) {
         count += heartRef.current.geometry.attributes.position.count;
       }
+    } else if (isHeart && anatomicalLayerRef.current) {
+      // Lazy load heart geometry if not already attached
+      ctApi.getMeshObj(scanId, 'heart', 2, true).then((heartObjText) => {
+        const heartLoader = new OBJLoader();
+        const parsed = heartLoader.parse(heartObjText);
+        parsed.traverse((child) => {
+          if ((child as THREE.Mesh).isMesh) {
+            const hMesh = child as THREE.Mesh;
+            hMesh.material = new THREE.MeshStandardMaterial({
+              color: 0xbe123c, // Deep crimson burgundy for heart
+              roughness: 0.32,
+              metalness: 0.08,
+              side: THREE.DoubleSide,
+              depthWrite: true,
+            });
+            hMesh.geometry.computeVertexNormals();
+            heartRef.current = hMesh;
+            anatomicalLayerRef.current?.add(hMesh);
+            if (hMesh.geometry?.attributes?.position) {
+              setVertexCount(hMesh.geometry.attributes.position.count);
+            }
+          }
+        });
+      }).catch((e) => console.warn('Could not lazy-load heart mesh:', e));
     }
 
     if (airwayRef.current) {
-      const isVis = isAll || isBilateral || currentStructure === 'airways' || currentStructure === 'trachea';
+      const isVis = isAll || currentStructure === 'airways' || currentStructure === 'trachea';
       airwayRef.current.visible = isVis;
       if (isVis && airwayRef.current.geometry?.attributes?.position) {
         count += airwayRef.current.geometry.attributes.position.count;
       }
     }
 
+    // Pulmonary parenchymal nodule annotations must be hidden on isolated heart or airway views
+    if (annotationLayerRef.current) {
+      const isParenchymal = !isHeart && !isAirway;
+      annotationLayerRef.current.visible = showAnnotations && isParenchymal;
+    }
+
     setVertexCount(count);
-  }, []);
+  }, [scanId, showAnnotations]);
 
   // 1. Initialize Scene, Camera, Renderer, Controls
   useEffect(() => {
@@ -354,8 +386,8 @@ export const ThreeMeshCanvas: React.FC<ThreeMeshCanvasProps> = ({
 
     const loadMesh = async () => {
       try {
-        // Request bilateral lungs (or multi-organ) OBJ to enable instantaneous client-side structure isolation
-        const objText = await ctApi.getMeshObj(scanId, 'lungs', 2, true);
+        // Request multi-organ OBJ containing all compartments to enable instantaneous client-side structure isolation
+        const objText = await ctApi.getMeshObj(scanId, 'all_organs', 2, true);
         if (isCancelled) return;
 
         const loader = new OBJLoader();
@@ -425,8 +457,12 @@ export const ThreeMeshCanvas: React.FC<ThreeMeshCanvasProps> = ({
             depthWrite: true,
           });
 
-          // Identify and separate discrete organ children
+          // Identify and separate discrete organ children; strictly remove any Point cloud artifacts
           obj.traverse((child) => {
+            if ((child as any).isPoints || (child.name || '').toLowerCase().includes('nodule') || (child.name || '').toLowerCase().includes('annotation')) {
+              child.visible = false;
+              return;
+            }
             if ((child as THREE.Mesh).isMesh) {
               const mesh = child as THREE.Mesh;
               const nameLower = (mesh.name || '').toLowerCase();
@@ -613,9 +649,10 @@ export const ThreeMeshCanvas: React.FC<ThreeMeshCanvasProps> = ({
   useEffect(() => {
     if (!annotationLayerRef.current) return;
 
-    // Toggle layer visibility
-    annotationLayerRef.current.visible = showAnnotations;
-    if (!showAnnotations) return;
+    // Pulmonary nodules are parenchyma-specific; hide when isolating heart or airways
+    const isParenchymal = structure !== 'heart' && structure !== 'airways' && structure !== 'cardiac';
+    annotationLayerRef.current.visible = showAnnotations && isParenchymal;
+    if (!showAnnotations || !isParenchymal) return;
 
     // Clear previous nodule spheres (keep crosshairs group)
     const toRemove: THREE.Object3D[] = [];
@@ -698,7 +735,7 @@ export const ThreeMeshCanvas: React.FC<ThreeMeshCanvasProps> = ({
         addAxis('z');
       }
     });
-  }, [annotations, selectedNoduleId, showAnnotations]);
+  }, [annotations, selectedNoduleId, showAnnotations, structure]);
 
   // View angle preset dispatcher
   const setAnatomicalView = (view: 'AP' | 'PA' | 'RL' | 'LL' | 'SI' | 'OBLIQUE') => {

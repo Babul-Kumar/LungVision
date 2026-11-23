@@ -578,16 +578,6 @@ class CTMeshService:
         for f in faces:
             lines.append(f"f {f[0] + 1} {f[1] + 1} {f[2] + 1}")
 
-        # Optional 3D nodule marker annotations as points
-        if annotations:
-            lines.append(f"o nodule_annotations")
-            for ann in annotations:
-                if ann.get("inside_volume", False):
-                    x = ann.get("coordX_mm", 0.0)
-                    y = ann.get("coordY_mm", 0.0)
-                    z = ann.get("coordZ_mm", 0.0)
-                    lines.append(f"v {x:.4f} {y:.4f} {z:.4f}  # Nodule: {ann.get('nodule_id', '')}")
-
         return "\n".join(lines)
 
 
