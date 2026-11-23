@@ -11,8 +11,9 @@ import {
   ExternalLink,
   ArrowLeft,
   RefreshCw,
+  Sparkles,
 } from 'lucide-react';
-import { docsApi, DocMetadata, DocDetailResponse, DocCategory } from '@/services/api/docsApi';
+import { docsApi, DocMetadata, DocDetailResponse, DocCategory, DocumentationAskResponse } from '@/services/api/docsApi';
 import { Card } from '@/components/common/Card';
 import { Badge } from '@/components/common/Badge';
 import { Button } from '@/components/common/Button';
@@ -33,6 +34,27 @@ export const DocumentationPage: React.FC = () => {
   const [loadingDoc, setLoadingDoc] = useState<boolean>(false);
   const [docError, setDocError] = useState<string | null>(null);
   const [copied, setCopied] = useState<boolean>(false);
+
+  // RAG Intelligence State
+  const [ragQuery, setRagQuery] = useState<string>('');
+  const [ragLoading, setRagLoading] = useState<boolean>(false);
+  const [ragResponse, setRagResponse] = useState<DocumentationAskResponse | null>(null);
+  const [ragError, setRagError] = useState<string | null>(null);
+
+  const handleAskRag = async (qText?: string) => {
+    const q = (qText ?? ragQuery).trim();
+    if (!q) return;
+    setRagLoading(true);
+    setRagError(null);
+    try {
+      const resp = await docsApi.askDocumentation(q, selectedCategory !== 'All' ? selectedCategory : undefined);
+      setRagResponse(resp);
+    } catch (err: any) {
+      setRagError(err.message || 'Failed to query documentation intelligence service.');
+    } finally {
+      setRagLoading(false);
+    }
+  };
 
   // Load documentation index
   const loadLibrary = async () => {
@@ -173,6 +195,128 @@ export const DocumentationPage: React.FC = () => {
             <span>FastAPI Interactive Docs</span>
           </a>
         </div>
+      </div>
+
+      {/* Documentation Intelligence & Semantic RAG Card */}
+      <div className="bg-gradient-to-r from-amber-500/10 via-amber-500/5 to-purple-500/10 p-4 rounded-xl border border-amber-200/80 shadow-xs space-y-3">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <div className="w-7 h-7 rounded-lg bg-amber-500 text-white flex items-center justify-center shadow-xs">
+              <Sparkles className="w-4 h-4" />
+            </div>
+            <div>
+              <h3 className="text-sm font-bold text-[#201536]">
+                Documentation Intelligence & Technical Q&A Assistant
+              </h3>
+              <p className="text-[11px] text-[#74688b]">
+                Semantic retrieval over all repository research manuals, model audits, and architecture docs.
+              </p>
+            </div>
+          </div>
+          {ragResponse && (
+            <button
+              type="button"
+              onClick={() => setRagResponse(null)}
+              className="text-xs text-slate-500 hover:text-slate-800"
+            >
+              Dismiss
+            </button>
+          )}
+        </div>
+
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            handleAskRag();
+          }}
+          className="flex items-center gap-2"
+        >
+          <div className="relative flex-1">
+            <input
+              type="text"
+              value={ragQuery}
+              onChange={(e) => setRagQuery(e.target.value)}
+              placeholder="Ask any technical question (e.g. 'How does CT couch air exclusion work?', 'What is Phase 7 MultiScale?')..."
+              className="w-full px-3.5 py-2 text-xs rounded-lg border border-amber-300 bg-white text-[#201536] placeholder-[#74688b] focus:outline-none focus:ring-2 focus:ring-amber-500/30"
+            />
+          </div>
+          <Button
+            type="submit"
+            size="sm"
+            isLoading={ragLoading}
+            className="bg-amber-500 hover:bg-amber-600 text-white text-xs px-4"
+          >
+            Ask AI
+          </Button>
+        </form>
+
+        {/* Suggested Queries */}
+        <div className="flex items-center gap-1.5 overflow-x-auto text-[11px]">
+          <span className="text-slate-400 shrink-0 font-medium">Quick Queries:</span>
+          {[
+            'How does Phase 7 MultiScale work?',
+            'What is the CT couch air fix?',
+            'How does SSM reconstruct 3D lungs?',
+            'Explain operating points A, B, and C',
+          ].map((suggestion) => (
+            <button
+              key={suggestion}
+              type="button"
+              onClick={() => {
+                setRagQuery(suggestion);
+                handleAskRag(suggestion);
+              }}
+              className="shrink-0 px-2 py-0.5 rounded-md bg-white border border-amber-200 text-amber-900 hover:bg-amber-100 transition-colors"
+            >
+              {suggestion}
+            </button>
+          ))}
+        </div>
+
+        {/* RAG Answer Display */}
+        {ragResponse && (
+          <div className="p-3.5 bg-white rounded-lg border border-amber-200 space-y-2 mt-2">
+            <div className="flex items-center justify-between text-[11px] text-[#74688b] border-b border-slate-100 pb-1.5">
+              <span className="font-semibold text-amber-800">Authoritative Answer</span>
+              <span>
+                Searched {ragResponse.total_documents_searched} sections in {ragResponse.latency_ms} ms
+              </span>
+            </div>
+            <p className="text-xs text-slate-800 leading-relaxed whitespace-pre-line">
+              {ragResponse.answer}
+            </p>
+
+            {ragResponse.citations.length > 0 && (
+              <div className="pt-2 border-t border-slate-100">
+                <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400 block mb-1">
+                  Source Citations:
+                </span>
+                <div className="flex flex-wrap gap-1.5">
+                  {ragResponse.citations.map((c, idx) => (
+                    <button
+                      key={idx}
+                      type="button"
+                      onClick={() => {
+                        setSelectedDocPath(c.relative_path);
+                      }}
+                      className="inline-flex items-center gap-1 text-[11px] font-mono px-2 py-1 rounded bg-slate-50 border border-slate-200 text-slate-700 hover:bg-amber-50 hover:text-amber-900 hover:border-amber-300 transition-all text-left"
+                      title={c.snippet}
+                    >
+                      <FileText className="w-3 h-3 text-amber-600 shrink-0" />
+                      <span className="truncate max-w-[220px]">{c.title}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+
+        {ragError && (
+          <div className="p-2.5 bg-rose-50 rounded-lg border border-rose-200 text-xs text-rose-800">
+            {ragError}
+          </div>
+        )}
       </div>
 
       {/* Search and Category Filter Bar */}

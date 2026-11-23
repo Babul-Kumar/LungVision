@@ -260,3 +260,18 @@ def download_raw_document(path: str = Query(..., description="Relative file path
         filename=target_file.name,
         media_type="text/markdown" if target_file.suffix.lower() == ".md" else "text/plain"
     )
+
+
+@router.post("/ask")
+def ask_documentation(payload: dict):
+    """
+    RAG-powered technical question answering over the complete documentation repository.
+    Returns synthesized plain-English explanations with file-level citations.
+    """
+    from backend.app.services.documentation_rag import doc_rag_service
+    query = payload.get("query", "").strip()
+    if not query:
+        raise HTTPException(status_code=400, detail="Query cannot be empty.")
+    category = payload.get("category")
+    return doc_rag_service.search_and_answer(query, category_filter=category)
+

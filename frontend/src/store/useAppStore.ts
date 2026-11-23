@@ -26,6 +26,7 @@ interface AppState {
 }
 
 const SIDEBAR_PREF_KEY = 'lungvision_sidebar_collapsed';
+const MODE_PREF_KEY = 'lungvision_view_mode';
 
 const getInitialSidebarState = (): boolean => {
   try {
@@ -35,12 +36,21 @@ const getInitialSidebarState = (): boolean => {
   }
 };
 
+const getInitialModeState = (): 'patient' | 'doctor' => {
+  try {
+    const val = localStorage.getItem(MODE_PREF_KEY);
+    return val === 'doctor' ? 'doctor' : 'patient';
+  } catch {
+    return 'patient';
+  }
+};
+
 export const useAppStore = create<AppState>((set, get) => ({
   health: null,
   readiness: null,
   isBackendOnline: false,
   activeScanId: 'demo_thoracic_scan',
-  userExperienceMode: 'patient',
+  userExperienceMode: getInitialModeState(),
   sidebarCollapsed: getInitialSidebarState(),
   notifications: [],
 
@@ -85,7 +95,14 @@ export const useAppStore = create<AppState>((set, get) => ({
 
   setActiveScanId: (id: string) => set({ activeScanId: id }),
 
-  setUserExperienceMode: (mode: 'patient' | 'doctor') => set({ userExperienceMode: mode }),
+  setUserExperienceMode: (mode: 'patient' | 'doctor') => {
+    try {
+      localStorage.setItem(MODE_PREF_KEY, mode);
+    } catch {
+      // Ignored
+    }
+    set({ userExperienceMode: mode });
+  },
 
   addNotification: (type, message) => {
     const id = Math.random().toString(36).substring(2, 9);

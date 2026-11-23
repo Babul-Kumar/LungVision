@@ -1,5 +1,10 @@
 import { apiClient } from './client';
-import { XRayBinaryResponse, XRayComparisonResponse, XRayPredictionResponse } from '@/types/xray';
+import {
+  XRayBinaryResponse,
+  XRayComparisonResponse,
+  XRayOrchestrationResponse,
+  XRayPredictionResponse,
+} from '@/types/xray';
 
 export interface Phase7PredictionResponse {
   status: 'COMPLETED' | 'REJECTED';
@@ -118,6 +123,32 @@ export const xrayApi = {
     formData.append('model_id', modelId);
 
     const res = await apiClient.post<XRayBinaryResponse>('/api/v1/xray/predict-binary', formData, {
+      headers: {
+        'Content-Type': 'multipart/form-data',
+      },
+    });
+    return res.data;
+  },
+
+  orchestrateModels: async (
+    file: File,
+    imageSource: string = 'unknown',
+    operatingPoint?: string,
+    generateCam: boolean = false,
+    camTargetDisease?: string
+  ): Promise<XRayOrchestrationResponse> => {
+    const formData = new FormData();
+    formData.append('file', file);
+    formData.append('image_source', imageSource);
+    if (operatingPoint) {
+      formData.append('operating_point', operatingPoint);
+    }
+    formData.append('generate_cam', String(generateCam));
+    if (camTargetDisease) {
+      formData.append('cam_target_disease', camTargetDisease);
+    }
+
+    const res = await apiClient.post<XRayOrchestrationResponse>('/api/v1/xray/orchestrate', formData, {
       headers: {
         'Content-Type': 'multipart/form-data',
       },

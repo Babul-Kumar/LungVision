@@ -34,6 +34,21 @@ export interface DocDetailResponse {
   word_count: number;
 }
 
+export interface DocCitation {
+  title: string;
+  relative_path: string;
+  snippet: string;
+  relevance_score: number;
+}
+
+export interface DocumentationAskResponse {
+  query: string;
+  answer: string;
+  citations: DocCitation[];
+  total_documents_searched: number;
+  latency_ms: number;
+}
+
 export const docsApi = {
   getLibrary: async (): Promise<DocLibraryResponse> => {
     const res = await apiClient.get<DocLibraryResponse>('/api/v1/documentation');
@@ -43,6 +58,14 @@ export const docsApi = {
   getDocument: async (path: string): Promise<DocDetailResponse> => {
     const res = await apiClient.get<DocDetailResponse>('/api/v1/documentation/document', {
       params: { path },
+    });
+    return res.data;
+  },
+
+  askDocumentation: async (query: string, category?: string): Promise<DocumentationAskResponse> => {
+    const res = await apiClient.post<DocumentationAskResponse>('/api/v1/documentation/ask', {
+      query,
+      category,
     });
     return res.data;
   },

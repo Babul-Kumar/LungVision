@@ -11,9 +11,11 @@ from backend.app.core.security import validate_image_file
 from backend.app.schemas.xray import (
     XRayBinaryResponse,
     XRayComparisonResponse,
-    XRayMultiLabelResponse
+    XRayMultiLabelResponse,
+    XRayOrchestrationResponse
 )
 from backend.app.services.xray_service import xray_service
+from backend.app.services.model_orchestrator import model_orchestrator
 
 
 router = APIRouter(prefix="/xray", tags=["2D Chest X-Ray Inference"])
@@ -124,4 +126,44 @@ async def predict_xray_binary(
     content = await file.read()
     validate_image_file(file, content, settings.MAX_IMAGE_SIZE_BYTES)
     return await run_in_threadpool(xray_service.predict_binary, content, model_id=model_id)
+
+
+@router.post(
+    "/orchestrate",
+    response_model=XRayOrchestrationResponse,
+    status_code=status.HTTP_200_OK,
+    summary="Multi-Model Orchestrated Screening & Consensus Engine"
+)
+async def orchestrate_xray_models(
+    file: UploadFile = File(..., description="Frontal chest X-ray image (PNG, JPEG, WebP)"),
+    image_source: Optional[str] = Form(
+        "unknown",
+        description="Declared image source context: 'unknown' (unvalidated arbitrary upload), 'nih_chestxray14', or 'stanford_chexpert'"
+    ),
+    operating_point: Optional[str] = Form(
+        None,
+        description="Optional decision operating profile"
+    ),
+    generate_cam: bool = Form(False, description="Generate high-resolution Grad-CAM visual explainability heatmap"),
+    cam_target_disease: Optional[str] = Form(None, description="Optional target disease for Grad-CAM")
+) -> XRayOrchestrationResponse:
+    """
+    Executes all registered thoracic screening models (Phase 7 MultiScale, Phase 10A MultiScale,
+    DenseNet-121 NIH, and ResNet-18) in an isolated, failure-resilient orchestration pipeline.
+    
+    Synthesizes a 14-disease Consensus Agreement Matrix, identifying primary consensus findings,
+    disagreements, and unanimous negatives with dual patient/doctor summaries.
+    """
+    content = await file.read()
+    validate_image_file(file, content, settings.MAX_IMAGE_SIZE_BYTES)
+
+    return await run_in_threadpool(
+        model_orchestrator.orchestrate,
+        content,
+        image_source=image_source,
+        operating_point=operating_point,
+        generate_cam=generate_cam,
+        cam_target_disease=cam_target_disease
+    )
+
 

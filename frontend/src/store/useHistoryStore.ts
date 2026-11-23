@@ -54,9 +54,10 @@ function sanitizeHistoryData(data: any): any {
 
 const getInitialPersistence = (): boolean => {
   try {
-    return localStorage.getItem(PREF_KEY) === 'true';
+    const val = localStorage.getItem(PREF_KEY);
+    return val === null ? true : val === 'true';
   } catch {
-    return false;
+    return true;
   }
 };
 

@@ -16,6 +16,7 @@ import {
   ChevronDown,
   ChevronUp,
   Cpu,
+  Layers,
 } from 'lucide-react';
 import { Card } from '@/components/common/Card';
 import { Button } from '@/components/common/Button';
@@ -28,18 +29,20 @@ import {
   DiseaseName,
   XRayBinaryResponse,
   XRayComparisonResponse,
+  XRayOrchestrationResponse,
   XRayPredictionResponse,
 } from '@/types/xray';
 import { PatientFriendlyXRayView } from './components/PatientFriendlyXRayView';
 import { DoctorResearcherXRayView } from './components/DoctorResearcherXRayView';
 import { ResearchModelComparisonView } from './components/ResearchModelComparisonView';
+import { ConsensusMatrixView } from './components/ConsensusMatrixView';
 import { DiseaseExplainabilityModal } from './components/DiseaseExplainabilityModal';
 import { MedicalGlossaryModal } from './components/MedicalGlossaryModal';
 
 export const XrayPage: React.FC = () => {
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
-  const [activeModelType, setActiveModelType] = useState<'multilabel' | 'comparison' | 'binary'>('multilabel');
+  const [activeModelType, setActiveModelType] = useState<'orchestration' | 'multilabel' | 'comparison' | 'binary'>('multilabel');
   const [multilabelModelId, setMultilabelModelId] = useState<string>(
     'lungvision_phase7_msd121_224_direct'
   );
@@ -55,6 +58,7 @@ export const XrayPage: React.FC = () => {
 
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [orchestrationResult, setOrchestrationResult] = useState<XRayOrchestrationResponse | null>(null);
   const [multiLabelResult, setMultiLabelResult] = useState<XRayPredictionResponse | null>(null);
   const [comparisonResult, setComparisonResult] = useState<XRayComparisonResponse | null>(null);
   const [binaryResult, setBinaryResult] = useState<XRayBinaryResponse | null>(null);
@@ -111,6 +115,7 @@ export const XrayPage: React.FC = () => {
     activeRequestIdRef.current++;
     setErrorMessage(null);
     setSelectedFile(file);
+    setOrchestrationResult(null);
     setMultiLabelResult(null);
     setComparisonResult(null);
     setBinaryResult(null);
@@ -154,7 +159,22 @@ export const XrayPage: React.FC = () => {
     setErrorMessage(null);
 
     try {
-      if (activeModelType === 'multilabel') {
+      if (activeModelType === 'orchestration') {
+        const result = await xrayApi.orchestrateModels(selectedFile, imageSource, operatingPoint);
+        if (activeRequestIdRef.current !== currentRequestId) {
+          return;
+        }
+        setOrchestrationResult(result);
+        setMultiLabelResult(null);
+        setComparisonResult(null);
+        setBinaryResult(null);
+        addHistoryItem({
+          type: 'xray_multilabel',
+          filename: selectedFile.name,
+          resultSummary: `Consensus Engine (${result.models_succeeded} models): ${result.summary.overall_clinical_status}`,
+          data: result,
+        });
+      } else if (activeModelType === 'multilabel') {
         const result = await xrayApi.predictMultiLabel(selectedFile, multilabelModelId, operatingPoint, imageSource);
         if (activeRequestIdRef.current !== currentRequestId) {
           // Stale response: a newer request was dispatched; ignore older response
@@ -162,6 +182,7 @@ export const XrayPage: React.FC = () => {
         }
         setMultiLabelResult(result);
         setComparisonResult(null);
+        setOrchestrationResult(null);
         addHistoryItem({
           type: 'xray_multilabel',
           filename: selectedFile.name,
@@ -175,6 +196,7 @@ export const XrayPage: React.FC = () => {
         }
         setComparisonResult(result);
         setMultiLabelResult(null);
+        setOrchestrationResult(null);
         addHistoryItem({
           type: 'xray_multilabel',
           filename: selectedFile.name,
@@ -188,6 +210,7 @@ export const XrayPage: React.FC = () => {
           return;
         }
         setBinaryResult(result);
+        setOrchestrationResult(null);
         addHistoryItem({
           type: 'xray_binary',
           filename: selectedFile.name,
@@ -212,6 +235,7 @@ export const XrayPage: React.FC = () => {
     activeRequestIdRef.current++;
     setSelectedFile(null);
     setPreviewUrl(null);
+    setOrchestrationResult(null);
     setMultiLabelResult(null);
     setComparisonResult(null);
     setBinaryResult(null);
@@ -263,6 +287,19 @@ export const XrayPage: React.FC = () => {
         {/* Global Toolbar: Screening Mode Tabs & Lab Link */}
         <div className="flex flex-wrap items-center gap-2">
           <div className="flex items-center gap-1 p-1 bg-white rounded-xl border border-[#e2e8f0] shadow-xs">
+            <button
+              onClick={() => {
+                setActiveModelType('orchestration');
+                setErrorMessage(null);
+              }}
+              className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
+                activeModelType === 'orchestration'
+                  ? 'bg-amber-500 text-white font-semibold shadow-xs'
+                  : 'text-[#74688b] hover:text-[#201536]'
+              }`}
+            >
+              Consensus Engine (14 Diseases)
+            </button>
             <button
               onClick={() => {
                 setActiveModelType('multilabel');
@@ -845,7 +882,34 @@ export const XrayPage: React.FC = () => {
 
         {/* Right Column (7 Cols): Dual User Experience Results (Patient vs Doctor) or Research Comparison */}
         <div className="lg:col-span-7 space-y-4">
-          {activeModelType === 'comparison' ? (
+          {activeModelType === 'orchestration' ? (
+            orchestrationResult ? (
+              <ConsensusMatrixView
+                result={orchestrationResult}
+                fileName={selectedFile?.name ?? 'radiograph.png'}
+                onOpenExplain={(d: string) => {
+                  const diseaseNames: string[] = ['Cardiomegaly', 'Edema', 'Consolidation', 'Pneumonia', 'Atelectasis', 'Pneumothorax'];
+                  if (diseaseNames.includes(d)) {
+                    openExplainModal(d as DiseaseName);
+                  } else {
+                    openExplainModal('Cardiomegaly');
+                  }
+                }}
+              />
+            ) : (
+              <Card className="bg-white text-center py-12">
+                <div className="max-w-md mx-auto space-y-3">
+                  <div className="w-12 h-12 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center mx-auto border border-amber-200">
+                    <Layers className="w-6 h-6" />
+                  </div>
+                  <h3 className="text-base font-bold text-[#201536]">Multi-Model Consensus Ready</h3>
+                  <p className="text-xs text-[#74688b] leading-relaxed">
+                    Upload or select a chest radiograph and click <span className="font-semibold text-slate-800">"Run Analysis"</span>. The orchestrator will evaluate the radiograph across all 5 registered models and compute the 14-disease consensus matrix.
+                  </p>
+                </div>
+              </Card>
+            )
+          ) : activeModelType === 'comparison' ? (
             <Card
               title="Dual-Model Research Comparison"
               subtitle="Side-by-side independent evaluation: Phase 7 Baseline vs Phase 10A Fine-Tuned (Never Averaged)"

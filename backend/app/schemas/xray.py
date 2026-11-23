@@ -134,3 +134,67 @@ class XRayBinaryResponse(StandardResponse):
     prediction: BinaryPrediction
     inference_time_ms: float
 
+
+class OrchestratedModelResult(BaseModel):
+    """Results from an individual neural network within an orchestrated multi-model inference pass."""
+    model_id: str
+    display_name: str
+    architecture: str
+    parameters: int
+    checkpoint_sha256: Optional[str] = None
+    status: str = Field(..., description="'SUCCESS' or 'FAILED'")
+    latency_ms: float
+    predictions: Dict[str, DiseasePrediction] = Field(default_factory=dict)
+    raw_probabilities: Dict[str, float] = Field(default_factory=dict)
+    thresholds: Dict[str, float] = Field(default_factory=dict)
+    binary_classification: Optional[str] = None
+    binary_probability: Optional[float] = None
+    error: Optional[str] = None
+    gradcam: Optional[Dict[str, Any]] = None
+
+
+class DiseaseConsensusItem(BaseModel):
+    """Multi-model consensus evaluation for a specific thoracic disease."""
+    disease: str
+    eligible_models_count: int
+    positive_models_count: int
+    agreement_score: float = Field(..., ge=0.0, le=1.0)
+    mean_probability: float = Field(..., ge=0.0, le=1.0)
+    consensus_status: str = Field(
+        ...,
+        description="'PRIMARY_CONSENSUS', 'ADDITIONAL_FINDINGS', 'DISAGREEMENT', 'CONCURRENCE_NEGATIVE', or 'NOT_EVALUATED'"
+    )
+    contributing_models: Dict[str, Dict[str, Any]] = Field(default_factory=dict)
+    clinical_significance: str = Field(..., description="'HIGH', 'MODERATE', 'LOW', or 'NONE'")
+    narrative_summary: str
+
+
+class StudyConsensusSummary(BaseModel):
+    """High-level summary of multi-model consensus across all evaluated pathologies."""
+    primary_consensus_findings: List[str]
+    additional_findings: List[str]
+    disagreements: List[str]
+    concurrence_negatives: List[str]
+    normal_study_probability: float
+    overall_clinical_status: str
+    patient_friendly_summary: str
+    doctor_technical_summary: str
+
+
+class XRayOrchestrationResponse(StandardResponse):
+    """Complete response payload for multi-model orchestrator inference."""
+    request_id: str
+    total_latency_ms: float
+    models_executed: int
+    models_succeeded: int
+    models_failed: int
+    model_results: Dict[str, OrchestratedModelResult]
+    consensus_matrix: Dict[str, DiseaseConsensusItem]
+    summary: StudyConsensusSummary
+    image_quality: Optional[Dict[str, Any]] = None
+    disclaimer: str = (
+        "This AI system is an experimental research prototype. Its outputs are not a medical diagnosis "
+        "and must not be used independently for clinical decisions."
+    )
+
+

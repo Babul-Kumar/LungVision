@@ -140,3 +140,97 @@ export interface XRayBinaryResponse {
   timestamp: string;
 }
 
+export const CANONICAL_14_DISEASES = [
+  'Cardiomegaly',
+  'Edema',
+  'Consolidation',
+  'Pneumonia',
+  'Atelectasis',
+  'Pneumothorax',
+  'Infiltration',
+  'Effusion',
+  'Nodule',
+  'Mass',
+  'Emphysema',
+  'Fibrosis',
+  'Pleural_Thickening',
+  'Hernia',
+] as const;
+
+export type Canonical14DiseaseName = (typeof CANONICAL_14_DISEASES)[number];
+
+export interface OrchestratedModelResult {
+  model_id: string;
+  display_name: string;
+  architecture: string;
+  parameters: number;
+  checkpoint_sha256?: string;
+  status: 'SUCCESS' | 'FAILED';
+  latency_ms: number;
+  predictions?: Record<string, DiseasePrediction>;
+  raw_probabilities?: Record<string, number>;
+  thresholds?: Record<string, number>;
+  binary_classification?: string;
+  binary_probability?: number;
+  error?: string;
+  gradcam?: {
+    overlay_base64?: string;
+    heatmap_base64?: string;
+    target_idx?: number;
+    disease?: string;
+  };
+}
+
+export interface DiseaseConsensusItem {
+  disease: string;
+  eligible_models_count: number;
+  positive_models_count: number;
+  agreement_score: number;
+  mean_probability: number;
+  consensus_status:
+    | 'PRIMARY_CONSENSUS'
+    | 'ADDITIONAL_FINDINGS'
+    | 'DISAGREEMENT'
+    | 'CONCURRENCE_NEGATIVE'
+    | 'NOT_EVALUATED';
+  contributing_models: Record<
+    string,
+    {
+      model_name: string;
+      architecture: string;
+      probability: number;
+      threshold: number;
+      is_positive: boolean;
+      margin: number;
+    }
+  >;
+  clinical_significance: 'HIGH' | 'MODERATE' | 'LOW' | 'NONE';
+  narrative_summary: string;
+}
+
+export interface StudyConsensusSummary {
+  primary_consensus_findings: string[];
+  additional_findings: string[];
+  disagreements: string[];
+  concurrence_negatives: string[];
+  normal_study_probability: number;
+  overall_clinical_status: string;
+  patient_friendly_summary: string;
+  doctor_technical_summary: string;
+}
+
+export interface XRayOrchestrationResponse {
+  success: boolean;
+  request_id: string;
+  total_latency_ms: number;
+  models_executed: number;
+  models_succeeded: number;
+  models_failed: number;
+  model_results: Record<string, OrchestratedModelResult>;
+  consensus_matrix: Record<string, DiseaseConsensusItem>;
+  summary: StudyConsensusSummary;
+  image_quality?: Record<string, any>;
+  disclaimer: string;
+}
+
+
