@@ -1,5 +1,5 @@
 import { apiClient } from './client';
-import { XRayBinaryResponse, XRayPredictionResponse } from '@/types/xray';
+import { XRayBinaryResponse, XRayComparisonResponse, XRayPredictionResponse } from '@/types/xray';
 
 export interface Phase7PredictionResponse {
   status: 'COMPLETED' | 'REJECTED';
@@ -45,12 +45,14 @@ export interface Phase7PredictionResponse {
 export const xrayApi = {
   predictMultiLabel: async (
     file: File,
-    modelId: string = 'lungvision_phase10a_msd121_224_direct',
-    operatingPoint?: string
+    modelId: string = 'lungvision_phase7_msd121_224_direct',
+    operatingPoint?: string,
+    imageSource: string = 'unknown'
   ): Promise<XRayPredictionResponse> => {
     const formData = new FormData();
     formData.append('file', file);
     formData.append('model_id', modelId);
+    formData.append('image_source', imageSource);
     if (operatingPoint) {
       formData.append('operating_point', operatingPoint);
     }
@@ -63,14 +65,36 @@ export const xrayApi = {
     return res.data;
   },
 
+  compareModels: async (
+    file: File,
+    imageSource: string = 'unknown',
+    operatingPoint: string = 'operating_point_A_f1_optimal'
+  ): Promise<XRayComparisonResponse> => {
+    const formData = new FormData();
+    formData.append('file', file);
+    formData.append('image_source', imageSource);
+    formData.append('operating_point', operatingPoint);
+
+    const res = await apiClient.post<XRayComparisonResponse>('/api/v1/xray/compare', formData, {
+      headers: {
+        'Content-Type': 'multipart/form-data',
+      },
+    });
+    return res.data;
+  },
+
   predictPhase7: async (
     file: File,
     operatingPoint: string = 'operating_point_A_f1_optimal',
     generateCam: boolean = false,
-    camTargetDisease?: string
+    camTargetDisease?: string,
+    imageSource: string = 'unknown',
+    modelId: string = 'lungvision_phase7_msd121_224_direct'
   ): Promise<Phase7PredictionResponse> => {
     const formData = new FormData();
     formData.append('file', file);
+    formData.append('model_id', modelId);
+    formData.append('image_source', imageSource);
     formData.append('operating_point', operatingPoint);
     formData.append('generate_cam', String(generateCam));
     if (camTargetDisease) {

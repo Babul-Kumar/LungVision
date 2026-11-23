@@ -19,6 +19,8 @@ from backend.app.config import settings
 from backend.app.core.security import validate_image_file
 from backend.app.inference.calibration import OperatingPoint
 from backend.app.inference.prediction_engine import prediction_engine
+from backend.app.schemas.xray import XRayComparisonResponse
+from backend.app.services.xray_service import xray_service
 
 
 router = APIRouter(tags=["MultiScaleDenseNet121 Clinical Prediction Engine"])
@@ -31,6 +33,14 @@ router = APIRouter(tags=["MultiScaleDenseNet121 Clinical Prediction Engine"])
 )
 async def predict_phase7(
     file: UploadFile = File(..., description="Frontal thoracic radiograph (DICOM, PNG, JPEG, WebP)"),
+    model_id: Optional[str] = Form(
+        "lungvision_phase7_msd121_224_direct",
+        description="Model architecture: 'lungvision_phase7_msd121_224_direct' (default baseline) or 'lungvision_phase10a_msd121_224_direct'"
+    ),
+    image_source: Optional[str] = Form(
+        "unknown",
+        description="Dataset validation context: 'unknown' (unvalidated reference), 'nih_chestxray14', or 'stanford_chexpert'"
+    ),
     operating_point: Optional[str] = Form(
         "operating_point_A_f1_optimal",
         description="Operating point: 'operating_point_A_f1_optimal', 'operating_point_B_balanced_youden', or 'operating_point_C_high_sensitivity'"
@@ -71,9 +81,11 @@ async def predict_phase7(
     result = await run_in_threadpool(
         prediction_engine.predict,
         image_input=content,
+        model_id=model_id or "lungvision_phase7_msd121_224_direct",
         operating_point=op_enum,
         generate_cam=generate_cam,
-        cam_target_disease=cam_target_disease
+        cam_target_disease=cam_target_disease,
+        image_source=image_source or "unknown"
     )
 
     if result.get("status") == "REJECTED":
@@ -100,3 +112,29 @@ async def get_model_health():
 async def get_model_info():
     """Returns model architecture, validation AUROC/AUPRC, operating points, and Brier calibration scores."""
     return await run_in_threadpool(prediction_engine.get_model_info)
+
+
+@router.post(
+    "/predictions/compare",
+    response_model=XRayComparisonResponse,
+    status_code=status.HTTP_200_OK,
+    summary="Research Side-by-Side Model Comparison (Phase 7 Baseline vs Phase 10A Fine-Tuned)"
+)
+async def compare_predictions(
+    file: UploadFile = File(..., description="Frontal thoracic radiograph"),
+    image_source: Optional[str] = Form("unknown", description="Validation source context: 'unknown', 'nih_chestxray14', or 'stanford_chexpert'"),
+    operating_point: Optional[str] = Form("operating_point_A_f1_optimal", description="Operating point identifier")
+):
+    """
+    Executes independent dual inference on Phase 7 and Phase 10A without output averaging.
+    Returns side-by-side probabilities, threshold classifications, and delta probabilities.
+    """
+    content = await file.read()
+    validate_image_file(file, content, settings.MAX_IMAGE_SIZE_BYTES)
+
+    return await run_in_threadpool(
+        xray_service.compare_models,
+        image_bytes=content,
+        image_source=image_source or "unknown",
+        operating_point=operating_point or "operating_point_A_f1_optimal"
+    )

@@ -58,6 +58,7 @@ export const PatientFriendlyXRayView: React.FC<PatientFriendlyXRayViewProps> = (
     const highestScore = summary.highest_probability_value;
     const highestProfile = DISEASE_CLINICAL_PROFILES[highestDisease];
     const highestThreshold = multiLabelResult.predictions[highestDisease]?.threshold ?? highestProfile?.calibratedThreshold;
+    const isSourceValidated = multiLabelResult.is_source_validated !== false;
     const hasFlagged = summary.flagged_conditions_count > 0;
 
     return (
@@ -65,28 +66,38 @@ export const PatientFriendlyXRayView: React.FC<PatientFriendlyXRayViewProps> = (
         {/* Banner: Analysis Completed Summary */}
         <div
           className={`p-5 rounded-2xl border ${
-            hasFlagged
+            hasFlagged && isSourceValidated
               ? 'bg-amber-50/80 border-amber-300 shadow-xs'
+              : !isSourceValidated
+              ? 'bg-slate-50 border-slate-300 shadow-xs'
               : 'bg-white border-[#e2e8f0] shadow-xs'
           }`}
         >
           <div className="flex items-start gap-3.5">
             <div
               className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
-                hasFlagged
+                hasFlagged && isSourceValidated
                   ? 'bg-amber-100 text-amber-800 border border-amber-300'
                   : 'bg-slate-100 text-[#1a082e] border border-[#e2e8f0]'
               }`}
             >
-              {hasFlagged ? <AlertTriangle className="w-5 h-5 text-amber-700" /> : <CheckCircle2 className="w-5 h-5 text-emerald-600" />}
+              {hasFlagged && isSourceValidated ? (
+                <AlertTriangle className="w-5 h-5 text-amber-700" />
+              ) : (
+                <CheckCircle2 className="w-5 h-5 text-emerald-600" />
+              )}
             </div>
             <div className="flex-1">
               <div className="flex items-center gap-2">
                 <span className="text-xs font-mono uppercase tracking-wider text-amber-900 font-semibold">
                   Plain-Language Summary
                 </span>
-                <Badge variant={hasFlagged ? 'amber' : 'silver'} size="sm">
-                  {hasFlagged ? `${summary.flagged_conditions_count} of 6 Above Threshold` : 'All Below Experimental Thresholds'}
+                <Badge variant={hasFlagged && isSourceValidated ? 'amber' : 'silver'} size="sm">
+                  {!isSourceValidated
+                    ? 'Unvalidated Source (Reference Cutoffs)'
+                    : hasFlagged
+                    ? `${summary.flagged_conditions_count} of 6 Above Threshold`
+                    : 'All Below Experimental Thresholds'}
                 </Badge>
               </div>
               <h3 className="text-lg font-bold text-[#1a082e] mt-1">
@@ -94,9 +105,17 @@ export const PatientFriendlyXRayView: React.FC<PatientFriendlyXRayViewProps> = (
               </h3>
               <p className="text-xs text-[#5e4b75] mt-1 leading-relaxed">
                 The AI model evaluated this image for <strong>six specific lung conditions</strong>.
-                {hasFlagged
-                  ? ` The model produced a score above its experimental decision cutoff for ${summary.flagged_conditions_count} of the 6 conditions.`
-                  : ' None of the six evaluated conditions exceeded the model’s experimental decision thresholds.'}
+                {!isSourceValidated ? (
+                  <>
+                    {' '}This image was submitted as an arbitrary upload without a validated dataset origin.
+                    The decision thresholds are experimental reference benchmarks. The model displays continuous
+                    activation scores without asserting a validated clinical positive or negative diagnosis.
+                  </>
+                ) : hasFlagged ? (
+                  ` The model produced a score above its experimental decision cutoff for ${summary.flagged_conditions_count} of the 6 conditions.`
+                ) : (
+                  ' None of the six evaluated conditions exceeded the model’s experimental decision thresholds.'
+                )}
               </p>
             </div>
           </div>

@@ -262,6 +262,21 @@ export const DoctorResearcherXRayView: React.FC<DoctorResearcherXRayViewProps> =
                 <strong className="text-[#1a082e]">Preprocessing Pipeline:</strong>{' '}
                 <code>{multiLabelResult.preprocessing_id || 'phase7_direct_bilinear_224'}</code> (224×224 RGB, ImageNet μ/σ).
               </div>
+              {multiLabelResult.threshold_profile_id && (
+                <div className="pt-1 border-t border-[#e2e8f0]">
+                  <strong className="text-[#1a082e]">Threshold Profile:</strong>{' '}
+                  <code className="text-amber-900 font-bold">{multiLabelResult.threshold_profile_id}</code>{' '}
+                  (Context: <code>{multiLabelResult.dataset_validation_context || 'unknown'}</code> ·{' '}
+                  Status: <span className={multiLabelResult.is_source_validated ? 'text-emerald-700 font-semibold' : 'text-amber-700 font-semibold'}>
+                    {multiLabelResult.validation_status || (multiLabelResult.is_source_validated ? 'VALIDATED' : 'UNVALIDATED_FOR_SOURCE')}
+                  </span>)
+                </div>
+              )}
+              {multiLabelResult.threshold_notice && (
+                <div className="text-[10px] text-amber-900 bg-amber-50/70 p-1.5 rounded border border-amber-200 mt-1">
+                  <strong>Source Notice:</strong> {multiLabelResult.threshold_notice}
+                </div>
+              )}
               {multiLabelResult.telemetry && (
                 <div className="pt-1 mt-1 border-t border-[#e2e8f0] text-[10px] space-y-0.5">
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-emerald-800 font-semibold">
@@ -461,12 +476,18 @@ export const DoctorResearcherXRayView: React.FC<DoctorResearcherXRayViewProps> =
                         <td className="py-2.5 px-3">
                           <span
                             className={`inline-block px-2 py-0.5 rounded text-[11px] font-semibold border ${
-                              flag
+                              pred.classification_status === 'UNVALIDATED_THRESHOLD_REFERENCE'
+                                ? 'bg-amber-50 text-amber-900 border-amber-300'
+                                : flag
                                 ? 'bg-amber-100 text-amber-900 border-amber-300'
                                 : 'bg-slate-100 text-[#5e4b75] border-[#cbd5e1]'
                             }`}
                           >
-                            {flag ? 'Flagged (Positive)' : 'Below Threshold (Negative)'}
+                            {pred.classification_status === 'UNVALIDATED_THRESHOLD_REFERENCE'
+                              ? `Unvalidated Ref (${(rawScore * 100).toFixed(1)}% vs ${(threshold * 100).toFixed(1)}%)`
+                              : flag
+                              ? 'Flagged (Positive)'
+                              : 'Below Threshold (Negative)'}
                           </span>
                         </td>
                         <td className="py-2.5 px-3 text-[#5e4b75]">

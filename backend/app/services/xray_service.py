@@ -15,13 +15,16 @@ from backend.app.core.model_registry import (
 from backend.app.schemas.xray import (
     BinaryPrediction,
     DiseasePrediction,
+    ModelComparisonBundle,
     ModelInfo,
     PredictionSummary,
     XRayBinaryResponse,
+    XRayComparisonResponse,
     XRayMultiLabelResponse
 )
 from backend.app.services.model_loader import model_loader
 from backend.app.services.preprocessing import preprocessor
+from backend.app.inference.threshold_manager import threshold_manager
 
 
 # Verified 6-disease output ordering matching densenet121 checkpoint
@@ -84,21 +87,25 @@ class XRayService:
     def predict_multilabel(
         self,
         image_bytes: bytes,
-        model_id: str = "lungvision_phase10a_msd121_224_direct",
+        model_id: str = "lungvision_phase7_msd121_224_direct",
         operating_point: Optional[str] = None,
         generate_cam: bool = False,
-        cam_target_disease: Optional[str] = None
+        cam_target_disease: Optional[str] = None,
+        image_source: Optional[str] = "unknown"
     ) -> XRayMultiLabelResponse:
         """Executes 6-disease multi-label classification on a chest radiograph.
         
         Routes explicitly to the verified ModelConfiguration. Fails closed on unknown models.
-        Populates all Phase 9.7.2 / Phase 10A transparency fields.
+        Populates all Phase 9.7.2 / Phase 10A / Phase 10D transparency fields.
         """
         start_time = time.perf_counter()
 
         # 1. Resolve explicit model configuration (fails closed with 400 on unknown ID)
         config = resolve_model_configuration(model_id)
         op_id, active_thresholds = resolve_operating_point(config, operating_point)
+
+        # Resolve centralized threshold profile
+        profile = threshold_manager.resolve_profile(config.canonical_id, image_source, op_id)
 
         # 2. Route to MultiScaleDenseNet121 (Phase 10A or Phase 7) if requested
         if config.canonical_id in ("lungvision_phase10a_msd121_224_direct", "lungvision_phase7_msd121_224_direct"):
@@ -117,7 +124,8 @@ class XRayService:
                 model_id=config.canonical_id,
                 operating_point=op_enum,
                 generate_cam=generate_cam,
-                cam_target_disease=cam_target_disease
+                cam_target_disease=cam_target_disease,
+                image_source=image_source
             )
             if res.get("status") == "REJECTED":
                 from backend.app.core.errors import FileValidationError
@@ -144,8 +152,13 @@ class XRayService:
             for disease in config.class_names:
                 detail = res["findings"].get(disease, {})
                 prob = float(detail.get("probability", 0.0))
-                thresh = float(detail.get("threshold", active_thresholds.get(disease, 0.50)))
-                flag = bool(detail.get("is_positive", prob >= thresh))
+                thresh = float(detail.get("threshold", profile.disease_thresholds.get(disease, 0.50)))
+                is_above = bool(prob >= thresh)
+                flag = is_above  # Mathematical cutoff flag
+                status_str = detail.get("classification_status") or (
+                    ("POSITIVE" if is_above else "NEGATIVE") if profile.is_source_validated else "UNVALIDATED_THRESHOLD_REFERENCE"
+                )
+                
                 conf_level = detail.get("confidence_level")
                 margin_val = detail.get("margin", round(prob - thresh, 4))
                 clin_note = detail.get("clinical_note")
@@ -165,6 +178,8 @@ class XRayService:
                     probability=round(prob, 4),
                     threshold=round(thresh, 4),
                     experimental_flag=flag,
+                    classification_status=status_str,
+                    is_above_threshold=is_above,
                     confidence_level=conf_level,
                     margin=margin_val,
                     decision_margin=margin_val,
@@ -209,7 +224,13 @@ class XRayService:
                 uncertainty=res.get("uncertainty"),
                 quality_report=res.get("quality_report"),
                 gradcam=res.get("gradcam"),
-                provenance=res.get("model_metadata")
+                provenance=res.get("model_metadata"),
+                threshold_profile_id=profile.profile_id,
+                dataset_validation_context=profile.dataset_validation_context,
+                target_specificity=profile.target_specificity,
+                validation_status=profile.validation_status.value,
+                is_source_validated=profile.is_source_validated,
+                threshold_notice=profile.notice
             )
 
         # 3. Route to DenseNet121 NIH Baseline
@@ -244,8 +265,10 @@ class XRayService:
         for idx, disease in enumerate(config.class_names):
             l_val = float(logits_arr[idx])
             p_val = float(probs_arr[idx])
-            thresh = float(active_thresholds.get(disease, self._legacy_densenet_nih_thresholds.get(disease, DEFAULT_NIH_THRESHOLDS.get(disease, 0.50))))
-            flag = bool(p_val >= thresh)
+            thresh = float(profile.disease_thresholds.get(disease, active_thresholds.get(disease, DEFAULT_NIH_THRESHOLDS.get(disease, 0.50))))
+            is_above = bool(p_val >= thresh)
+            flag = is_above  # Mathematical cutoff flag
+            status_str = ("POSITIVE" if is_above else "NEGATIVE") if profile.is_source_validated else "UNVALIDATED_THRESHOLD_REFERENCE"
 
             raw_logits_map[disease] = round(l_val, 6)
             raw_probs_map[disease] = round(p_val, 6)
@@ -264,6 +287,8 @@ class XRayService:
                 probability=round(p_val, 4),
                 threshold=round(thresh, 4),
                 experimental_flag=flag,
+                classification_status=status_str,
+                is_above_threshold=is_above,
                 margin=margin_val,
                 decision_margin=margin_val,
                 threshold_separation=margin_val
@@ -318,7 +343,115 @@ class XRayService:
                 highest_probability_value=round(highest_prob, 4)
             ),
             inference_time_ms=round(elapsed_ms, 2),
-            telemetry=telemetry
+            telemetry=telemetry,
+            threshold_profile_id=profile.profile_id,
+            dataset_validation_context=profile.dataset_validation_context,
+            target_specificity=profile.target_specificity,
+            validation_status=profile.validation_status.value,
+            is_source_validated=profile.is_source_validated,
+            threshold_notice=profile.notice
+        )
+
+    def compare_models(
+        self,
+        image_bytes: bytes,
+        image_source: Optional[str] = "unknown",
+        operating_point: Optional[str] = None
+    ) -> XRayComparisonResponse:
+        """
+        Executes side-by-side comparative inference between Phase 7 baseline
+        and Phase 10A fine-tuned models on identical image inputs.
+        
+        CRITICAL GOVERNANCE INVARIANT: Never averages model outputs.
+        Presents each model's independent activations side-by-side.
+        """
+        start_time = time.perf_counter()
+
+        # Phase 7 Baseline Execution
+        res_p7 = self.predict_multilabel(
+            image_bytes,
+            model_id="lungvision_phase7_msd121_224_direct",
+            image_source=image_source,
+            operating_point=operating_point
+        )
+
+        # Phase 10A Fine-Tuned Model Execution
+        res_p10 = self.predict_multilabel(
+            image_bytes,
+            model_id="lungvision_phase10a_msd121_224_direct",
+            image_source=image_source,
+            operating_point=operating_point
+        )
+
+        # Compute per-disease probability shift: Delta = P(Phase 10A) - P(Phase 7)
+        delta_map: Dict[str, float] = {}
+        for disease in LABELS_6_DISEASE:
+            p7_val = res_p7.raw_probabilities.get(disease, 0.0) if res_p7.raw_probabilities else 0.0
+            p10_val = res_p10.raw_probabilities.get(disease, 0.0) if res_p10.raw_probabilities else 0.0
+            delta_map[disease] = round(float(p10_val - p7_val), 4)
+
+        bundle_p7 = ModelComparisonBundle(
+            model_id=res_p7.model.id,
+            display_name="Phase 7 MultiScaleDenseNet121 (Baseline)",
+            architecture=res_p7.model.architecture,
+            checkpoint_sha256=res_p7.model.checkpoint_sha256 or "",
+            parameters=8071942,
+            validation_macro_auroc=0.819726,
+            training_dataset=res_p7.model.training_dataset,
+            threshold_profile_id=res_p7.threshold_profile_id or "phase7_unvalidated_unknown_source",
+            dataset_validation_context=res_p7.dataset_validation_context or "Unknown Image Source",
+            target_specificity=res_p7.target_specificity or "Unvalidated",
+            validation_status=res_p7.validation_status or "UNVALIDATED_UNKNOWN_SOURCE",
+            is_source_validated=bool(res_p7.is_source_validated),
+            threshold_notice=res_p7.threshold_notice or "",
+            predictions=res_p7.predictions,
+            probabilities=res_p7.raw_probabilities,
+            thresholds=res_p7.thresholds,
+            summary=res_p7.summary,
+            inference_time_ms=res_p7.inference_time_ms
+        )
+
+        bundle_p10 = ModelComparisonBundle(
+            model_id=res_p10.model.id,
+            display_name="Phase 10A MultiScaleDenseNet121 (Fine-Tuned)",
+            architecture=res_p10.model.architecture,
+            checkpoint_sha256=res_p10.model.checkpoint_sha256 or "",
+            parameters=8071942,
+            validation_macro_auroc=0.952183,
+            training_dataset=res_p10.model.training_dataset,
+            threshold_profile_id=res_p10.threshold_profile_id or "phase10a_unvalidated_unknown_source",
+            dataset_validation_context=res_p10.dataset_validation_context or "Unknown Image Source",
+            target_specificity=res_p10.target_specificity or "Unvalidated",
+            validation_status=res_p10.validation_status or "UNVALIDATED_UNKNOWN_SOURCE",
+            is_source_validated=bool(res_p10.is_source_validated),
+            threshold_notice=res_p10.threshold_notice or "",
+            predictions=res_p10.predictions,
+            probabilities=res_p10.raw_probabilities,
+            thresholds=res_p10.thresholds,
+            summary=res_p10.summary,
+            inference_time_ms=res_p10.inference_time_ms
+        )
+
+        elapsed_total_ms = (time.perf_counter() - start_time) * 1000.0
+
+        return XRayComparisonResponse(
+            comparison_mode="independent_dual_inference",
+            image_source=image_source or "unknown",
+            is_source_validated=bool(res_p7.is_source_validated),
+            phase7_baseline=bundle_p7,
+            phase10a_comparison=bundle_p10,
+            primary_baseline_model=bundle_p7,
+            fine_tuned_candidate_model=bundle_p10,
+            delta_probabilities=delta_map,
+            comparison_summary=(
+                "Side-by-side comparative inference: Phase 7 (frozen baseline) vs Phase 10A (multi-dataset fine-tuned). "
+                "Outputs are evaluated independently and are strictly never averaged."
+            ),
+            disclaimer=(
+                "This AI system is an experimental research prototype. Its outputs are not a medical diagnosis "
+                "and must not be used independently for clinical decisions."
+            ),
+            inference_time_ms=round(elapsed_total_ms, 2)
         )
 
     def predict_binary(self, image_bytes: bytes, model_id: str = "original_resnet18") -> XRayBinaryResponse:

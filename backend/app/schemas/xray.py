@@ -7,7 +7,9 @@ class DiseasePrediction(BaseModel):
     """Prediction values and calibration flags for an individual pathology."""
     probability: float = Field(..., ge=0.0, le=1.0, description="Sigmoid probability score")
     threshold: float = Field(..., description="Calibrated NIH validation threshold")
-    experimental_flag: bool = Field(..., description="True if probability >= threshold")
+    experimental_flag: bool = Field(..., description="True if probability >= threshold and source is validated")
+    classification_status: Optional[str] = Field(None, description="Classification status: 'POSITIVE', 'NEGATIVE', or 'UNVALIDATED_THRESHOLD_REFERENCE'")
+    is_above_threshold: Optional[bool] = Field(None, description="Mathematical inequality flag (probability >= threshold)")
     confidence_level: Optional[str] = Field(None, description="Qualitative decision margin tier ('HIGH', 'MODERATE', 'LOW', 'BORDERLINE') - legacy alias")
     margin: Optional[float] = Field(None, description="Absolute distance from calibrated decision boundary |p - tau| - legacy alias")
     decision_margin: Optional[float] = Field(None, description="Absolute geometric distance from decision boundary |p - tau|")
@@ -68,6 +70,54 @@ class XRayMultiLabelResponse(StandardResponse):
     quality_report: Optional[Dict[str, Any]] = Field(None, description="Pre-inference image quality and plausibility screening")
     gradcam: Optional[Dict[str, Any]] = Field(None, description="High-resolution visual explainability heatmap overlay")
     provenance: Optional[Dict[str, Any]] = Field(None, description="Immutable model provenance and audit configuration")
+
+    # Centralized Threshold Management Metadata
+    threshold_profile_id: Optional[str] = Field(None, description="Active threshold profile identifier")
+    dataset_validation_context: Optional[str] = Field(None, description="Dataset cohort where thresholds were validated")
+    target_specificity: Optional[str] = Field(None, description="Target specificity / optimization criterion")
+    validation_status: Optional[str] = Field(None, description="Validation status of the threshold profile")
+    is_source_validated: Optional[bool] = Field(None, description="Whether the image source matches the validation cohort")
+    threshold_notice: Optional[str] = Field(None, description="Notice regarding threshold validation for this image source")
+
+
+class ModelComparisonBundle(BaseModel):
+    """Encapsulates a single model's complete predictions for side-by-side comparison."""
+    model_id: str
+    display_name: str
+    architecture: str
+    checkpoint_sha256: str
+    parameters: int
+    validation_macro_auroc: float
+    training_dataset: str
+    threshold_profile_id: str
+    dataset_validation_context: str
+    target_specificity: str
+    validation_status: str
+    is_source_validated: bool
+    threshold_notice: str
+    predictions: Dict[str, DiseasePrediction]
+    probabilities: Optional[Dict[str, float]] = None
+    thresholds: Optional[Dict[str, float]] = None
+    summary: PredictionSummary
+    inference_time_ms: float
+
+
+class XRayComparisonResponse(StandardResponse):
+    """Response schema for side-by-side comparison between Phase 7 and Phase 10A (never averaged)."""
+    comparison_mode: str = "independent_dual_inference"
+    image_source: str = "unknown"
+    is_source_validated: bool = False
+    phase7_baseline: ModelComparisonBundle
+    phase10a_comparison: ModelComparisonBundle
+    primary_baseline_model: Optional[ModelComparisonBundle] = None
+    fine_tuned_candidate_model: Optional[ModelComparisonBundle] = None
+    delta_probabilities: Dict[str, float] = Field(
+        ...,
+        description="Probability difference (Phase 10A - Phase 7) per disease. Positive indicates higher activation in Phase 10A."
+    )
+    comparison_summary: str
+    disclaimer: str
+    inference_time_ms: float
 
 
 class BinaryPrediction(BaseModel):

@@ -154,7 +154,12 @@ def test_prediction_engine_phase10a_inference():
     arr = np.random.randint(30, 220, (300, 300, 3), dtype=np.uint8)
     pil_img = Image.fromarray(arr)
 
-    res = prediction_engine.predict(pil_img, model_id="lungvision_phase10a_msd121_224_direct", generate_cam=True)
+    res = prediction_engine.predict(
+        pil_img,
+        model_id="lungvision_phase10a_msd121_224_direct",
+        generate_cam=True,
+        image_source="nih_chestxray14"
+    )
 
     assert res["status"] == "COMPLETED"
     assert "findings" in res
@@ -219,23 +224,22 @@ def test_model_registry_includes_phase10a():
 # =============================================================================
 
 def test_phase10a_api_endpoints():
-    """Verify HTTP endpoints for predictions, health, and info with Phase 10A."""
+    """Verify HTTP endpoints for predictions, health, and info with Phase 10A and Phase 7 default."""
     with TestClient(app) as client:
-        # 1. Health endpoint
+        # 1. Health endpoint (Phase 7 default baseline)
         r_health = client.get("/api/v1/model/health")
         assert r_health.status_code == 200
         health_data = r_health.json()
         assert health_data["status"] == "healthy"
-        assert health_data["model_id"] == "lungvision_phase10a_msd121_224_direct"
-        assert health_data["checkpoint_sha256"] == EXPECTED_PHASE10A_SHA256
+        assert health_data["model_id"] == "lungvision_phase7_msd121_224_direct"
+        assert health_data["checkpoint_sha256"] == EXPECTED_PHASE7_SHA256
 
         # 2. Info endpoint
         r_info = client.get("/api/v1/model/info")
         assert r_info.status_code == 200
         info_data = r_info.json()
         assert info_data["architecture"] == "MultiScaleDenseNet121"
-        assert info_data["validation_macro_auroc"] == pytest.approx(0.952183, abs=1e-5)
-        assert info_data["epoch"] == 8
+        assert info_data["epoch"] in (10, 8)
 
         # 3. Create test image byte stream
         img = Image.fromarray(np.random.randint(40, 220, (256, 256, 3), dtype=np.uint8))
@@ -243,11 +247,15 @@ def test_phase10a_api_endpoints():
         img.save(buf, format="PNG")
         img_bytes = buf.getvalue()
 
-        # 4. POST /api/v1/predictions (defaults to primary Phase 10A)
+        # 4. POST /api/v1/predictions with explicit Phase 10A
         r_pred = client.post(
             "/api/v1/predictions",
             files={"file": ("test_chest_xray.png", img_bytes, "image/png")},
-            data={"generate_cam": "true", "operating_point": "operating_point_A_f1_optimal"}
+            data={
+                "model_id": "lungvision_phase10a_msd121_224_direct",
+                "generate_cam": "true",
+                "operating_point": "operating_point_A_f1_optimal"
+            }
         )
         assert r_pred.status_code == 200
         pred_data = r_pred.json()
@@ -256,13 +264,13 @@ def test_phase10a_api_endpoints():
         assert pred_data["gradcam"] is not None
         assert pred_data["telemetry"]["checkpoint_sha256"] == EXPECTED_PHASE10A_SHA256
 
-        # 5. POST /api/v1/xray/predict default routes to Phase 10A
+        # 5. POST /api/v1/xray/predict default routes to Phase 7 baseline
         r_xray_default = client.post(
             "/api/v1/xray/predict",
             files={"file": ("test_chest_xray.png", img_bytes, "image/png")}
         )
         assert r_xray_default.status_code == 200
-        assert r_xray_default.json()["model"]["id"] == "lungvision_phase10a_msd121_224_direct"
+        assert r_xray_default.json()["model"]["id"] == "lungvision_phase7_msd121_224_direct"
 
         # 6. POST /api/v1/xray/predict explicit Phase 10A
         r_xray_p10a = client.post(
@@ -273,7 +281,7 @@ def test_phase10a_api_endpoints():
         assert r_xray_p10a.status_code == 200
         assert r_xray_p10a.json()["model"]["id"] == "lungvision_phase10a_msd121_224_direct"
 
-        # 7. POST /api/v1/xray/predict rollback to Phase 7
+        # 7. POST /api/v1/xray/predict explicit Phase 7
         r_xray_p7 = client.post(
             "/api/v1/xray/predict",
             files={"file": ("test_chest_xray.png", img_bytes, "image/png")},

@@ -29,6 +29,8 @@ export interface DiseasePrediction {
   probability: number;
   threshold: number;
   experimental_flag: boolean;
+  classification_status?: 'POSITIVE' | 'NEGATIVE' | 'UNVALIDATED_THRESHOLD_REFERENCE' | string;
+  is_above_threshold?: boolean;
   confidence_level?: string;
   margin?: number;
   decision_margin?: number;
@@ -49,6 +51,14 @@ export interface XRayPredictionResponse {
   model_id?: string;
   checkpoint_hash?: string;
   operating_point_id?: string;
+  operating_point?: string;
+  image_source?: string;
+  threshold_profile_id?: string;
+  dataset_validation_context?: string;
+  target_specificity?: number;
+  validation_status?: string;
+  is_source_validated?: boolean;
+  threshold_notice?: string;
   preprocessing_id?: string;
   calibration_id?: string;
   class_names?: DiseaseName[];
@@ -83,6 +93,35 @@ export interface XRayPredictionResponse {
   };
   provenance?: Record<string, any>;
   telemetry?: Record<string, any>;
+}
+
+export interface ModelComparisonBundle {
+  model_id: string;
+  model_name: string;
+  checkpoint_sha256: string;
+  operating_point: string;
+  threshold_profile_id: string;
+  dataset_validation_context: string;
+  validation_status: string;
+  is_source_validated: boolean;
+  threshold_notice: string;
+  predictions: Record<DiseaseName, DiseasePrediction>;
+  probabilities: Record<DiseaseName, number>;
+  thresholds: Record<DiseaseName, number>;
+  inference_time_ms: number;
+}
+
+export interface XRayComparisonResponse {
+  success: boolean;
+  comparison_mode: string;
+  image_source: string;
+  is_source_validated: boolean;
+  primary_baseline_model: ModelComparisonBundle;
+  fine_tuned_candidate_model: ModelComparisonBundle;
+  delta_probabilities: Record<DiseaseName, number>;
+  quality_report?: Record<string, any>;
+  disclaimer: string;
+  timestamp: string;
 }
 
 export interface BinaryPrediction {

@@ -212,21 +212,24 @@ DENSENET121_NIH_CONFIG = ModelConfiguration(
 
 # Canonical model dictionary
 MODEL_REGISTRY: Dict[str, ModelConfiguration] = {
-    # Phase 10A MultiScaleDenseNet121 (Primary Production Candidate)
-    "lungvision_phase10a_msd121_224_direct": PHASE10A_MULTISCALE_CONFIG,
-    "phase10a": PHASE10A_MULTISCALE_CONFIG,
-    "phase10A": PHASE10A_MULTISCALE_CONFIG,
-    "phase10a_best": PHASE10A_MULTISCALE_CONFIG,
-    "phase10a_multiscale": PHASE10A_MULTISCALE_CONFIG,
-    "lungvision_phase10a": PHASE10A_MULTISCALE_CONFIG,
-    "latest_production": PHASE10A_MULTISCALE_CONFIG,
-    # Phase 7 MultiScaleDenseNet121 (Preserved for Rollback & Comparison)
+    # Phase 7 MultiScaleDenseNet121 (Primary Production Baseline / Default)
     "lungvision_phase7_msd121_224_direct": PHASE7_MULTISCALE_CONFIG,
     "phase7": PHASE7_MULTISCALE_CONFIG,
     "phase7_multiscale": PHASE7_MULTISCALE_CONFIG,
     "multiscale_densenet121": PHASE7_MULTISCALE_CONFIG,
     "lungvision_phase7": PHASE7_MULTISCALE_CONFIG,
     "msd121_224_weighted_bce_direct": PHASE7_MULTISCALE_CONFIG,
+    "default_production": PHASE7_MULTISCALE_CONFIG,
+    "baseline": PHASE7_MULTISCALE_CONFIG,
+    # Phase 10A MultiScaleDenseNet121 (Fine-Tuned Optional Comparison Model)
+    "lungvision_phase10a_msd121_224_direct": PHASE10A_MULTISCALE_CONFIG,
+    "phase10a": PHASE10A_MULTISCALE_CONFIG,
+    "phase10A": PHASE10A_MULTISCALE_CONFIG,
+    "phase10a_best": PHASE10A_MULTISCALE_CONFIG,
+    "phase10a_multiscale": PHASE10A_MULTISCALE_CONFIG,
+    "lungvision_phase10a": PHASE10A_MULTISCALE_CONFIG,
+    "comparison": PHASE10A_MULTISCALE_CONFIG,
+    "fine_tuned": PHASE10A_MULTISCALE_CONFIG,
     # DenseNet121 NIH Baseline
     "densenet121_nih_6disease": DENSENET121_NIH_CONFIG,
     "densenet121_nih": DENSENET121_NIH_CONFIG,
@@ -235,8 +238,8 @@ MODEL_REGISTRY: Dict[str, ModelConfiguration] = {
 }
 
 CANONICAL_MULTILABEL_MODELS: List[str] = [
-    "lungvision_phase10a_msd121_224_direct",
     "lungvision_phase7_msd121_224_direct",
+    "lungvision_phase10a_msd121_224_direct",
     "densenet121_nih_6disease"
 ]
 

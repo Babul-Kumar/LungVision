@@ -8,7 +8,11 @@ from backend.app.core.model_registry import (
     resolve_operating_point
 )
 from backend.app.core.security import validate_image_file
-from backend.app.schemas.xray import XRayBinaryResponse, XRayMultiLabelResponse
+from backend.app.schemas.xray import (
+    XRayBinaryResponse,
+    XRayComparisonResponse,
+    XRayMultiLabelResponse
+)
 from backend.app.services.xray_service import xray_service
 
 
@@ -24,8 +28,12 @@ router = APIRouter(prefix="/xray", tags=["2D Chest X-Ray Inference"])
 async def predict_xray_multilabel(
     file: UploadFile = File(..., description="Frontal chest X-ray image (PNG, JPEG, WebP)"),
     model_id: str = Form(
-        "lungvision_phase10a_msd121_224_direct",
-        description="Target model: 'lungvision_phase10a_msd121_224_direct' (Phase 10A MultiScale), 'lungvision_phase7_msd121_224_direct' (Phase 7 MultiScale), or 'densenet121_nih_6disease' (Frozen NIH Baseline)"
+        "lungvision_phase7_msd121_224_direct",
+        description="Target model: 'lungvision_phase7_msd121_224_direct' (Phase 7 MultiScale Baseline Default), 'lungvision_phase10a_msd121_224_direct' (Phase 10A MultiScale Fine-Tuned Comparison), or 'densenet121_nih_6disease' (Frozen NIH Baseline)"
+    ),
+    image_source: Optional[str] = Form(
+        "unknown",
+        description="Declared image source context: 'unknown' (unvalidated arbitrary upload), 'nih_chestxray14', or 'stanford_chexpert'"
     ),
     operating_point: Optional[str] = Form(
         None,
@@ -45,7 +53,7 @@ async def predict_xray_multilabel(
     - Pneumothorax
     
     Fails closed on unknown model identifiers (no silent fallback).
-    Includes verified thresholds and operational decision margins.
+    Includes verified thresholds, source validation context, and operational decision margins.
     """
     content = await file.read()
     validate_image_file(file, content, settings.MAX_IMAGE_SIZE_BYTES)
@@ -60,7 +68,42 @@ async def predict_xray_multilabel(
         model_id=config.canonical_id,
         operating_point=operating_point,
         generate_cam=generate_cam,
-        cam_target_disease=cam_target_disease
+        cam_target_disease=cam_target_disease,
+        image_source=image_source
+    )
+
+
+@router.post(
+    "/compare",
+    response_model=XRayComparisonResponse,
+    status_code=status.HTTP_200_OK,
+    summary="Side-by-Side Phase 7 vs Phase 10A Research Comparison"
+)
+async def compare_xray_models(
+    file: UploadFile = File(..., description="Frontal chest X-ray image (PNG, JPEG, WebP)"),
+    image_source: Optional[str] = Form(
+        "unknown",
+        description="Declared image source context: 'unknown' (unvalidated arbitrary upload), 'nih_chestxray14', or 'stanford_chexpert'"
+    ),
+    operating_point: Optional[str] = Form(
+        None,
+        description="Optional decision operating profile"
+    )
+) -> XRayComparisonResponse:
+    """
+    Executes comparative inference on BOTH Phase 7 baseline and Phase 10A fine-tuned models.
+    
+    Returns side-by-side predictions and delta probabilities (Phase 10A - Phase 7).
+    CRITICAL INVARIANT: Model activations are evaluated independently and are NEVER averaged.
+    """
+    content = await file.read()
+    validate_image_file(file, content, settings.MAX_IMAGE_SIZE_BYTES)
+
+    return await run_in_threadpool(
+        xray_service.compare_models,
+        content,
+        image_source=image_source,
+        operating_point=operating_point
     )
 
 

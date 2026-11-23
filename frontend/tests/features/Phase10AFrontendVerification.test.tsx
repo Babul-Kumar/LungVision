@@ -44,17 +44,17 @@ describe('Phase 10A Frontend Production Verification', () => {
     timestamp: new Date().toISOString(),
   };
 
-  it('selects Phase 10A MultiScale as primary default model with operating_point_A_f1_optimal', () => {
+  it('selects Phase 7 MultiScale as default baseline model with Phase 10A available', () => {
     render(
       <BrowserRouter future={{ v7_relativeSplatPath: true, v7_startTransition: true }}>
         <XrayPage />
       </BrowserRouter>
     );
 
-    expect(screen.getByText('Phase 10A MultiScale')).toBeInTheDocument();
-    expect(screen.getByText('PRIMARY')).toBeInTheDocument();
     expect(screen.getByText('Phase 7 MultiScale')).toBeInTheDocument();
-    expect(screen.getByText('ROLLBACK')).toBeInTheDocument();
+    expect(screen.getByText('DEFAULT')).toBeInTheDocument();
+    expect(screen.getByText('Phase 10A MultiScale')).toBeInTheDocument();
+    expect(screen.getByText('FINE-TUNED')).toBeInTheDocument();
     expect(screen.getByText('DenseNet121 NIH')).toBeInTheDocument();
     expect(screen.getByText(/operating_point_A_f1_optimal/i)).toBeInTheDocument();
   });
@@ -106,6 +106,10 @@ describe('Phase 10A Frontend Production Verification', () => {
     const file = new File(['dummy-xray-content'], 'test_cxr.png', { type: 'image/png' });
     const fileInput = screen.getByTestId('xray-file-input');
     fireEvent.change(fileInput, { target: { files: [file] } });
+
+    // Select Phase 10A
+    const phase10aBtn = screen.getByText('Phase 10A MultiScale');
+    fireEvent.click(phase10aBtn);
 
     const analyzeBtn = screen.getByText(/Analyze with Phase 10A MultiScale/i);
     fireEvent.click(analyzeBtn);

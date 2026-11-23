@@ -32,6 +32,10 @@ from backend.app.inference.calibration import (
     OperatingPoint,
     calibration_manager
 )
+from backend.app.inference.threshold_manager import (
+    ThresholdManager,
+    threshold_manager
+)
 from backend.app.inference.gradcam import gradcam_generator
 from backend.app.inference.preprocessing import phase7_preprocessor
 from backend.app.inference.quality_checker import (
@@ -79,8 +83,8 @@ class PredictionEngine:
         self.total_inferences: int = 0
         self.is_healthy: bool = False
         
-        # Primary active model identifier
-        self.active_model_id = "lungvision_phase10a_msd121_224_direct"
+        # Primary active model identifier (Phase 7 Baseline Default for presentation readiness)
+        self.active_model_id = "lungvision_phase7_msd121_224_direct"
         self._initialize_primary_model()
 
     @property
@@ -179,14 +183,14 @@ class PredictionEngine:
         return model
 
     def _initialize_primary_model(self):
-        """Loads and strictly validates the primary Phase 10A MultiScaleDenseNet121 checkpoint."""
+        """Loads and strictly validates the primary Phase 7 MultiScaleDenseNet121 baseline checkpoint."""
         try:
-            logger.info("Initializing LungVision AI Primary Prediction Engine (Phase 10A)...")
-            self._load_model_checkpoint("lungvision_phase10a_msd121_224_direct")
+            logger.info("Initializing LungVision AI Primary Prediction Engine (Phase 7 Default Baseline)...")
+            self._load_model_checkpoint("lungvision_phase7_msd121_224_direct")
             self.is_healthy = True
         except Exception as exc:
             self.is_healthy = False
-            logger.error(f"Failed to initialize Phase 10A prediction engine: {exc}", exc_info=True)
+            logger.error(f"Failed to initialize Phase 7 prediction engine: {exc}", exc_info=True)
             raise
 
     def get_or_load_model(self, model_id: str) -> Tuple[Phase7MultiScaleDenseNet121, str, str]:
@@ -202,10 +206,11 @@ class PredictionEngine:
     def predict(
         self,
         image_input: Union[bytes, io.BytesIO, np.ndarray, Image.Image, str, Path],
-        model_id: str = "lungvision_phase10a_msd121_224_direct",
+        model_id: str = "lungvision_phase7_msd121_224_direct",
         operating_point: Optional[OperatingPoint] = None,
         generate_cam: bool = False,
-        cam_target_disease: Optional[str] = None
+        cam_target_disease: Optional[str] = None,
+        image_source: Optional[str] = "unknown"
     ) -> Dict:
         """
         Executes end-to-end clinical inference pipeline:
@@ -275,10 +280,15 @@ class PredictionEngine:
 
         raw_logits_map = {disease: round(float(logits_arr[idx]), 6) for idx, disease in enumerate(DISEASE_LABELS)}
 
-        # Step 4: Thresholds & Uncertainty
+        # Step 4: Centralized Thresholds & Uncertainty
         t_cal_start = time.perf_counter()
         active_op = operating_point or calibration_manager.active_point
-        thresholds = calibration_manager.get_thresholds(active_op)
+        profile = threshold_manager.resolve_profile(
+            model_id=canonical_id,
+            image_source=image_source,
+            operating_point=active_op.value if hasattr(active_op, "value") else str(active_op) if active_op else None
+        )
+        thresholds = profile.disease_thresholds
 
         disease_details = []
         findings_map = {}
@@ -288,7 +298,26 @@ class PredictionEngine:
             thresh = float(thresholds.get(disease, 0.50))
             detail = uncertainty_analyzer.assess_disease(disease, prob, thresh)
             disease_details.append(detail)
-            findings_map[disease] = detail.to_dict()
+            
+            d_dict = detail.to_dict()
+            d_dict["threshold_profile_id"] = profile.profile_id
+            d_dict["dataset_validation_context"] = profile.dataset_validation_context
+            d_dict["target_specificity"] = profile.target_specificity
+            d_dict["is_source_validated"] = profile.is_source_validated
+            d_dict["is_above_threshold"] = bool(prob >= thresh)
+            
+            if not profile.is_source_validated:
+                d_dict["classification_status"] = "UNVALIDATED_THRESHOLD_REFERENCE"
+                d_dict["is_positive"] = False  # Avoid claiming a clinically validated finding on an unknown image source
+                d_dict["clinical_note"] = (
+                    f"Model score is {prob*100:.1f}%. Threshold ({thresh*100:.1f}%) is unvalidated for this image source. "
+                    "Score represents raw neural activation; do not interpret as a clinical diagnosis."
+                )
+            else:
+                d_dict["classification_status"] = "POSITIVE" if prob >= thresh else "NEGATIVE"
+                d_dict["is_positive"] = bool(prob >= thresh)
+                
+            findings_map[disease] = d_dict
 
         has_quality_warnings = (quality_rep.status == QualityStatus.WARNING)
         uncertainty_sum = uncertainty_analyzer.summarize(disease_details, has_quality_warnings)
@@ -352,6 +381,12 @@ class PredictionEngine:
             "findings": findings_map,
             "raw_logits": raw_logits_map,
             "operating_point_id": active_op.value if hasattr(active_op, "value") else str(active_op),
+            "threshold_profile_id": profile.profile_id,
+            "dataset_validation_context": profile.dataset_validation_context,
+            "target_specificity": profile.target_specificity,
+            "validation_status": profile.validation_status.value,
+            "is_source_validated": profile.is_source_validated,
+            "threshold_notice": profile.notice,
             "uncertainty": uncertainty_sum.to_dict(),
             "quality_report": quality_rep.to_dict(),
             "gradcam": cam_data,
@@ -373,15 +408,20 @@ class PredictionEngine:
             }
 
         primary_id = self.active_model_id
+        is_p7 = "phase7" in primary_id
+        default_sha = EXPECTED_PHASE7_SHA256 if is_p7 else EXPECTED_PHASE10A_SHA256
+        default_path = PRIMARY_PHASE7_PATH if is_p7 else PRIMARY_PHASE10A_PATH
         return {
             "status": "healthy" if self.is_healthy else "unhealthy",
             "model_id": primary_id,
             "architecture": "MultiScaleDenseNet121",
-            "version": "10.1.0" if "phase10" in primary_id else "7.0.0",
+            "version": "7.0.0" if is_p7 else "10.1.0",
             "device": str(self.device),
             "cuda_info": cuda_info,
-            "checkpoint_sha256": self._checkpoint_sha256s.get(primary_id, EXPECTED_PHASE10A_SHA256),
-            "checkpoint_path": str(self._checkpoint_paths.get(primary_id, PRIMARY_PHASE10A_PATH)),
+            "parameter_count": 8071942,
+            "parameters": 8071942,
+            "checkpoint_sha256": self._checkpoint_sha256s.get(primary_id, default_sha),
+            "checkpoint_path": str(self._checkpoint_paths.get(primary_id, default_path)),
             "model_loaded_at": self._model_loaded_at.get(primary_id),
             "loaded_models": list(self._models.keys()),
             "total_inferences": self.total_inferences
@@ -435,6 +475,7 @@ class PredictionEngine:
                 "active_operating_point": calibration_manager.active_point.value,
                 "thresholds": calibration_manager.get_thresholds(),
                 "validation_macro_auroc": 0.819726,
+                "epoch": 10,
                 "brier_scores": calibration_manager.get_brier_scores(),
                 "per_disease_validation_metrics": calibration_manager.get_validation_metrics(),
                 "intended_use": "Decision-support research and experimental clinical triaging"
