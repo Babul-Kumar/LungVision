@@ -11,6 +11,7 @@ const ResearchPage = lazy(() => import('@/features/research/ResearchPage').then(
 const ModelsPage = lazy(() => import('@/features/models/ModelsPage').then(m => ({ default: m.ModelsPage })));
 const HistoryPage = lazy(() => import('@/features/history/HistoryPage').then(m => ({ default: m.HistoryPage })));
 const SettingsPage = lazy(() => import('@/features/settings/SettingsPage').then(m => ({ default: m.SettingsPage })));
+const DocumentationPage = lazy(() => import('@/features/documentation/DocumentationPage').then(m => ({ default: m.DocumentationPage })));
 
 export const App: React.FC = () => {
   const { fetchHealth } = useAppStore();
@@ -45,6 +46,7 @@ export const App: React.FC = () => {
           <Route path="/models" element={<ModelsPage />} />
           <Route path="/history" element={<HistoryPage />} />
           <Route path="/settings" element={<SettingsPage />} />
+          <Route path="/docs" element={<DocumentationPage />} />
           <Route path="*" element={<Navigate to="/dashboard" replace />} />
         </Route>
       </Routes>

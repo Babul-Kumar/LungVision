@@ -1,0 +1,97 @@
+<USER_REQUEST>
+# LUNGVISION AI 2.0 — VISUALIZATION ARCHITECTURE REDESIGN
+## Phase 3B: Dual-View SSM Research Lab vs. CT Volumetric Workstation
+
+**Project:** LungVision AI — Thoracic Imaging Intelligence Station  
+**Implementation:** Antigravity Agent Mode  
+**Repository:** `C:\Users\babul\Desktop\computer vision`  
+**Priority:** High  
+**Scope:** Frontend visualization redesign, 3D rendering architecture, module differentiation, and visualization validation.
+
+---
+
+# 1. PROJECT OBJECTIVE
+
+Redesign the two major 3D visualization experiences in LungVision AI so they communicate fundamentally different scientific workflows.
+
+Currently, the Dual-View CXR Lab and 3D CT Explorer display visually similar bilateral lung models.
+
+Both currently use:
+- Similar orange and blue lung colors.
+- Similar dark-purple visualization backgrounds.
+- Similar camera orientations.
+- Similar solid-looking bilateral lung surfaces.
+- Similar visualization card layouts.
+
+This creates confusion about the underlying technologies and makes two different research modules appear to perform the same operation.
+
+We need to solve this at both the visual-design and visualization-architecture levels.
+
+## Approved design decisions
+
+| Component | Approved design |
+|---|---|
+| Module identity | Clearly distinct |
+| Dual-View SSM | Wireframe / semi-transparent research model |
+| 3D CT Explorer | Detailed solid anatomical mesh |
+| SSM processing | Preserve existing DualViewShapePredictor and SSM pipeline |
+| CT processing | Preserve SimpleITK, NumPy and Marching Cubes pipeline |
+| Model weights | No modifications |
+| Inference thresholds | No modifications |
+| Existing API contracts | Preserve |
+| Research metrics | Preserve |
+
+**Do not redesign both modules using different colors alone. Their visualization techniques, layouts, controls, and information hierarchy must communicate their different purposes.**
+
+---
+
+# 2. NON-NEGOTIABLE ARCHITECTURAL REQUIREMENTS
+
+Before making changes, inspect the actual repository.
+
+Locate the implementations responsible
+<truncated 17939 bytes>
+ testing.
+
+If the existing architecture makes a requested interaction unsupported, document the limitation instead of fabricating functionality.
+
+---
+
+# 13. FINAL HANDOVER
+
+At completion, provide:
+
+1. Git branch and commit hash.
+2. Files changed.
+3. SSM viewer improvements.
+4. CT viewer improvements.
+5. Confirmation of independent geometry sources.
+6. Rendering performance observations.
+7. Frontend and backend test results.
+8. Screenshots directory.
+9. Known issues.
+10. Release-readiness decision.
+
+## FINAL PRODUCT VISION
+
+**Dual-View CXR Lab:** A scientific reconstruction laboratory where researchers can inspect the geometric structure of an estimated 3D lung shape derived from paired radiographs.
+
+**3D CT Explorer:** A volumetric medical imaging workstation where researchers can inspect actual CT-derived lung anatomy through solid 3D meshes, quantitative measurements, and synchronized multiplanar reconstruction.
+
+These two experiences must communicate different scientific purposes immediately.
+
+**Do not merely make the same lung model look different. Preserve the two independent reconstruction pipelines and build two genuinely distinct visualization experiences around their actual outputs.**
+</USER_REQUEST>
+<ADDITIONAL_METADATA>
+The current local time is: 2026-11-23T16:33:03+05:30.
+
+The user's current state is as follows:
+Active Document: c:\Users\babul\Desktop\computer vision\backend\app\services\model_loader.py (LANGUAGE_UNSPECIFIED)
+Cursor is on line: 1
+Other open documents:
+- c:\Users\babul\Desktop\computer vision\LungVision_AI_Final_Research_Bundle\project_governance\PRD.md (LANGUAGE_UNSPECIFIED)
+- c:\Users\babul\Desktop\computer vision\backend\lungvision-interactive-viewer.ipynb (LANGUAGE_UNSPECIFIED)
+- c:\Users\babul\Desktop\computer vision\backend\INDEPENDENT_VERIFICATION_REPORT.md (LANGUAGE_UNSPECIFIED)
+- c:\Users\babul\Desktop\computer vision\frontend\tsconfig.json (LANGUAGE_UNSPECIFIED)
+- c:\Users\babul\Desktop\computer vision\frontend\src\types\models.ts (LANGUAGE_UNSPECIFIED)
+</ADDITIONAL_METADATA>

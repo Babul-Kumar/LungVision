@@ -14,13 +14,26 @@ interface AppState {
   isBackendOnline: boolean;
   activeScanId: string;
   userExperienceMode: 'patient' | 'doctor';
+  sidebarCollapsed: boolean;
   notifications: Notification[];
   fetchHealth: () => Promise<void>;
   setActiveScanId: (id: string) => void;
   setUserExperienceMode: (mode: 'patient' | 'doctor') => void;
+  toggleSidebarCollapsed: () => void;
+  setSidebarCollapsed: (collapsed: boolean) => void;
   addNotification: (type: Notification['type'], message: string) => void;
   removeNotification: (id: string) => void;
 }
+
+const SIDEBAR_PREF_KEY = 'lungvision_sidebar_collapsed';
+
+const getInitialSidebarState = (): boolean => {
+  try {
+    return localStorage.getItem(SIDEBAR_PREF_KEY) === 'true';
+  } catch {
+    return false;
+  }
+};
 
 export const useAppStore = create<AppState>((set, get) => ({
   health: null,
@@ -28,7 +41,27 @@ export const useAppStore = create<AppState>((set, get) => ({
   isBackendOnline: false,
   activeScanId: 'demo_thoracic_scan',
   userExperienceMode: 'patient',
+  sidebarCollapsed: getInitialSidebarState(),
   notifications: [],
+
+  toggleSidebarCollapsed: () => {
+    const nextState = !get().sidebarCollapsed;
+    try {
+      localStorage.setItem(SIDEBAR_PREF_KEY, String(nextState));
+    } catch {
+      // Ignored
+    }
+    set({ sidebarCollapsed: nextState });
+  },
+
+  setSidebarCollapsed: (collapsed: boolean) => {
+    try {
+      localStorage.setItem(SIDEBAR_PREF_KEY, String(collapsed));
+    } catch {
+      // Ignored
+    }
+    set({ sidebarCollapsed: collapsed });
+  },
 
   fetchHealth: async () => {
     try {

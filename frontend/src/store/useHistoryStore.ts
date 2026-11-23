@@ -3,7 +3,7 @@ import { XRayBinaryResponse, XRayPredictionResponse } from '@/types/xray';
 
 export interface HistoryItem {
   id: string;
-  type: 'xray_multilabel' | 'xray_binary' | 'ct_session';
+  type: 'xray_multilabel' | 'xray_binary' | 'ct_session' | 'dual_view_ssm';
   timestamp: string;
   filename: string;
   resultSummary: string;

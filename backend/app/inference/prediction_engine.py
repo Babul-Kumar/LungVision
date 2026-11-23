@@ -59,6 +59,7 @@ FALLBACK_PHASE10A_PATH = BASE_DIR / "phase_10_result" / "LungVision_Phase10A_Pac
 
 EXPECTED_PHASE7_SHA256 = "7dc735ee00d9e57ece14cd33f2bdbd1e7fd226adca41cdb692ba0af2a33a9b23"
 PRIMARY_PHASE7_PATH = BASE_DIR / "models" / "multiscale_densenet121" / "msd121_224_weighted_bce_direct.pth"
+PRIMARY_CHECKPOINT_PATH = PRIMARY_PHASE7_PATH  # Backward-compatible alias for verification audits
 FALLBACK_PHASE7_PATH = BASE_DIR / "research" / "phase7_recovery" / "lungvision_phase7" / "checkpoints" / "msd121_224_weighted_bce_direct.pth"
 
 RESEARCH_DISCLAIMER = (

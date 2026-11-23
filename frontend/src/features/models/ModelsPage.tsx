@@ -15,7 +15,7 @@ import { ModelInfo } from '@/types/models';
 import { useAppStore } from '@/store/useAppStore';
 
 export const ModelsPage: React.FC = () => {
-  const { readiness, fetchHealth } = useAppStore();
+  const { isBackendOnline, readiness, fetchHealth } = useAppStore();
   const [models, setModels] = useState<ModelInfo[]>([]);
   const [selectedModelId, setSelectedModelId] = useState<string>('lungvision_phase10a_msd121_224_direct');
   const [loading, setLoading] = useState(true);
@@ -23,22 +23,29 @@ export const ModelsPage: React.FC = () => {
 
   useEffect(() => {
     fetchHealth();
-    modelApi
-      .listModels()
-      .then((res) => {
-        const list = res?.models || [];
-        setModels(list);
-        if (list.length > 0 && !list.some((m) => m.id === selectedModelId)) {
-          setSelectedModelId(list[0].id);
-        }
-        setError(null);
-      })
-      .catch((err) => {
-        console.error('Failed to list models:', err);
-        setError('Unable to fetch model registry. Please ensure the backend is running on port 8000.');
-      })
-      .finally(() => setLoading(false));
-  }, [fetchHealth]);
+    if (models.length === 0) {
+      setLoading(true);
+      const req = modelApi.listModels();
+      if (req && typeof req.then === 'function') {
+        req
+          .then((res) => {
+            const list = res?.models || [];
+            setModels(list);
+            if (list.length > 0 && !list.some((m) => m.id === selectedModelId)) {
+              setSelectedModelId(list[0].id);
+            }
+            setError(null);
+          })
+          .catch((err) => {
+            console.error('Failed to list models:', err);
+            setError('Unable to fetch model registry. Please ensure the backend is running on port 8000.');
+          })
+          .finally(() => setLoading(false));
+      } else {
+        setLoading(false);
+      }
+    }
+  }, [fetchHealth, isBackendOnline, models.length]);
 
   const [activeThresholdTab, setActiveThresholdTab] = useState<'A' | 'B' | 'C'>('A');
 

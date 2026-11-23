@@ -32,10 +32,12 @@ class CTMeshService:
         # 1. Primary: SimpleITK air-lung thresholding and connected component labeling
         try:
             import SimpleITK as sitk
+            from scipy import ndimage
+
             img = sitk.GetImageFromArray(ct)
             img.SetSpacing(volume.spacing_xyz)
             img.SetOrigin(volume.origin_xyz)
-            img.SetDirection(volume.direction_matrix.flatten())
+            img.SetDirection(tuple(np.asarray(volume.direction_matrix, dtype=float).flatten()))
 
             # Binary threshold for lung parenchymal attenuation (-1024 HU to -380 HU)
             air = sitk.BinaryThreshold(img, lowerThreshold=-1024, upperThreshold=-380, insideValue=1, outsideValue=0)
@@ -47,18 +49,134 @@ class CTMeshService:
             labels = stats.GetLabels()
             arr = sitk.GetArrayFromImage(relabeled)
 
-            # Label 1 is ambient air outside body.
-            # Candidate lung components have > 2,000 voxels inside body
-            candidates = [l for l in labels if l > 1 and stats.GetNumberOfPixels(l) > 2000]
+            # Map voxel columns to physical X coordinates to respect anatomical direction matrix
+            origin = np.asarray(volume.origin_xyz, dtype=float)
+            spacing = np.asarray(volume.spacing_xyz, dtype=float)
+            dir_mat = np.asarray(volume.direction_matrix, dtype=float).reshape((3, 3))
+            mid_x_phys = origin[0] + (x_dim / 2.0) * spacing[0]
+            col_indices = np.arange(x_dim, dtype=float)
+            phys_x_cols = origin[0] + (dir_mat[0, 0] * col_indices * spacing[0])
+            is_right_col = phys_x_cols < mid_x_phys
+            is_left_col = phys_x_cols >= mid_x_phys
+
+            # Robust Background & Scanner Air Exclusion:
+            # Ambient room air, scanner bore boundary, and scanner table air touch the outer perimeter of the axial FOV.
+            # Lungs are fully enclosed within the thoracic cage (ribs + chest wall) and NEVER touch the axial borders.
+            border_rim = np.zeros((y_dim, x_dim), dtype=bool)
+            border_margin = max(4, int(min(x_dim, y_dim) * 0.015))
+            border_rim[:border_margin, :] = True       # Anterior border
+            border_rim[-border_margin:, :] = True      # Posterior border
+            border_rim[:, :border_margin] = True       # Left border
+            border_rim[:, -border_margin:] = True      # Right border
+
+            border_voxels = arr[:, border_rim]
+            border_labels = set(np.unique(border_voxels))
+            border_labels.discard(0)  # Ignore background non-air
+
+            # Filter candidates: must be internal air (not touching axial perimeter) and large enough to be lung
+            candidates = []
+            for l in labels:
+                if l in border_labels:
+                    continue
+                npix = stats.GetNumberOfPixels(l)
+                if npix < 1500:
+                    continue
+                x_min, y_min, z_min, x_sz, y_sz, z_sz = stats.GetBoundingBox(l)
+                x_max = x_min + x_sz
+                y_max = y_min + y_sz
+
+                # Exclude scanner bed / couch zone (posterior margin)
+                if y_min > y_dim * 0.75:
+                    continue
+
+                # Ensure component does not touch axial boundaries
+                if x_min <= border_margin or x_max >= x_dim - border_margin or y_min <= border_margin:
+                    continue
+
+                candidates.append((l, npix, stats.GetCentroid(l)))
+
+            # Sort internal candidates by voxel count descending (lungs are the dominant internal air organs)
+            candidates.sort(key=lambda item: item[1], reverse=True)
 
             if candidates:
-                mid_x = volume.origin_xyz[0] + (x_dim / 2.0) * volume.spacing_xyz[0]
-                for l in candidates:
-                    c = stats.GetCentroid(l)
-                    # Label 4 = Right Lung (anatomical right, typically x < mid_x)
-                    # Label 3 = Left Lung (anatomical left, typically x >= mid_x)
-                    lbl = 4 if c[0] < mid_x else 3
-                    mask[arr == l] = lbl
+                # Check if the single largest component is bilateral (spans across both left and right hemithoraces)
+                l_dom, npix_dom, c_dom = candidates[0]
+                comp_dom = (arr == l_dom)
+                n_right_dom = np.count_nonzero(comp_dom & is_right_col[None, None, :])
+                n_left_dom = np.count_nonzero(comp_dom & is_left_col[None, None, :])
+                n_total_dom = n_right_dom + n_left_dom
+
+                if n_total_dom > 10000 and n_right_dom > 0.20 * n_total_dom and n_left_dom > 0.20 * n_total_dom:
+                    # Single merged bilateral component: partition into Right Lung (4) and Left Lung (3)
+                    mask[comp_dom & is_right_col[None, None, :]] = 4
+                    mask[comp_dom & is_left_col[None, None, :]] = 3
+                elif len(candidates) >= 2:
+                    # Two distinct lung components: rank by physical X centroid
+                    # In DICOM LPS convention: Patient Right is negative X, Patient Left is positive X (c_right < c_left)
+                    c1_item = candidates[0]
+                    c2_item = candidates[1]
+                    if c1_item[2][0] < c2_item[2][0]:
+                        right_cand, left_cand = c1_item, c2_item
+                    else:
+                        right_cand, left_cand = c2_item, c1_item
+
+                    mask[arr == right_cand[0]] = 4
+                    mask[arr == left_cand[0]] = 3
+
+                    # Optional secondary accessory components (3rd and 4th candidates)
+                    for l_extra, npix_extra, c_extra in candidates[2:4]:
+                        if npix_extra > 2000:
+                            # Attach to closest hemithorax
+                            dist_to_r = abs(c_extra[0] - right_cand[2][0])
+                            dist_to_l = abs(c_extra[0] - left_cand[2][0])
+                            tgt_lbl = 4 if dist_to_r < dist_to_l else 3
+                            mask[arr == l_extra] = tgt_lbl
+                else:
+                    # Single unilateral component
+                    lbl = 4 if c_dom[0] < mid_x_phys else 3
+                    mask[comp_dom] = lbl
+
+                # Morphological hole-filling & closing on both lungs (3 and 4)
+                # Removes internal bronchovascular cavities to produce clean, watertight surfaces
+                for target_lbl in (3, 4):
+                    lung_bin = (mask == target_lbl)
+                    if np.count_nonzero(lung_bin) > 0:
+                        lung_filled = ndimage.binary_fill_holes(lung_bin)
+                        struct = ndimage.generate_binary_structure(3, 1)
+                        lung_closed = ndimage.binary_closing(lung_filled, structure=struct, iterations=1)
+                        mask[mask == target_lbl] = 0
+                        mask[lung_closed] = target_lbl
+
+                # 1b. Trachea & Airway Extraction (Label 5) from superior slices
+                try:
+                    trachea_mask = np.zeros_like(ct, dtype=bool)
+                    cx, cy = x_dim // 2, y_dim // 2
+
+                    for z in range(z_dim - 1, 0, -1):
+                        slice_air = (ct[z] < -600)
+                        lbls, num = ndimage.label(slice_air)
+                        found = False
+                        for i in range(1, num + 1):
+                            comp = (lbls == i)
+                            y_idx, x_idx = np.where(comp)
+                            if len(x_idx) < 25 or len(x_idx) > 2500:
+                                continue
+                            c_x = np.mean(x_idx)
+                            c_y = np.mean(y_idx)
+                            if abs(c_x - cx) < 35 and abs(c_y - (cy - 5)) < 45:
+                                width = x_idx.max() - x_idx.min()
+                                height = y_idx.max() - y_idx.min()
+                                if 0.4 < width / max(height, 1) < 2.5 and width < 50 and height < 50:
+                                    trachea_mask[z, comp] = True
+                                    found = True
+                                    break
+                        if not found and z < z_dim - 30:
+                            break
+
+                    if np.count_nonzero(trachea_mask) > 1000:
+                        mask[trachea_mask] = 5
+                except Exception as trach_err:
+                    logger.debug(f"Trachea refinement skipped: {trach_err}")
 
                 volume.mask_array = mask
                 volume.labels = sorted([int(v) for v in np.unique(mask) if v > 0])
@@ -67,17 +185,31 @@ class CTMeshService:
         except Exception as sitk_err:
             logger.warning(f"SimpleITK auto-segmentation failed for {volume.scan_id}: {sitk_err}. Falling back to NumPy.")
 
-        # 2. Fallback: Fast NumPy-based lung thresholding
-        lung_hu = (ct >= -1000) & (ct <= -380)
-        margin_y = max(int(y_dim * 0.06), 1)
-        margin_x = max(int(x_dim * 0.06), 1)
+        # 2. Fallback: Fast NumPy-based lung thresholding with boundary exclusion
+        from scipy import ndimage
+        lung_hu = (ct >= -1024) & (ct <= -380)
+        margin_x = max(int(x_dim * 0.08), 3)
+        margin_y_top = max(int(y_dim * 0.08), 3)
+        margin_y_bottom = max(int(y_dim * 0.22), 3)  # Exclude couch pad at posterior margin
         interior = np.zeros_like(lung_hu, dtype=bool)
-        interior[:, margin_y:y_dim - margin_y, margin_x:x_dim - margin_x] = True
+        interior[:, margin_y_top:y_dim - margin_y_bottom, margin_x:x_dim - margin_x] = True
 
         candidate_voxels = lung_hu & interior
         mid_x_idx = x_dim // 2
-        mask[candidate_voxels & (np.arange(x_dim)[None, None, :] < mid_x_idx)] = 4
-        mask[candidate_voxels & (np.arange(x_dim)[None, None, :] >= mid_x_idx)] = 3
+        right_bin = candidate_voxels & (np.arange(x_dim)[None, None, :] < mid_x_idx)
+        left_bin = candidate_voxels & (np.arange(x_dim)[None, None, :] >= mid_x_idx)
+
+        # Fill holes
+        struct = ndimage.generate_binary_structure(3, 1)
+        if np.count_nonzero(right_bin) > 0:
+            right_bin = ndimage.binary_fill_holes(right_bin)
+            right_bin = ndimage.binary_closing(right_bin, structure=struct, iterations=1)
+            mask[right_bin] = 4
+
+        if np.count_nonzero(left_bin) > 0:
+            left_bin = ndimage.binary_fill_holes(left_bin)
+            left_bin = ndimage.binary_closing(left_bin, structure=struct, iterations=1)
+            mask[left_bin] = 3
 
         volume.mask_array = mask
         volume.labels = sorted([int(v) for v in np.unique(mask) if v > 0])
@@ -140,15 +272,39 @@ class CTMeshService:
             padded_binary = binary
 
         # Marching cubes with step size
-        vertices_zyx, faces, normals, _ = marching_cubes(
-            padded_binary,
-            level=0.5,
-            step_size=step,
-            allow_degenerate=False,
-            method="lewiner"
-        )
+        try:
+            vertices_zyx, faces, normals, _ = marching_cubes(
+                padded_binary,
+                level=0.5,
+                step_size=step,
+                allow_degenerate=False,
+                method="lewiner"
+            )
+            # If step > 1, check whether Lewiner generated non-manifold edges and fallback to Lorensen if needed
+            if step > 1:
+                test_m = trimesh.Trimesh(vertices=vertices_zyx, faces=faces, process=False)
+                if not test_m.is_watertight:
+                    v_lor, f_lor, _, _ = marching_cubes(
+                        padded_binary,
+                        level=0.5,
+                        step_size=step,
+                        allow_degenerate=False,
+                        method="lorensen"
+                    )
+                    test_lor = trimesh.Trimesh(vertices=v_lor, faces=f_lor, process=False)
+                    if test_lor.is_watertight:
+                        vertices_zyx, faces = v_lor, f_lor
+        except Exception:
+            vertices_zyx, faces, normals, _ = marching_cubes(
+                padded_binary,
+                level=0.5,
+                step_size=step,
+                allow_degenerate=False,
+                method="lorensen"
+            )
 
         # Convert ZYX vertices to anatomical physical coordinates (mm)
+        # marching_cubes output vertices are already in the array's full voxel index space
         origin = np.asarray(volume.origin_xyz, dtype=float)
         spacing = np.asarray(volume.spacing_xyz, dtype=float)
         dir_mat = volume.direction_matrix
@@ -158,7 +314,7 @@ class CTMeshService:
             origin=origin,
             spacing_xyz=spacing,
             direction_3x3=dir_mat,
-            step=step,
+            step=1,
             pad_offset=pad_offset
         )
 
@@ -446,16 +602,6 @@ class CTMeshService:
             for f in faces:
                 lines.append(f"f {int(f[0] + 1 + vertex_offset)} {int(f[1] + 1 + vertex_offset)} {int(f[2] + 1 + vertex_offset)}")
             vertex_offset += len(verts)
-
-        # Optional 3D nodule marker annotations as points
-        if annotations:
-            lines.append("o nodule_annotations")
-            for ann in annotations:
-                if ann.get("inside_volume", False):
-                    x = ann.get("coordX_mm", 0.0)
-                    y = ann.get("coordY_mm", 0.0)
-                    z = ann.get("coordZ_mm", 0.0)
-                    lines.append(f"v {x:.4f} {y:.4f} {z:.4f}  # Nodule: {ann.get('nodule_id', '')}")
 
         return "\n".join(lines)
 

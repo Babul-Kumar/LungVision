@@ -8,11 +8,23 @@ export default {
   theme: {
     extend: {
       colors: {
+        brand: {
+          bg: '#F3F6FA',
+          card: '#FFFFFF',
+          text: '#201536',
+          muted: '#74688B',
+          accent: '#F59E0B',
+          hover: '#D97706',
+          success: '#10B981',
+          warning: '#F59E0B',
+          error: '#EF4444',
+          border: '#E2E8F0',
+        },
         aubergine: {
           950: '#0b0512',
           900: '#140a21',
           850: '#1a0e2b',
-          800: '#231339',
+          800: '#201536',
           700: '#331c54',
           600: '#482776',
           500: '#6b3ba8',
@@ -31,31 +43,31 @@ export default {
         silver: {
           50: '#ffffff',
           100: '#f8fafc',
-          200: '#f1f5f9',
+          200: '#f3f6fa',
           300: '#e2e8f0',
           400: '#cbd5e1',
           500: '#94a3b8',
-          600: '#64748b',
+          600: '#74688b',
         },
         medical: {
-          bg: '#f1f5f9',              // Luminous Ice Silver Canvas Background
-          surface: '#ffffff',         // Porcelain White Card Surface
-          card: '#ffffff',            // Pure Crisp Card Surface
-          hover: '#f8fafc',           // Ice Silver Hover Surface
-          border: '#e2e8f0',          // Hairline Ice Silver Platinum Border
-          'border-active': '#d97706', // Marigold Active Border
-          cyan: '#d97706',            // Mapped to Warm Marigold Gold
-          teal: '#1a082e',            // Deep Aubergine Accent
-          marigold: '#d97706',        // Classic Royal Marigold
-          silver: '#f1f5f9',          // Ice Silver Base
-          aubergine: '#1a082e',       // Imperial Deep Aubergine
-          blue: '#d97706',            // Mapped to Marigold Gold
-          amber: '#d97706',
-          rose: '#e11d48',
-          emerald: '#059669',
-          text: '#1a082e',            // High-Contrast Deep Aubergine Typography
-          muted: '#5e4b75',           // Refined Muted Aubergine
-          subtle: '#5e4b75',          // High-Contrast Plum Aubergine
+          bg: '#f3f6fa',              // Luminous Clean Medical Background
+          surface: '#ffffff',         // Pure White Card Surface
+          card: '#ffffff',            // Crisp White Card Surface
+          hover: '#f8fafc',           // Soft Silver Hover
+          border: '#e2e8f0',          // Hairline Light Gray Border
+          'border-active': '#d97706', // Primary Active Border
+          cyan: '#f59e0b',            // Primary Accent
+          teal: '#201536',            // Deep Navy/Purple Typography
+          marigold: '#f59e0b',        // Primary Amber Accent
+          silver: '#f3f6fa',          // Background Base
+          aubergine: '#201536',       // Deep Navy/Purple
+          blue: '#f59e0b',
+          amber: '#f59e0b',
+          rose: '#ef4444',            // Error / Alert
+          emerald: '#10b981',         // Success
+          text: '#201536',            // Primary Typography
+          muted: '#74688b',           // Secondary Typography
+          subtle: '#74688b',          // Supporting Descriptions
         }
       },
       fontFamily: {

@@ -1,0 +1,787 @@
+<USER_REQUEST>
+# LUNGVISION AI 2.0 — VISUALIZATION ARCHITECTURE REDESIGN
+## Phase 3B: Dual-View SSM Research Lab vs. CT Volumetric Workstation
+
+**Project:** LungVision AI — Thoracic Imaging Intelligence Station  
+**Implementation:** Antigravity Agent Mode  
+**Repository:** `C:\Users\babul\Desktop\computer vision`  
+**Priority:** High  
+**Scope:** Frontend visualization redesign, 3D rendering architecture, module differentiation, and visualization validation.
+
+---
+
+# 1. PROJECT OBJECTIVE
+
+Redesign the two major 3D visualization experiences in LungVision AI so they communicate fundamentally different scientific workflows.
+
+Currently, the Dual-View CXR Lab and 3D CT Explorer display visually similar bilateral lung models.
+
+Both currently use:
+- Similar orange and blue lung colors.
+- Similar dark-purple visualization backgrounds.
+- Similar camera orientations.
+- Similar solid-looking bilateral lung surfaces.
+- Similar visualization card layouts.
+
+This creates confusion about the underlying technologies and makes two different research modules appear to perform the same operation.
+
+We need to solve this at both the visual-design and visualization-architecture levels.
+
+## Approved design decisions
+
+| Component | Approved design |
+|---|---|
+| Module identity | Clearly distinct |
+| Dual-View SSM | Wireframe / semi-transparent research model |
+| 3D CT Explorer | Detailed solid anatomical mesh |
+| SSM processing | Preserve existing DualViewShapePredictor and SSM pipeline |
+| CT processing | Preserve SimpleITK, NumPy and Marching Cubes pipeline |
+| Model weights | No modifications |
+| Inference thresholds | No modifications |
+| Existing API contracts | Preserve |
+| Research metrics | Preserve |
+
+**Do not redesign both modules using different colors alone. Their visualization techniques, layouts, controls, and information hierarchy must communicate their different purposes.**
+
+---
+
+# 2. NON-NEGOTIABLE ARCHITECTURAL REQUIREMENTS
+
+Before making changes, inspect the actual repository.
+
+Locate the implementations responsible for:
+
+### Dual-View CXR / SSM
+
+Search for:
+- `DualViewShapePredictor`
+- SSM inference services.
+- 20-mode shape reconstruction.
+- SSM eigenmode parameters.
+- Frontal and lateral image ingestion.
+- SSM mesh generation.
+- Existing Three.js visualization components.
+
+### CT Explorer
+
+Search for:
+- `mesh_service.py`
+- `slice_service.py`
+- `ct_service.py`
+- `ThreeMeshCanvas.tsx`
+- MPR viewer components.
+- CT segmentation masks.
+- Marching Cubes output.
+- Trimesh validation.
+- Volumetric measurement services.
+
+Identify the actual frontend components and backend endpoints.
+
+Do not assume filenames or component names are identical to the examples above. Follow the actual dependency graph.
+
+### Strict separation
+
+Maintain two independent visualization data pipelines.
+
+**SSM pipeline:**
+
+Frontal X-ray + Lateral X-ray  
+→ Image preprocessing  
+→ DualViewShapePredictor  
+→ 20-mode SSM representation  
+→ Existing SSM reconstruction  
+→ SSM-derived wireframe visualization.
+
+**CT pipeline:**
+
+CT Volume  
+→ Physical metadata extraction  
+→ HU-based segmentation  
+→ Anatomical mask generation  
+→ Marching Cubes  
+→ Physical-coordinate mesh  
+→ Solid CT-derived visualization.
+
+Never:
+- Reuse CT meshes in the SSM module.
+- Reuse SSM meshes in the CT module.
+- Substitute a generic lung model when actual output is unavailable.
+- Generate fake reconstruction results.
+- Mix SSM and CT volume measurements.
+- Introduce a new deep learning model for CT segmentation.
+- Change either backend reconstruction methodology.
+
+---
+
+# 3. MODULE A — DUAL-VIEW CXR RESEARCH LAB
+
+## Identity: Scientific Shape Reconstruction Laboratory
+
+This module should look like an advanced computer vision and statistical shape modeling research workstation.
+
+The visualization should emphasize geometric structure, shape variation, and reconstruction from two 2D projections.
+
+<DESIGN DIRECTION>
+
+### A.1 Visualization style
+
+Replace the current conventional solid-looking lung visualization with:
+
+**Primary rendering:**
+- Wireframe bilateral lung reconstruction.
+- Fine triangular mesh structure.
+- Semi-transparent surface underneath the wireframe.
+- Clearly visible mesh topology.
+- Subtle depth and lighting.
+- Dark navy scientific visualization background.
+- Controlled cyan/blue and amber/orange visual accents.
+
+The wireframe must represent the actual reconstructed SSM geometry.
+
+Do not generate an artificial wireframe unrelated to the actual mesh.
+
+### A.2 Rendering appearance
+
+Recommended visual properties:
+
+- Main surface: low-opacity translucent material.
+- Wireframe: thin, clearly visible triangular edges.
+- Mesh density: preserve the actual reconstruction geometry.
+- Background: deep navy or dark scientific canvas.
+- Lighting: subtle directional lighting.
+- Camera: three-quarter perspective as the initial view.
+- Shadows: subtle, without obscuring mesh geometry.
+
+Use Three.js or the existing rendering engine.
+
+Avoid excessive glow, gaming aesthetics, neon effects, or decorative particle effects.
+
+### A.3 Layout redesign
+
+The Dual-View CXR Lab should have its own distinct layout.
+
+Suggested structure:
+
+**Top section — Reconstruction Workspace**
+
+Display:
+- Module title: Dual-View CXR Research Lab.
+- Subtitle: Statistical Shape Modeling from Paired Chest Radiographs.
+- Current reconstruction status.
+- Model identification.
+- Reconstruction action.
+
+**Section 1 — Input Radiographs**
+
+Two prominent panels:
+
+Left:
+- Frontal PA/AP radiograph.
+- Upload and preview.
+- Projection label.
+- Image dimensions.
+
+Right:
+- Lateral radiograph.
+- Upload and preview.
+- Projection label.
+- Image dimensions.
+
+Keep both radiographs visible while inspecting the reconstructed geometry.
+
+**Section 2 — Shape Reconstruction Viewer**
+
+Create a large scientific visualization workspace.
+
+The central viewer should occupy the majority of the available width.
+
+Provide:
+- Wireframe / surface visibility.
+- Rotate.
+- Zoom.
+- Pan.
+- Reset camera.
+- Fullscreen.
+- Anatomical structure selection.
+- Mesh visibility.
+
+**Section 3 — SSM Parameters**
+
+Present the actual SSM parameter information.
+
+Where supported by the existing backend, expose:
+- Number of active shape modes.
+- Existing eigenmode coefficients.
+- Mode adjustment controls.
+- Shape variation preview.
+- Reconstruction parameters.
+
+If the backend does not support interactive coefficient adjustment, do not fabricate it. Keep those parameters read-only.
+
+**Section 4 — Reconstruction Information**
+
+Display available, verified information:
+- Model name.
+- SSM configuration.
+- Reconstruction status.
+- Number of shape modes.
+- Mesh vertex and face counts.
+- Input image information.
+
+Move advanced numerical information into an expandable Advanced Details section.
+
+### A.4 SSM wireframe interactions
+
+Implement the following interactions:
+
+1. Toggle wireframe.
+2. Toggle translucent surface.
+3. Toggle both.
+4. Reset camera.
+5. Zoom in/out.
+6. Rotate model.
+7. Select bilateral, left, or right lung where supported.
+8. Fullscreen.
+9. Display mesh statistics.
+
+All controls must be functional.
+
+Do not introduce buttons that only change appearance without performing their advertised action.
+
+### A.5 Scientific integrity
+
+The displayed geometry must be the actual output of the existing SSM inference pipeline.
+
+The interface must communicate:
+
+"Estimated 3D anatomical shape reconstructed from paired frontal and lateral chest radiographs using a Statistical Shape Model."
+
+Do not present this as a directly measured CT-derived anatomical structure.
+
+Do not claim exact patient-specific anatomical accuracy without supporting validation.
+
+---
+
+# 4. MODULE B — 3D CT EXPLORER
+
+## Identity: Clinical Volumetric Imaging Workstation
+
+This module should resemble a professional CT visualization workstation.
+
+Its central purpose is to explore actual CT-derived anatomy, volumetric segmentation, anatomical measurements, and multiplanar imaging.
+
+### B.1 Visualization style
+
+Use:
+
+**Primary rendering:**
+- Detailed solid bilateral lung surfaces.
+- Actual Marching Cubes meshes.
+- Smooth anatomical surfaces.
+- Physically correct proportions.
+- Natural-looking depth and lighting.
+- Solid material rendering.
+- Dark, uncluttered visualization background.
+
+Unlike the SSM module, the CT module must not default to a wireframe appearance.
+
+### B.2 Solid mesh appearance
+
+Use:
+- Smooth shading.
+- Correct surface normals.
+- Appropriate material roughness.
+- Subtle specular highlights.
+- Proper anatomical orientation.
+- Realistic depth perception.
+- Appropriate ambient and directional lighting.
+
+Preserve anatomical colors:
+
+- Right lung: amber/orange.
+- Left lung: blue.
+- Airway: gold, where available.
+
+Allow optional opacity adjustment.
+
+Avoid over-smoothing that destroys the original mesh geometry.
+
+Do not fabricate anatomical details using textures or procedural geometry.
+
+### B.3 CT workspace layout
+
+Redesign the CT Explorer around the actual volume.
+
+**Top section — CT Scan Information**
+
+Show concise metadata:
+- Active CT scan.
+- Dimensions.
+- Voxel spacing.
+- Segmentation status.
+- Available structures.
+- Volumetric engine.
+
+Move advanced implementation details into Advanced Details.
+
+**Section 1 — Main 3D Reconstruction**
+
+Make the solid anatomical model the dominant element.
+
+Provide:
+- Bilateral lung visualization.
+- Right lung visibility.
+- Left lung visibility.
+- Airway visibility.
+- Rotate.
+- Zoom.
+- Pan.
+- Reset camera.
+- Fullscreen.
+- Structure selection.
+
+**Section 2 — Quantitative Lung Volumetry**
+
+Display measurements derived from actual segmented voxel counts:
+
+- Right lung volume.
+- Left lung volume.
+- Total lung volume.
+- Bilateral symmetry ratio.
+- Voxel unit volume.
+- Trachea/main bronchus volume, if available.
+
+Do not display fabricated values.
+
+**Section 3 — Multi-Planar Reconstruction**
+
+Retain the existing MPR functionality.
+
+Provide:
+- Axial viewport.
+- Coronal viewport.
+- Sagittal viewport.
+- Slice navigation.
+- Windowing presets.
+- Segmentation overlays.
+- Cine loop.
+- Zoom and fullscreen.
+
+MPR must remain synchronized with the original CT volume and segmentation masks.
+
+**Section 4 — Mesh Quality and Validation**
+
+Present actual geometry validation information:
+
+- Watertightness.
+- Connected components.
+- Mesh vertex count.
+- Mesh face count.
+- Euler characteristic, where applicable.
+- Degenerate faces.
+- Physical-coordinate integrity.
+
+Move detailed mesh diagnostics into expandable Technical Details.
+
+### B.4 CT visualization interactions
+
+Implement:
+1. Solid rendering as default.
+2. Right/left lung visibility.
+3. Airway visibility.
+4. Bilateral selection.
+5. Surface opacity.
+6. Camera rotation.
+7. Zoom and pan.
+8. Reset camera.
+9. Fullscreen.
+10. Optional wireframe inspection overlay.
+
+The optional wireframe inspection must never replace the default solid CT presentation.
+
+---
+
+# 5. VISUAL IDENTITY COMPARISON
+
+The two modules must be visually distinguishable immediately.
+
+| Property | Dual-View SSM | CT Explorer |
+|---|---|---|
+| Scientific purpose | Shape estimation | Volumetric anatomy |
+| Input | Two 2D radiographs | 3D CT volume |
+| Processing | Neural network + SSM | Classical image processing |
+| Geometry | SSM-derived | CT-derived |
+| Default rendering | Wireframe | Solid |
+| Surface opacity | Semi-transparent | Mostly opaque |
+| Background | Scientific navy | Deep imaging canvas |
+| Main emphasis | Mesh structure | Anatomical surface |
+| Main controls | Shape modes and mesh | Slices and structures |
+| Secondary content | Input projections | MPR and volumetry |
+| Measurement type | Shape parameters | Physical volumes |
+
+Use a consistent global LungVision design system for typography, spacing, navigation, and buttons.
+
+The two modules should feel like parts of the same application, but not like duplicate pages.
+
+---
+
+# 6. SHARED THREE.JS VISUALIZATION ARCHITECTURE
+
+Inspect the existing rendering architecture before implementing anything.
+
+If both modules currently share a generic mesh viewer, refactor carefully.
+
+A recommended architecture is:
+
+- Shared WebGL initialization utilities.
+- Shared camera controls.
+- Shared resize handling.
+- Shared resource disposal.
+- Shared fullscreen handling.
+- Separate SSM visualization component.
+- Separate CT visualization component.
+- Separate material configurations.
+- Separate mesh data sources.
+
+Example conceptual structure:
+
+frontend/src/features/
+  dual-view/
+    components/
+      SSMResearchViewer.tsx
+      SSMWireframeMaterial.ts
+      SSMViewerControls.tsx
+  ct/
+    components/
+      CTVolumeViewer.tsx
+      CTSolidMaterial.ts
+      CTViewerControls.tsx
+      MPRViewer.tsx
+  shared/
+    visualization/
+      CameraController.ts
+      WebGLInitializer.ts
+      ResizeObserver.ts
+      ResourceDisposal.ts
+
+This is a suggested organizational structure, not an instruction to duplicate existing utilities unnecessarily.
+
+Reuse existing components when appropriate.
+
+### Rendering reliability
+
+Both viewers must correctly handle:
+- Window resize.
+- Zero or invalid dimensions.
+- Component unmount.
+- WebGL context loss.
+- Missing mesh data.
+- Large meshes.
+- Invalid geometry.
+- API errors.
+- Loading state.
+
+Prevent:
+- Memory leaks.
+- Duplicate animation loops.
+- Duplicate WebGL renderers.
+- NaN camera matrices.
+- Stretched geometry.
+- Black viewports.
+- Incorrect mesh orientation.
+
+Preserve CPU fallback and existing browser compatibility where supported.
+
+---
+
+# 7. RESPONSIVE DESIGN AND WORKSTATION USABILITY
+
+Ensure both workspaces function on:
+
+- Standard desktop.
+- Laptop screens.
+- Smaller browser windows.
+
+Do not assume every user has a large external monitor.
+
+### SSM layout
+
+- Radiographs remain accessible.
+- Central mesh viewer receives priority.
+- Parameter controls should not consume excessive space.
+- Advanced information remains collapsed.
+
+### CT layout
+
+- Main solid model receives priority.
+- Volumetry remains visible alongside the model when screen width allows.
+- MPR controls remain accessible.
+- Advanced geometry diagnostics remain collapsed.
+
+Avoid horizontal overflow and unnecessarily tall layouts.
+
+---
+
+# 8. PERFORMANCE REQUIREMENTS
+
+Profile before optimizing.
+
+Pay attention to:
+- Mesh loading time.
+- Geometry conversion.
+- WebGL rendering.
+- Animation frame rate.
+- Memory consumption.
+- Repeated mesh uploads.
+- React component re-renders.
+
+Do not reduce actual mesh resolution simply to improve visual smoothness without verifying the impact.
+
+Use appropriate:
+- BufferGeometry.
+- Material reuse.
+- Geometry disposal.
+- Renderer disposal.
+- Animation-loop cleanup.
+- Lazy loading where useful.
+
+Keep the application responsive during large CT mesh loading.
+
+Display useful progress states when the backend provides sufficient information.
+
+Do not invent percentage completion.
+
+---
+
+# 9. VALIDATION AND TESTING
+
+Do not stop after making the two modules visually different.
+
+Verify the underlying data.
+
+### Test A — SSM pipeline
+
+1. Upload a valid frontal radiograph.
+2. Upload a valid lateral radiograph.
+3. Run the existing DualViewShapePredictor.
+4. Generate the existing SSM reconstruction.
+5. Confirm that the viewer receives the actual SSM output.
+6. Enable wireframe.
+7. Enable translucent surface.
+8. Rotate and zoom.
+9. Switch supported anatomical structures.
+10. Verify that the original SSM reconstruction remains unchanged.
+
+### Test B — CT pipeline
+
+1. Load an authorized CT volume.
+2. Extract physical metadata.
+3. Execute the existing segmentation service.
+4. Generate actual CT-derived meshes.
+5. Render the solid bilateral lung surfaces.
+6. Select the right lung.
+7. Select the left lung.
+8. Display airways if available.
+9. Verify volumetric measurements.
+10. Open MPR.
+11. Test axial, coronal, and sagittal planes.
+12. Verify overlay alignment.
+
+### Test C — Independence verification
+
+This is especially important.
+
+Verify that:
+- SSM viewer receives SSM reconstruction geometry.
+- CT viewer receives CT-derived Marching Cubes geometry.
+- No shared static placeholder geometry is used.
+- No CT API endpoint is called to generate SSM geometry.
+- No SSM endpoint is called to generate CT geometry.
+- Neither module modifies the other's state.
+- Switching between modules does not reuse stale geometry.
+
+### Test D — Regression
+
+Run:
+- Existing frontend tests.
+- Existing backend tests.
+- TypeScript checks.
+- Production frontend build.
+- CT segmentation tests.
+- Mesh validation tests.
+- SSM reconstruction tests, where available.
+
+Preserve the previous baseline:
+
+Frontend: 52/52 tests.
+
+Backend: 18/18 tests.
+
+These are historical results. Execute the actual suites and report current results independently.
+
+Add tests for new visualization components and their rendering modes.
+
+---
+
+# 10. VISUAL ACCEPTANCE CRITERIA
+
+The implementation is accepted only when the following visual differences are clear.
+
+### Dual-View SSM
+
+- [ ] Wireframe is the default.
+- [ ] Semi-transparent surface is available.
+- [ ] Actual SSM geometry is displayed.
+- [ ] Frontal and lateral inputs remain visible.
+- [ ] Shape reconstruction parameters are accessible.
+- [ ] Scientific research aesthetic is achieved.
+- [ ] No CT-derived geometry is displayed.
+
+### CT Explorer
+
+- [ ] Solid rendering is the default.
+- [ ] Actual CT-derived geometry is displayed.
+- [ ] Bilateral lung colors are preserved.
+- [ ] Airway visualization is supported.
+- [ ] Volumetric measurements are accurate to the underlying voxel calculation.
+- [ ] MPR remains fully functional.
+- [ ] Mesh diagnostics are available.
+- [ ] No SSM-derived geometry is displayed.
+
+### Global
+
+- [ ] Both modules follow the LungVision design system.
+- [ ] Their layouts are clearly distinguishable.
+- [ ] No duplicate-looking visualization experience remains.
+- [ ] No functionality has been removed.
+- [ ] No model weights or research parameters have changed.
+
+---
+
+# 11. SCREENSHOT AND REPORT DELIVERABLES
+
+Save final screenshots under:
+
+`reports/phase3/visualization-redesign/`
+
+Capture:
+
+1. Dual-View CXR Lab — initial workspace.
+2. Dual-View CXR Lab — frontal and lateral radiographs.
+3. Dual-View CXR Lab — wireframe reconstruction.
+4. Dual-View CXR Lab — translucent surface.
+5. Dual-View CXR Lab — shape parameters.
+6. CT Explorer — solid bilateral reconstruction.
+7. CT Explorer — right lung selection.
+8. CT Explorer — left lung selection.
+9. CT Explorer — volumetry panel.
+10. CT Explorer — axial MPR.
+11. CT Explorer — coronal MPR.
+12. CT Explorer — sagittal MPR.
+
+Create:
+
+`reports/phase3/visualization-redesign/PHASE3B_VISUALIZATION_IMPLEMENTATION_REPORT.md`
+
+Include:
+- Components inspected.
+- Files modified.
+- Rendering architecture.
+- SSM visualization changes.
+- CT visualization changes.
+- Pipeline independence verification.
+- Performance observations.
+- Test results.
+- Screenshots.
+- Known limitations.
+
+---
+
+# 12. IMPLEMENTATION ORDER
+
+Follow this exact order.
+
+**Step 1 — Repository inspection**
+
+Identify the current SSM and CT mesh generation and rendering components.
+
+**Step 2 — Data-source verification**
+
+Establish exactly which backend outputs are supplied to each viewer.
+
+**Step 3 — Visualization architecture**
+
+Separate the two presentation components while reusing appropriate shared infrastructure.
+
+**Step 4 — SSM redesign**
+
+Implement the scientific wireframe research visualization.
+
+**Step 5 — CT redesign**
+
+Implement the solid CT-derived anatomical visualization.
+
+**Step 6 — UI differentiation**
+
+Redesign both page layouts and their respective control panels.
+
+**Step 7 — Reliability**
+
+Fix resize, rendering, cleanup, and resource-management issues.
+
+**Step 8 — Testing**
+
+Verify both independent pipelines and all interactions.
+
+**Step 9 — Documentation**
+
+Generate screenshots and implementation reports.
+
+**Step 10 — Final audit**
+
+Inspect the Git diff and verify that no unintended backend or model changes occurred.
+
+Do not stop after writing a plan. Proceed with implementation and testing.
+
+If the existing architecture makes a requested interaction unsupported, document the limitation instead of fabricating functionality.
+
+---
+
+# 13. FINAL HANDOVER
+
+At completion, provide:
+
+1. Git branch and commit hash.
+2. Files changed.
+3. SSM viewer improvements.
+4. CT viewer improvements.
+5. Confirmation of independent geometry sources.
+6. Rendering performance observations.
+7. Frontend and backend test results.
+8. Screenshots directory.
+9. Known issues.
+10. Release-readiness decision.
+
+## FINAL PRODUCT VISION
+
+**Dual-View CXR Lab:** A scientific reconstruction laboratory where researchers can inspect the geometric structure of an estimated 3D lung shape derived from paired radiographs.
+
+**3D CT Explorer:** A volumetric medical imaging workstation where researchers can inspect actual CT-derived lung anatomy through solid 3D meshes, quantitative measurements, and synchronized multiplanar reconstruction.
+
+These two experiences must communicate different scientific purposes immediately.
+
+**Do not merely make the same lung model look different. Preserve the two independent reconstruction pipelines and build two genuinely distinct visualization experiences around their actual outputs.**
+</USER_REQUEST>
+<ADDITIONAL_METADATA>
+The current local time is: 2026-11-23T16:33:03+05:30.
+
+The user's current state is as follows:
+Active Document: c:\Users\babul\Desktop\computer vision\backend\app\services\model_loader.py (LANGUAGE_UNSPECIFIED)
+Cursor is on line: 1
+Other open documents:
+- c:\Users\babul\Desktop\computer vision\LungVision_AI_Final_Research_Bundle\project_governance\PRD.md (LANGUAGE_UNSPECIFIED)
+- c:\Users\babul\Desktop\computer vision\backend\lungvision-interactive-viewer.ipynb (LANGUAGE_UNSPECIFIED)
+- c:\Users\babul\Desktop\computer vision\backend\INDEPENDENT_VERIFICATION_REPORT.md (LANGUAGE_UNSPECIFIED)
+- c:\Users\babul\Desktop\computer vision\frontend\tsconfig.json (LANGUAGE_UNSPECIFIED)
+- c:\Users\babul\Desktop\computer vision\frontend\src\types\models.ts (LANGUAGE_UNSPECIFIED)
+</ADDITIONAL_METADATA>

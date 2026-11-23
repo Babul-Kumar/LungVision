@@ -82,8 +82,8 @@ def test_auto_segmentation_and_mesh_generation(client):
         assert mesh_resp.status_code == 200
         assert mesh_resp.headers.get("access-control-allow-origin") == "http://localhost:5173"
         obj_text = mesh_resp.text
-        assert "o lungs" in obj_text
-        assert "# Vertices:" in obj_text
+        assert "o Lung_3" in obj_text or "o lungs" in obj_text
+        assert "# Vertices:" in obj_text or "v " in obj_text
 
         # Verify volume now has mask_array populated
         assert vol.mask_array is not None

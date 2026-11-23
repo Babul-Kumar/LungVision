@@ -4,6 +4,7 @@ import {
   Trash2,
   Scan,
   Box,
+  SplitSquareVertical,
   Clock,
   ShieldCheck,
   Download,
@@ -16,17 +17,19 @@ import { useHistoryStore } from '@/store/useHistoryStore';
 
 export const HistoryPage: React.FC = () => {
   const { history, isPersistent, setPersistence, clearHistory } = useHistoryStore();
-  const [filter, setFilter] = useState<'all' | 'xray' | 'ct'>('all');
+  const [filter, setFilter] = useState<'all' | 'xray' | 'ct' | 'ssm'>('all');
   const [showClearConfirm, setShowClearConfirm] = useState(false);
 
   const filteredItems = history.filter((item) => {
     if (filter === 'xray') return item.type === 'xray_multilabel' || item.type === 'xray_binary';
     if (filter === 'ct') return item.type === 'ct_session';
+    if (filter === 'ssm') return item.type === 'dual_view_ssm';
     return true;
   });
 
   const xrayCount = history.filter((i) => i.type.startsWith('xray')).length;
   const ctCount = history.filter((i) => i.type === 'ct_session').length;
+  const ssmCount = history.filter((i) => i.type === 'dual_view_ssm').length;
 
   const exportHistoryJson = () => {
     const dataStr = 'data:text/json;charset=utf-8,' + encodeURIComponent(JSON.stringify(history, null, 2));
@@ -54,7 +57,7 @@ export const HistoryPage: React.FC = () => {
             Session History & Inference Ledger
           </h2>
           <p className="text-sm text-[#5e4b75] mt-1">
-            Audit log of radiograph screenings & CT explorations conducted in this client workstation.
+            Audit log of radiograph screenings, dual-view 3D reconstructions & CT explorations conducted in this workstation.
           </p>
         </div>
 
@@ -140,25 +143,29 @@ export const HistoryPage: React.FC = () => {
       </div>
 
       {/* Summary Metrics Bar */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
         <Card className="bg-white border border-[#e2e8f0] shadow-xs">
-          <span className="text-xs text-[#5e4b75] uppercase font-semibold">Total Session Events</span>
+          <span className="text-[11px] text-[#5e4b75] uppercase font-semibold">Total Session Events</span>
           <p className="text-2xl font-bold font-mono text-[#1a082e] mt-1">{history.length}</p>
         </Card>
         <Card className="bg-white border border-[#e2e8f0] shadow-xs">
-          <span className="text-xs text-[#5e4b75] uppercase font-semibold">Chest X-Ray Inferences</span>
+          <span className="text-[11px] text-[#5e4b75] uppercase font-semibold">Chest X-Ray Inferences</span>
           <p className="text-2xl font-bold font-mono text-amber-700 mt-1">{xrayCount}</p>
         </Card>
         <Card className="bg-white border border-[#e2e8f0] shadow-xs">
-          <span className="text-xs text-[#5e4b75] uppercase font-semibold">3D CT Exploration Sessions</span>
+          <span className="text-[11px] text-[#5e4b75] uppercase font-semibold">3D CT Explorations</span>
           <p className="text-2xl font-bold font-mono text-emerald-700 mt-1">{ctCount}</p>
+        </Card>
+        <Card className="bg-white border border-[#e2e8f0] shadow-xs">
+          <span className="text-[11px] text-[#5e4b75] uppercase font-semibold">Dual-View 3D SSM</span>
+          <p className="text-2xl font-bold font-mono text-purple-700 mt-1">{ssmCount}</p>
         </Card>
       </div>
 
       {/* Filter Tabs & History List */}
       <div className="space-y-4">
         <div className="flex items-center gap-2">
-          {(['all', 'xray', 'ct'] as const).map((tab) => (
+          {(['all', 'xray', 'ct', 'ssm'] as const).map((tab) => (
             <button
               key={tab}
               onClick={() => setFilter(tab)}
@@ -168,7 +175,13 @@ export const HistoryPage: React.FC = () => {
                   : 'bg-white text-[#5e4b75] border border-[#e2e8f0] hover:text-[#1a082e] hover:bg-slate-50 shadow-xs'
               }`}
             >
-              {tab === 'all' ? 'All Activity' : tab === 'xray' ? '2D X-Ray Inferences' : '3D CT Sessions'}
+              {tab === 'all'
+                ? 'All Activity'
+                : tab === 'xray'
+                ? '2D X-Ray Inferences'
+                : tab === 'ct'
+                ? '3D CT Sessions'
+                : 'Dual-View SSM'}
             </button>
           ))}
         </div>
@@ -178,7 +191,7 @@ export const HistoryPage: React.FC = () => {
             <History className="w-10 h-10 text-[#5e4b75] mb-2" />
             <p className="text-sm font-semibold text-[#1a082e]">No Activity Logged Yet</p>
             <p className="text-xs text-[#5e4b75] max-w-sm mt-1">
-              Screen chest radiographs or explore 3D CT volumes to generate an ephemeral audit trail.
+              Screen chest radiographs, reconstruct 3D lung surfaces, or explore 3D CT volumes to generate an ephemeral audit trail.
             </p>
           </div>
         ) : (
@@ -189,9 +202,11 @@ export const HistoryPage: React.FC = () => {
                 className="p-4 rounded-xl bg-white border border-[#e2e8f0] hover:border-amber-400 transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs shadow-xs"
               >
                 <div className="flex items-start gap-3">
-                  <div className="w-9 h-9 rounded-lg bg-[#f8fafc] border border-[#e2e8f0] flex items-center justify-center text-amber-600 shrink-0 mt-0.5">
+                  <div className="w-9 h-9 rounded-lg bg-[#f8fafc] border border-[#e2e8f0] flex items-center justify-center shrink-0 mt-0.5">
                     {item.type.startsWith('xray') ? (
-                      <Scan className="w-4 h-4" />
+                      <Scan className="w-4 h-4 text-amber-600" />
+                    ) : item.type === 'dual_view_ssm' ? (
+                      <SplitSquareVertical className="w-4 h-4 text-purple-600" />
                     ) : (
                       <Box className="w-4 h-4 text-emerald-600" />
                     )}
@@ -199,12 +214,23 @@ export const HistoryPage: React.FC = () => {
                   <div>
                     <div className="flex items-center gap-2">
                       <span className="font-semibold text-[#1a082e] font-mono text-sm">{item.filename}</span>
-                      <Badge variant={item.type.startsWith('xray') ? 'amber' : 'emerald'} size="sm">
+                      <Badge
+                        variant={
+                          item.type.startsWith('xray')
+                            ? 'amber'
+                            : item.type === 'dual_view_ssm'
+                            ? 'aubergine'
+                            : 'emerald'
+                        }
+                        size="sm"
+                      >
                         {item.type === 'xray_multilabel'
                           ? 'DenseNet121'
                           : item.type === 'xray_binary'
                           ? 'ResNet18'
-                          : 'CT Volume'}
+                          : item.type === 'dual_view_ssm'
+                          ? '3D SSM Lab'
+                          : '3D CT Volume'}
                       </Badge>
                     </div>
                     <p className="text-[#5e4b75] mt-1 text-[11px] font-mono">{item.resultSummary}</p>

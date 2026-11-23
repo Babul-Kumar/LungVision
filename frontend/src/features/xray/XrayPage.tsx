@@ -13,6 +13,9 @@ import {
   BookOpen,
   HelpCircle,
   SplitSquareVertical,
+  ChevronDown,
+  ChevronUp,
+  Cpu,
 } from 'lucide-react';
 import { Card } from '@/components/common/Card';
 import { Button } from '@/components/common/Button';
@@ -61,6 +64,7 @@ export const XrayPage: React.FC = () => {
   const [isExplainModalOpen, setIsExplainModalOpen] = useState(false);
   const [isGlossaryModalOpen, setIsGlossaryModalOpen] = useState(false);
   const [selectedExplainDisease, setSelectedExplainDisease] = useState<DiseaseName>('Cardiomegaly');
+  const [showAdvancedDetails, setShowAdvancedDetails] = useState(false);
 
   // App Store user experience mode
   const { userExperienceMode, setUserExperienceMode } = useAppStore();
@@ -237,38 +241,37 @@ export const XrayPage: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* Page Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-6 border-b border-[#e2e8f0]">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-[#e2e8f0]">
         <div>
           <div className="flex items-center gap-2 mb-1">
-            <span className="text-[11px] font-mono uppercase tracking-wider text-amber-900 bg-amber-100 px-2 py-0.5 rounded border border-amber-300 font-semibold">
+            <span className="text-[10px] font-mono uppercase tracking-wider text-amber-900 bg-amber-100 px-2 py-0.5 rounded font-semibold border border-amber-300">
               Workstation Module
             </span>
-            <span className="text-xs text-slate-300">·</span>
+            <span className="text-slate-300">·</span>
             <Badge variant="amber" size="sm">
               DenseNet121 & ResNet18
             </Badge>
           </div>
-          <h2 className="text-2xl font-bold tracking-tight text-[#1a082e] flex items-center gap-2.5">
+          <h2 className="text-2xl font-bold tracking-tight text-[#201536]">
             2D Chest X-Ray Screening
           </h2>
-          <p className="text-sm text-[#5e4b75] mt-1">
-            Multi-label pathology screening (DenseNet121) and binary normal/abnormal triage (ResNet18) with locked empirical thresholds.
+          <p className="text-xs text-[#74688b] mt-0.5">
+            AI-assisted thoracic pathology screening.
           </p>
         </div>
 
-        {/* Global Toolbar: Model Selector & Quick Module Links */}
+        {/* Global Toolbar: Screening Mode Tabs & Lab Link */}
         <div className="flex flex-wrap items-center gap-2">
-          {/* Screening Mode Tabs */}
-          <div className="flex items-center gap-1.5 p-1 bg-white rounded-xl border border-[#e2e8f0] shadow-xs">
+          <div className="flex items-center gap-1 p-1 bg-white rounded-xl border border-[#e2e8f0] shadow-xs">
             <button
               onClick={() => {
                 setActiveModelType('multilabel');
                 setErrorMessage(null);
               }}
-              className={`px-3.5 py-1.5 rounded-lg text-xs font-medium transition-all ${
+              className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
                 activeModelType === 'multilabel'
-                  ? 'bg-gradient-to-r from-amber-500 via-amber-500 to-amber-600 text-white font-semibold shadow-xs'
-                  : 'text-[#5e4b75] hover:text-[#1a082e]'
+                  ? 'bg-amber-500 text-white font-semibold shadow-xs'
+                  : 'text-[#74688b] hover:text-[#201536]'
               }`}
             >
               6-Disease Multi-Label
@@ -278,10 +281,10 @@ export const XrayPage: React.FC = () => {
                 setActiveModelType('comparison');
                 setErrorMessage(null);
               }}
-              className={`px-3.5 py-1.5 rounded-lg text-xs font-medium transition-all ${
+              className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
                 activeModelType === 'comparison'
-                  ? 'bg-gradient-to-r from-amber-500 via-amber-500 to-amber-600 text-white font-semibold shadow-xs'
-                  : 'text-[#5e4b75] hover:text-[#1a082e]'
+                  ? 'bg-amber-500 text-white font-semibold shadow-xs'
+                  : 'text-[#74688b] hover:text-[#201536]'
               }`}
             >
               Research Comparison (Phase 7 vs 10A)
@@ -291,20 +294,19 @@ export const XrayPage: React.FC = () => {
                 setActiveModelType('binary');
                 setErrorMessage(null);
               }}
-              className={`px-3.5 py-1.5 rounded-lg text-xs font-medium transition-all ${
+              className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
                 activeModelType === 'binary'
-                  ? 'bg-gradient-to-r from-amber-500 via-amber-500 to-amber-600 text-white font-semibold shadow-xs'
-                  : 'text-[#5e4b75] hover:text-[#1a082e]'
+                  ? 'bg-amber-500 text-white font-semibold shadow-xs'
+                  : 'text-[#74688b] hover:text-[#201536]'
               }`}
             >
               Binary (Normal / Abnormal)
             </button>
           </div>
 
-          {/* Quick Dual-View Lab Link */}
           <Link
             to="/dual-view"
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-[#e2e8f0] hover:border-amber-400 text-xs text-[#1a082e] hover:text-amber-800 transition-all shadow-xs"
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-[#e2e8f0] hover:border-amber-400 text-xs text-[#201536] hover:text-amber-800 transition-all shadow-xs"
             title="Open Dual-View X-Ray Research Lab"
           >
             <SplitSquareVertical className="w-3.5 h-3.5 text-amber-600" />
@@ -313,23 +315,7 @@ export const XrayPage: React.FC = () => {
         </div>
       </div>
 
-      <DisclaimerBanner />
-
-      {/* 3-Step Guided Workflow Banner */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-3 p-1.5 bg-white rounded-xl border border-[#e2e8f0] text-xs shadow-xs">
-        <div className={`flex items-center gap-2.5 px-3 py-2 rounded-lg transition-all ${selectedFile ? 'bg-amber-50 text-amber-900 font-semibold border border-amber-300 shadow-xs' : 'text-[#5e4b75]'}`}>
-          <span className="w-5 h-5 rounded-full bg-amber-100 text-amber-900 flex items-center justify-center font-mono text-[10px] font-bold">1</span>
-          <span>Upload or Select Radiograph</span>
-        </div>
-        <div className={`flex items-center gap-2.5 px-3 py-2 rounded-lg transition-all ${selectedFile && (multiLabelResult || binaryResult || isLoading) ? 'bg-amber-50 text-amber-900 font-semibold border border-amber-300 shadow-xs' : 'text-[#5e4b75]'}`}>
-          <span className="w-5 h-5 rounded-full bg-amber-100 text-amber-900 flex items-center justify-center font-mono text-[10px] font-bold">2</span>
-          <span>Choose Screening Model</span>
-        </div>
-        <div className={`flex items-center gap-2.5 px-3 py-2 rounded-lg transition-all ${(multiLabelResult || binaryResult) ? 'bg-emerald-50 text-emerald-900 font-semibold border border-emerald-300 shadow-xs' : 'text-[#5e4b75]'}`}>
-          <span className="w-5 h-5 rounded-full bg-emerald-100 text-emerald-900 flex items-center justify-center font-mono text-[10px] font-bold">3</span>
-          <span>Review Verified Findings</span>
-        </div>
-      </div>
+      <DisclaimerBanner compact />
 
       {/* Main Grid: Upload & Controls (5 Cols) + Results (7 Cols) */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
@@ -779,29 +765,81 @@ export const XrayPage: React.FC = () => {
           <div className="grid grid-cols-2 gap-2 text-xs">
             <button
               onClick={() => openExplainModal()}
-              className="p-3 rounded-xl bg-white border border-[#e2e8f0] hover:border-amber-400 text-left transition-all shadow-xs"
+              className="p-2.5 rounded-xl bg-white border border-[#e2e8f0] hover:border-amber-400 text-left transition-all shadow-xs"
             >
               <div className="flex items-center gap-1.5 text-amber-700 font-semibold">
                 <BookOpen className="w-3.5 h-3.5" />
                 <span>Clinical Guide</span>
               </div>
-              <p className="text-[11px] text-[#5e4b75] mt-1">
-                Explore the 6 diseases & threshold definitions
+              <p className="text-[10px] text-[#74688b] mt-0.5">
+                6 conditions & thresholds
               </p>
             </button>
 
             <button
               onClick={() => setIsGlossaryModalOpen(true)}
-              className="p-3 rounded-xl bg-white border border-[#e2e8f0] hover:border-amber-400 text-left transition-all shadow-xs"
+              className="p-2.5 rounded-xl bg-white border border-[#e2e8f0] hover:border-amber-400 text-left transition-all shadow-xs"
             >
-              <div className="flex items-center gap-1.5 text-[#1a082e] font-semibold">
+              <div className="flex items-center gap-1.5 text-[#201536] font-semibold">
                 <HelpCircle className="w-3.5 h-3.5 text-amber-600" />
                 <span>Medical Glossary</span>
               </div>
-              <p className="text-[11px] text-[#5e4b75] mt-1">
-                Definitions for AUROC, Youden J & Projections
+              <p className="text-[10px] text-[#74688b] mt-0.5">
+                AUROC, Youden J metrics
               </p>
             </button>
+          </div>
+
+          {/* Collapsible Advanced Technical Details */}
+          <div className="border border-[#e2e8f0] bg-white rounded-xl shadow-xs overflow-hidden">
+            <button
+              type="button"
+              onClick={() => setShowAdvancedDetails(!showAdvancedDetails)}
+              className="w-full p-3 flex items-center justify-between text-xs text-[#201536] font-semibold hover:bg-slate-50 transition-colors"
+            >
+              <div className="flex items-center gap-2">
+                <Cpu className="w-3.5 h-3.5 text-amber-600" />
+                <span>Advanced Model & Inference Details</span>
+              </div>
+              {showAdvancedDetails ? (
+                <ChevronUp className="w-4 h-4 text-[#74688b]" />
+              ) : (
+                <ChevronDown className="w-4 h-4 text-[#74688b]" />
+              )}
+            </button>
+
+            {showAdvancedDetails && (
+              <div className="p-3.5 border-t border-[#e2e8f0] bg-[#f8fafc] space-y-2 text-[11px] font-mono text-[#74688b]">
+                <div className="flex items-center justify-between">
+                  <span>Architecture:</span>
+                  <span className="text-[#201536] font-bold">
+                    {activeModelType === 'multilabel' ? multilabelModelId : binaryModelId}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span>Input Resolution:</span>
+                  <span className="text-[#201536]">224 × 224 (RGB Interpolated)</span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span>Normalization:</span>
+                  <span className="text-[#201536]">ImageNet (μ=[0.485,0.456,0.406], σ=[0.229,0.224,0.225])</span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span>Validation Context:</span>
+                  <span className="text-[#201536]">{imageSource}</span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span>Decision Operating Point:</span>
+                  <span className="text-[#201536]">{operatingPoint}</span>
+                </div>
+                {multiLabelResult && (
+                  <div className="pt-2 border-t border-slate-200 flex items-center justify-between">
+                    <span>Inference Latency:</span>
+                    <span className="text-emerald-700 font-bold">{multiLabelResult.inference_time_ms.toFixed(1)} ms</span>
+                  </div>
+                )}
+              </div>
+            )}
           </div>
         </div>
 

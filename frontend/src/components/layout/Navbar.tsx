@@ -17,9 +17,11 @@ export const Navbar: React.FC = () => {
 
   useEffect(() => {
     fetchHealth();
-    const interval = setInterval(fetchHealth, 15000); // 15s poll
+    // Use faster polling (2.5s) while gateway is offline to rapidly connect on boot, then relax to 15s
+    const pollInterval = isBackendOnline ? 15000 : 2500;
+    const interval = setInterval(fetchHealth, pollInterval);
     return () => clearInterval(interval);
-  }, [fetchHealth]);
+  }, [fetchHealth, isBackendOnline]);
 
   // Live UTC Clock
   useEffect(() => {
@@ -110,21 +112,20 @@ export const Navbar: React.FC = () => {
           </span>
         </div>
 
-        {/* API Docs Link */}
-        <a
-          href="http://localhost:8000/docs"
-          target="_blank"
-          rel="noreferrer"
-          className="hidden sm:flex items-center gap-1.5 text-xs text-[#5e4b75] hover:text-[#1a082e] transition-colors px-2.5 py-1.5 rounded-lg hover:bg-slate-100"
+        {/* Documentation Library Link */}
+        <Link
+          to="/docs"
+          className="flex items-center gap-1.5 text-xs text-[#74688b] hover:text-[#201536] transition-colors px-2.5 py-1.5 rounded-lg hover:bg-slate-100"
+          title="Centralized Documentation Library"
         >
-          <ExternalLink className="w-3.5 h-3.5" />
-          <span>Docs</span>
-        </a>
+          <ExternalLink className="w-3.5 h-3.5 text-amber-600" />
+          <span className="font-medium">Docs</span>
+        </Link>
 
         {/* Settings Icon */}
         <Link
           to="/settings"
-          className="p-2 rounded-lg text-[#5e4b75] hover:text-[#1a082e] hover:bg-slate-100 transition-colors"
+          className="p-2 rounded-lg text-[#74688b] hover:text-[#201536] hover:bg-slate-100 transition-colors"
           title="System Settings"
         >
           <SettingsIcon className="w-4 h-4" />

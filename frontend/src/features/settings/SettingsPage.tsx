@@ -1,10 +1,12 @@
 import React, { useState, useEffect } from 'react';
+import { Link } from 'react-router-dom';
 import {
   RefreshCw,
   Monitor,
   ExternalLink,
   Activity,
   ShieldCheck,
+  BookOpen,
 } from 'lucide-react';
 import { Card } from '@/components/common/Card';
 import { Badge } from '@/components/common/Badge';
@@ -100,6 +102,37 @@ export const SettingsPage: React.FC = () => {
 
       <DisclaimerBanner compact />
 
+      {/* Centralized Documentation Library Entry Point */}
+      <Card className="p-5 border-[#e2e8f0] bg-white shadow-xs">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex items-start gap-3.5">
+            <div className="p-2.5 rounded-xl bg-amber-500/10 text-amber-600 border border-amber-300/40">
+              <BookOpen className="w-5 h-5" />
+            </div>
+            <div>
+              <div className="flex items-center gap-2">
+                <h3 className="text-base font-bold text-[#201536]">Documentation & User Guides</h3>
+                <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 font-semibold border border-amber-300">
+                  Centralized Library
+                </span>
+              </div>
+              <p className="text-xs text-[#74688b] mt-1 max-w-2xl leading-relaxed">
+                Explore comprehensive architecture specifications, 2D/3D volumetric pipelines, AI/ML model documentation, statistical audits, and API references discovered directly from repository sources.
+              </p>
+            </div>
+          </div>
+          <Link to="/docs" className="shrink-0">
+            <Button
+              variant="primary"
+              className="bg-amber-500 hover:bg-amber-600 text-white font-semibold shadow-xs"
+            >
+              <BookOpen className="w-4 h-4 mr-2" />
+              <span>View All Documentation</span>
+            </Button>
+          </Link>
+        </div>
+      </Card>
+
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Backend Connectivity & Telemetry */}
         <Card title="Backend API Gateway Status" subtitle="FastAPI Uvicorn REST Service (Port 8000)">
@@ -169,7 +202,7 @@ export const SettingsPage: React.FC = () => {
 
             <div className="pt-2 flex items-center justify-between">
               <a
-                href="http://localhost:8000/docs"
+                href="http://127.0.0.1:8000/docs"
                 target="_blank"
                 rel="noreferrer"
                 className="text-xs text-amber-700 hover:text-amber-900 hover:underline flex items-center gap-1 font-medium"
@@ -179,7 +212,7 @@ export const SettingsPage: React.FC = () => {
               </a>
 
               <a
-                href="http://localhost:8000/openapi.json"
+                href="http://127.0.0.1:8000/openapi.json"
                 target="_blank"
                 rel="noreferrer"
                 className="text-xs text-[#5e4b75] hover:text-[#1a082e] font-medium flex items-center gap-1 font-mono"

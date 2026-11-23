@@ -54,8 +54,11 @@ start "LungVision AI - Backend Gateway (Port 8000)" cmd /k "cd /d "%PROJECT_ROOT
 echo [2/3] Launching Vite React Frontend Workstation on http://localhost:5173 ...
 start "LungVision AI - Frontend UI (Port 5173)" cmd /k "cd /d "%PROJECT_ROOT%\frontend" && npm run dev"
 
-echo [3/3] Opening LungVision AI in your default browser...
-timeout /t 3 /nobreak >nul
+echo [3/3] Synchronizing services and verifying gateway readiness...
+"!PYTHON_CMD!" "%PROJECT_ROOT%\scripts\wait_for_services.py" --backend http://127.0.0.1:8000/api/v1/health --frontend http://localhost:5173 --timeout 35
+if !errorlevel! neq 0 (
+    echo [WARNING] Gateway readiness probe timed out. Opening browser anyway...
+)
 start http://localhost:5173
 
 echo.

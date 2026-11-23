@@ -100,12 +100,16 @@ def voxel_zyx_to_physical(
     if len(vertices_zyx) == 0:
         return np.empty((0, 3), dtype=float)
 
+    dir_mat = np.asarray(direction_3x3, dtype=float).reshape(3, 3)
+    orig = np.asarray(origin, dtype=float).reshape(3)
+    spc = np.asarray(spacing_xyz, dtype=float).reshape(3)
+
     # Convert ZYX vertex coordinates to XYZ
     indices_xyz = (vertices_zyx[:, [2, 1, 0]] - pad_offset) * step
 
     # Physical millimeters = origin + (direction @ (indices_xyz * spacing).T).T
-    scaled = indices_xyz * spacing_xyz
-    physical = origin + (direction_3x3 @ scaled.T).T
+    scaled = indices_xyz * spc
+    physical = orig + (dir_mat @ scaled.T).T
     return physical
 
 

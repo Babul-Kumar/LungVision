@@ -4,7 +4,8 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { OBJLoader } from 'three/examples/jsm/loaders/OBJLoader.js';
 import { CTAnnotationItem } from '@/types/ct';
 import { ctApi } from '@/services/api/ctApi';
-import { RefreshCw, RotateCcw, Camera, Play, Pause, Crosshair } from 'lucide-react';
+import { CoordinateTransformService } from '@/services/coordinates/CoordinateTransformService';
+import { RefreshCw, RotateCcw, Camera, Play, Pause, Crosshair, Grid, Eye, EyeOff } from 'lucide-react';
 import { Button } from '@/components/common/Button';
 
 interface ThreeMeshCanvasProps {
@@ -36,24 +37,53 @@ export const ThreeMeshCanvas: React.FC<ThreeMeshCanvasProps> = ({
   const [activeViewName, setActiveViewName] = useState<string>('Oblique 3D');
   const [hoveredNodule, setHoveredNodule] = useState<HoveredNoduleInfo | null>(null);
 
+  // Visualization & Layer States
+  const [showWireframeOverlay, setShowWireframeOverlay] = useState<boolean>(false);
+  const [surfaceOpacity, setSurfaceOpacity] = useState<number>(0.95);
+  const [showAnnotations, setShowAnnotations] = useState<boolean>(true);
+
   // References to preserve Three.js instances
   const sceneRef = useRef<THREE.Scene | null>(null);
   const rendererRef = useRef<THREE.WebGLRenderer | null>(null);
   const cameraRef = useRef<THREE.PerspectiveCamera | null>(null);
   const controlsRef = useRef<OrbitControls | null>(null);
   const rootGroupRef = useRef<THREE.Group | null>(null);
-  const meshGroupRef = useRef<THREE.Group | null>(null);
-  const noduleGroupRef = useRef<THREE.Group | null>(null);
+
+  // Layer Groups
+  const anatomicalLayerRef = useRef<THREE.Group | null>(null);
+  const annotationLayerRef = useRef<THREE.Group | null>(null);
+  const crosshairGroupRef = useRef<THREE.Group | null>(null);
+
+  // Discrete Organ Mesh References for Instant Scene-Level Isolation
+  const leftLungRef = useRef<THREE.Mesh | null>(null);
+  const rightLungRef = useRef<THREE.Mesh | null>(null);
+  const heartRef = useRef<THREE.Mesh | null>(null);
+  const airwayRef = useRef<THREE.Mesh | null>(null);
+
   const animFrameIdRef = useRef<number | null>(null);
   const isAutoRotatingRef = useRef(false);
   const cameraDistRef = useRef<number>(450);
+  const meshCenterRef = useRef<THREE.Vector3>(new THREE.Vector3(0, 0, 0));
+  const loadedMeshRef = useRef<THREE.Object3D | null>(null);
+  const cachedScanIdRef = useRef<string | null>(null);
+
+  // Stable references for props accessed inside canvas event listeners
+  const annotationsRef = useRef<CTAnnotationItem[]>(annotations);
+  useEffect(() => {
+    annotationsRef.current = annotations;
+  }, [annotations]);
+
+  const onSelectNoduleRef = useRef<((noduleId: string) => void) | undefined>(onSelectNodule);
+  useEffect(() => {
+    onSelectNoduleRef.current = onSelectNodule;
+  }, [onSelectNodule]);
 
   // Sync ref with state for animation loop
   useEffect(() => {
     isAutoRotatingRef.current = isAutoRotating;
   }, [isAutoRotating]);
 
-  // Compute anatomical view label based on camera position (only update state if changed)
+  // Compute anatomical view label based on camera position
   const updateViewLabel = useCallback(() => {
     if (!cameraRef.current) return;
     const pos = cameraRef.current.position;
@@ -73,22 +103,62 @@ export const ThreeMeshCanvas: React.FC<ThreeMeshCanvasProps> = ({
     setActiveViewName((prev) => (prev !== newLabel ? newLabel : prev));
   }, []);
 
+  // Update Scene-Level Visibility Instantly (Zero Network Delay)
+  const updateVisibilityAndCounts = useCallback((currentStructure: string) => {
+    let count = 0;
+    const isBilateral = currentStructure === 'lungs' || currentStructure === 'both_lungs' || currentStructure === 'bilateral';
+
+    if (leftLungRef.current) {
+      const isVis = isBilateral || currentStructure === 'left_lung' || currentStructure === 'lung_3';
+      leftLungRef.current.visible = isVis;
+      if (isVis && leftLungRef.current.geometry?.attributes?.position) {
+        count += leftLungRef.current.geometry.attributes.position.count;
+      }
+    }
+
+    if (rightLungRef.current) {
+      const isVis = isBilateral || currentStructure === 'right_lung' || currentStructure === 'lung_4';
+      rightLungRef.current.visible = isVis;
+      if (isVis && rightLungRef.current.geometry?.attributes?.position) {
+        count += rightLungRef.current.geometry.attributes.position.count;
+      }
+    }
+
+    if (heartRef.current) {
+      const isVis = currentStructure === 'heart' || currentStructure === 'cardiac';
+      heartRef.current.visible = isVis;
+      if (isVis && heartRef.current.geometry?.attributes?.position) {
+        count += heartRef.current.geometry.attributes.position.count;
+      }
+    }
+
+    if (airwayRef.current) {
+      const isVis = isBilateral || currentStructure === 'airways' || currentStructure === 'trachea';
+      airwayRef.current.visible = isVis;
+      if (isVis && airwayRef.current.geometry?.attributes?.position) {
+        count += airwayRef.current.geometry.attributes.position.count;
+      }
+    }
+
+    setVertexCount(count);
+  }, []);
+
   // 1. Initialize Scene, Camera, Renderer, Controls
   useEffect(() => {
     const container = mountRef.current;
     if (!container) return;
 
-    const width = container.clientWidth;
-    const height = container.clientHeight;
+    const width = Math.max(container.clientWidth || 600, 300);
+    const height = Math.max(container.clientHeight || 450, 300);
 
-    // Scene
+    // Scene with Deep Clinical Imaging Canvas (#090314)
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x160a28);
+    scene.background = new THREE.Color(0x090314);
     sceneRef.current = scene;
 
     // Camera with broad clinical view bounds
     const camera = new THREE.PerspectiveCamera(45, width / height, 1, 25000);
-    camera.position.set(0, -550, 250); // Standard anterior-oblique view
+    camera.position.set(0, -550, 220); // Standard anterior-oblique clinical view
     camera.up.set(0, 0, 1); // Z-axis pointing up (anatomical craniocaudal)
     cameraRef.current = camera;
 
@@ -101,7 +171,7 @@ export const ThreeMeshCanvas: React.FC<ThreeMeshCanvasProps> = ({
     renderer.setSize(width, height);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.15;
+    renderer.toneMappingExposure = 1.20;
     rendererRef.current = renderer;
 
     container.appendChild(renderer.domElement);
@@ -116,22 +186,22 @@ export const ThreeMeshCanvas: React.FC<ThreeMeshCanvasProps> = ({
     controls.addEventListener('change', updateViewLabel);
     controlsRef.current = controls;
 
-    // Studio Lighting Rig for medical anatomical rendering
-    const hemiLight = new THREE.HemisphereLight(0xfffbeb, 0x160a28, 0.75);
+    // Clinical Studio Lighting Rig for solid anatomical depth perception
+    const hemiLight = new THREE.HemisphereLight(0xfffbeb, 0x090314, 0.85);
     scene.add(hemiLight);
 
-    const ambientLight = new THREE.AmbientLight(0xffffff, 0.80);
+    const ambientLight = new THREE.AmbientLight(0xffffff, 0.70);
     scene.add(ambientLight);
 
-    const dirLight1 = new THREE.DirectionalLight(0xfffbeb, 1.25);
+    const dirLight1 = new THREE.DirectionalLight(0xfffbeb, 1.30);
     dirLight1.position.set(300, -500, 500);
     scene.add(dirLight1);
 
-    const dirLight2 = new THREE.DirectionalLight(0xe2e8f0, 0.85);
-    dirLight2.position.set(-300, 500, -250);
+    const dirLight2 = new THREE.DirectionalLight(0xe2e8f0, 0.90);
+    dirLight2.position.set(-300, 500, -200);
     scene.add(dirLight2);
 
-    const rimLight = new THREE.DirectionalLight(0xf59e0b, 0.65);
+    const rimLight = new THREE.DirectionalLight(0xf59e0b, 0.70);
     rimLight.position.set(0, 500, 350);
     scene.add(rimLight);
 
@@ -140,14 +210,28 @@ export const ThreeMeshCanvas: React.FC<ThreeMeshCanvasProps> = ({
     scene.add(rootGroup);
     rootGroupRef.current = rootGroup;
 
-    // Groups parented under rootGroup
-    const meshGroup = new THREE.Group();
-    rootGroup.add(meshGroup);
-    meshGroupRef.current = meshGroup;
+    // Layer 1: Anatomical Geometry Layer
+    const anatomicalLayer = new THREE.Group();
+    anatomicalLayer.name = 'AnatomicalGeometryLayer';
+    rootGroup.add(anatomicalLayer);
+    anatomicalLayerRef.current = anatomicalLayer;
 
-    const noduleGroup = new THREE.Group();
-    rootGroup.add(noduleGroup);
-    noduleGroupRef.current = noduleGroup;
+    // Layer 2: Annotation Layer
+    const annotationLayer = new THREE.Group();
+    annotationLayer.name = 'AnnotationLayer';
+    rootGroup.add(annotationLayer);
+    annotationLayerRef.current = annotationLayer;
+
+    // Layer 3: Crosshairs Group (inside Annotation Layer)
+    const crosshairGroup = new THREE.Group();
+    crosshairGroup.name = 'CrosshairGroup';
+    annotationLayer.add(crosshairGroup);
+    crosshairGroupRef.current = crosshairGroup;
+
+    // Restore cached mesh if re-mounting
+    if (loadedMeshRef.current) {
+      anatomicalLayer.add(loadedMeshRef.current);
+    }
 
     // Animation Loop
     const animate = () => {
@@ -165,14 +249,26 @@ export const ThreeMeshCanvas: React.FC<ThreeMeshCanvasProps> = ({
       if (!container || !rendererRef.current || !cameraRef.current) return;
       const w = container.clientWidth;
       const h = container.clientHeight;
+      if (w <= 0 || h <= 0) return;
       cameraRef.current.aspect = w / h;
       cameraRef.current.updateProjectionMatrix();
       rendererRef.current.setSize(w, h);
     };
 
-    // Raycasting for click & hover
+    // WebGL Context Loss Recovery
+    const handleContextLost = (e: Event) => {
+      e.preventDefault();
+      console.warn('CT WebGL Context Lost; awaiting automatic restore.');
+    };
+    const handleContextRestored = () => {
+      console.info('CT WebGL Context Restored.');
+    };
+    renderer.domElement.addEventListener('webglcontextlost', handleContextLost, false);
+    renderer.domElement.addEventListener('webglcontextrestored', handleContextRestored, false);
+
+    // Raycasting for nodule selection & hover
     const getIntersectedNodule = (e: MouseEvent): CTAnnotationItem | null => {
-      if (!container || !rendererRef.current || !noduleGroupRef.current || !cameraRef.current) {
+      if (!container || !rendererRef.current || !annotationLayerRef.current || !cameraRef.current) {
         return null;
       }
       const rect = container.getBoundingClientRect();
@@ -182,18 +278,20 @@ export const ThreeMeshCanvas: React.FC<ThreeMeshCanvasProps> = ({
       );
       const raycaster = new THREE.Raycaster();
       raycaster.setFromCamera(mouse, cameraRef.current);
-      const intersects = raycaster.intersectObjects(noduleGroupRef.current.children, true);
-      if (intersects.length > 0 && intersects[0].object.userData?.noduleId) {
-        const id = intersects[0].object.userData.noduleId;
-        return annotations.find((a) => a.nodule_id === id) || null;
+      const intersects = raycaster.intersectObjects(annotationLayerRef.current.children, true);
+      for (const hit of intersects) {
+        if (hit.object.userData?.noduleId) {
+          const id = hit.object.userData.noduleId;
+          return annotationsRef.current.find((a) => a.nodule_id === id) || null;
+        }
       }
       return null;
     };
 
     const handleClick = (e: MouseEvent) => {
       const nodule = getIntersectedNodule(e);
-      if (nodule && onSelectNodule) {
-        onSelectNodule(nodule.nodule_id);
+      if (nodule && onSelectNoduleRef.current) {
+        onSelectNoduleRef.current(nodule.nodule_id);
       }
     };
 
@@ -222,10 +320,11 @@ export const ThreeMeshCanvas: React.FC<ThreeMeshCanvasProps> = ({
     const resizeObserver = new ResizeObserver(handleResize);
     resizeObserver.observe(container);
 
-    // Cleanup
     return () => {
       container.removeEventListener('click', handleClick);
       container.removeEventListener('mousemove', handleMouseMove);
+      renderer.domElement.removeEventListener('webglcontextlost', handleContextLost);
+      renderer.domElement.removeEventListener('webglcontextrestored', handleContextRestored);
       resizeObserver.disconnect();
       if (animFrameIdRef.current) {
         cancelAnimationFrame(animFrameIdRef.current);
@@ -237,27 +336,35 @@ export const ThreeMeshCanvas: React.FC<ThreeMeshCanvasProps> = ({
         renderer.domElement.parentNode.removeChild(renderer.domElement);
       }
     };
-  }, [annotations, onSelectNodule, updateViewLabel]);
+  }, [updateViewLabel]);
 
-  // 2. Fetch and Load OBJ Mesh from Backend
+  // 2. Fetch and Load CT Multi-Structure Mesh (Only when scanId changes)
   useEffect(() => {
     let isCancelled = false;
+
+    // If scanId is already loaded and cached, perform instant visibility update
+    if (cachedScanIdRef.current === scanId && loadedMeshRef.current) {
+      updateVisibilityAndCounts(structure);
+      return;
+    }
+
     setIsLoading(true);
     setError(null);
 
     const loadMesh = async () => {
       try {
-        const objText = await ctApi.getMeshObj(scanId, structure, 2, true);
+        // Request bilateral lungs (or multi-organ) OBJ to enable instantaneous client-side structure isolation
+        const objText = await ctApi.getMeshObj(scanId, 'lungs', 2, true);
         if (isCancelled) return;
 
         const loader = new OBJLoader();
         const obj = loader.parse(objText);
 
-        if (meshGroupRef.current) {
+        if (anatomicalLayerRef.current) {
           // Dispose previous geometries and materials
-          while (meshGroupRef.current.children.length > 0) {
-            const child = meshGroupRef.current.children[0] as THREE.Mesh;
-            meshGroupRef.current.remove(child);
+          while (anatomicalLayerRef.current.children.length > 0) {
+            const child = anatomicalLayerRef.current.children[0] as THREE.Mesh;
+            anatomicalLayerRef.current.remove(child);
             if (child.geometry) child.geometry.dispose();
             if (Array.isArray(child.material)) {
               child.material.forEach((m) => m.dispose());
@@ -266,87 +373,93 @@ export const ThreeMeshCanvas: React.FC<ThreeMeshCanvasProps> = ({
             }
           }
 
-          let totalVerts = 0;
+          // Reset discrete organ refs
+          leftLungRef.current = null;
+          rightLungRef.current = null;
+          heartRef.current = null;
+          airwayRef.current = null;
 
-          // Signature Notebook Color & Material Settings:
-          // Left lung (Label 3): royalblue (#4169E1), opacity 0.65
-          // Right lung (Label 4): orange (#FFA500), opacity 0.65
-          const leftLungMaterial = new THREE.MeshPhysicalMaterial({
-            color: 0x4169e1, // Royal Blue
-            roughness: 0.35,
-            metalness: 0.05,
-            clearcoat: 0.60,
-            clearcoatRoughness: 0.15,
-            transmission: 0.12,
-            ior: 1.34,
-            transparent: true,
-            opacity: 0.65,
+          // Signature Clinical Workstation Solid Materials
+          const leftLungMaterial = new THREE.MeshStandardMaterial({
+            color: 0x3b82f6, // Clinical Royal Blue
+            roughness: 0.38,
+            metalness: 0.08,
+            transparent: surfaceOpacity < 1.0,
+            opacity: surfaceOpacity,
+            wireframe: showWireframeOverlay,
             side: THREE.DoubleSide,
+            depthWrite: true,
           });
 
-          const rightLungMaterial = new THREE.MeshPhysicalMaterial({
-            color: 0xffa500, // Vibrant Orange
-            roughness: 0.35,
-            metalness: 0.05,
-            clearcoat: 0.60,
-            clearcoatRoughness: 0.15,
-            transmission: 0.12,
-            ior: 1.34,
-            transparent: true,
-            opacity: 0.65,
+          const rightLungMaterial = new THREE.MeshStandardMaterial({
+            color: 0xf59e0b, // Clinical Vibrant Amber Orange
+            roughness: 0.38,
+            metalness: 0.08,
+            transparent: surfaceOpacity < 1.0,
+            opacity: surfaceOpacity,
+            wireframe: showWireframeOverlay,
             side: THREE.DoubleSide,
+            depthWrite: true,
           });
 
-          const cardiacMaterial = new THREE.MeshPhysicalMaterial({
+          const cardiacMaterial = new THREE.MeshStandardMaterial({
             color: 0xbe123c, // Deep crimson burgundy for heart
-            roughness: 0.28,
-            metalness: 0.04,
-            clearcoat: 0.65,
-            clearcoatRoughness: 0.12,
-            transmission: 0.05,
-            transparent: true,
-            opacity: 0.92,
+            roughness: 0.32,
+            metalness: 0.08,
+            transparent: surfaceOpacity < 1.0,
+            opacity: surfaceOpacity,
+            wireframe: showWireframeOverlay,
             side: THREE.DoubleSide,
+            depthWrite: true,
           });
 
-          const airwayMaterial = new THREE.MeshPhysicalMaterial({
-            color: 0xf59e0b, // Amber gold for airways
+          const airwayMaterial = new THREE.MeshStandardMaterial({
+            color: 0xeab308, // Gold for airway tree
             roughness: 0.35,
-            metalness: 0.04,
-            clearcoat: 0.50,
-            clearcoatRoughness: 0.15,
-            transparent: true,
-            opacity: 0.90,
+            metalness: 0.08,
+            transparent: surfaceOpacity < 1.0,
+            opacity: surfaceOpacity,
+            wireframe: showWireframeOverlay,
             side: THREE.DoubleSide,
+            depthWrite: true,
           });
 
-          const defaultMaterial = structure.includes('left')
-            ? leftLungMaterial
-            : structure.includes('right')
-            ? rightLungMaterial
-            : structure.includes('heart')
-            ? cardiacMaterial
-            : structure.includes('airway') || structure.includes('trachea')
-            ? airwayMaterial
-            : leftLungMaterial;
-
+          // Identify and separate discrete organ children
           obj.traverse((child) => {
             if ((child as THREE.Mesh).isMesh) {
               const mesh = child as THREE.Mesh;
               const nameLower = (mesh.name || '').toLowerCase();
+
+              if (nameLower.includes('nodule') || nameLower.includes('annotation')) {
+                mesh.visible = false;
+                return;
+              }
+
               if (nameLower.includes('lung_3') || nameLower.includes('left')) {
                 mesh.material = leftLungMaterial;
+                leftLungRef.current = mesh;
               } else if (nameLower.includes('lung_4') || nameLower.includes('right')) {
                 mesh.material = rightLungMaterial;
+                rightLungRef.current = mesh;
               } else if (nameLower.includes('cardiac') || nameLower.includes('heart')) {
                 mesh.material = cardiacMaterial;
+                heartRef.current = mesh;
               } else if (nameLower.includes('airway') || nameLower.includes('trachea')) {
                 mesh.material = airwayMaterial;
+                airwayRef.current = mesh;
               } else {
-                mesh.material = defaultMaterial;
+                // If unnamed, check bounding box centroid in physical/Three space
+                mesh.geometry.computeBoundingBox();
+                const center = mesh.geometry.boundingBox?.getCenter(new THREE.Vector3());
+                if (center && center.x > 0) {
+                  mesh.material = leftLungMaterial;
+                  if (!leftLungRef.current) leftLungRef.current = mesh;
+                } else {
+                  mesh.material = rightLungMaterial;
+                  if (!rightLungRef.current) rightLungRef.current = mesh;
+                }
               }
               mesh.geometry.computeVertexNormals();
-              totalVerts += mesh.geometry.attributes.position.count;
             }
           });
 
@@ -356,14 +469,45 @@ export const ThreeMeshCanvas: React.FC<ThreeMeshCanvasProps> = ({
             rootGroupRef.current.rotation.set(0, 0, 0);
           }
 
-          meshGroupRef.current.add(obj);
-          setVertexCount(totalVerts);
-
-          // Center bounding box to viewport via rootGroup offset
           const box = new THREE.Box3().setFromObject(obj);
+          const size = box.getSize(new THREE.Vector3());
           const center = box.getCenter(new THREE.Vector3());
-          if (rootGroupRef.current) {
-            rootGroupRef.current.position.set(-center.x, -center.y, -center.z);
+          const maxDim = Math.max(size.x, size.y, size.z, 80);
+
+          // Center the anatomical geometry to local (0, 0, 0)
+          obj.position.sub(center);
+          meshCenterRef.current.copy(center);
+
+          anatomicalLayerRef.current.add(obj);
+          loadedMeshRef.current = obj;
+          cachedScanIdRef.current = scanId;
+
+          // Apply initial structure visibility and vertex counting
+          updateVisibilityAndCounts(structure);
+
+          // Dynamically frame camera around anatomical volume
+          if (cameraRef.current && controlsRef.current) {
+            const camera = cameraRef.current;
+            const controls = controlsRef.current;
+            const fov = camera.fov * (Math.PI / 180);
+            let cameraDist = Math.abs(maxDim / (2 * Math.tan(fov / 2))) * 1.35;
+            if (!Number.isFinite(cameraDist) || cameraDist <= 0) {
+              cameraDist = 450;
+            }
+            cameraDist = Math.max(cameraDist, 250);
+            cameraDistRef.current = cameraDist;
+
+            controls.target.set(0, 0, 0);
+            controls.minDistance = 20;
+            controls.maxDistance = Math.max(8000, cameraDist * 5);
+
+            camera.near = 1;
+            camera.far = Math.max(20000, cameraDist * 10);
+            camera.position.set(0, -cameraDist, cameraDist * 0.45);
+            camera.up.set(0, 0, 1);
+            camera.updateProjectionMatrix();
+            controls.update();
+            updateViewLabel();
           }
         }
       } catch (err: any) {
@@ -382,41 +526,120 @@ export const ThreeMeshCanvas: React.FC<ThreeMeshCanvasProps> = ({
     return () => {
       isCancelled = true;
     };
-  }, [scanId, structure]);
+  }, [scanId]);
 
-  // 3. Render 3D Nodule Spheres from LUNA16 Annotations
+  // 3. Instant Structure Visibility Update when `structure` prop changes
   useEffect(() => {
-    if (!noduleGroupRef.current) return;
+    updateVisibilityAndCounts(structure);
+  }, [structure, updateVisibilityAndCounts]);
 
-    // Clear previous nodule spheres
-    while (noduleGroupRef.current.children.length > 0) {
-      const child = noduleGroupRef.current.children[0] as THREE.Mesh;
-      noduleGroupRef.current.remove(child);
-      if (child.geometry) child.geometry.dispose();
-      if (child.material) (child.material as THREE.Material).dispose();
+  // 4. Update Material Shading when Wireframe Overlay or Opacity changes
+  useEffect(() => {
+    if (!loadedMeshRef.current) return;
+    loadedMeshRef.current.traverse((child) => {
+      if ((child as THREE.Mesh).isMesh) {
+        const mesh = child as THREE.Mesh;
+        if (mesh.material && !Array.isArray(mesh.material)) {
+          const mat = mesh.material as THREE.MeshStandardMaterial;
+          mat.wireframe = showWireframeOverlay;
+          mat.opacity = surfaceOpacity;
+          mat.transparent = surfaceOpacity < 1.0;
+          mat.needsUpdate = true;
+        }
+      }
+    });
+  }, [showWireframeOverlay, surfaceOpacity]);
+
+  // 5. Render 3D Nodule Spheres using Canonical CoordinateTransformService
+  useEffect(() => {
+    if (!annotationLayerRef.current) return;
+
+    // Toggle layer visibility
+    annotationLayerRef.current.visible = showAnnotations;
+    if (!showAnnotations) return;
+
+    // Clear previous nodule spheres (keep crosshairs group)
+    const toRemove: THREE.Object3D[] = [];
+    annotationLayerRef.current.children.forEach((child) => {
+      if (child !== crosshairGroupRef.current) {
+        toRemove.push(child);
+      }
+    });
+    toRemove.forEach((child) => {
+      annotationLayerRef.current?.remove(child);
+      if ((child as THREE.Mesh).geometry) (child as THREE.Mesh).geometry.dispose();
+      if ((child as THREE.Mesh).material) {
+        const mat = (child as THREE.Mesh).material;
+        if (Array.isArray(mat)) mat.forEach((m) => m.dispose());
+        else mat.dispose();
+      }
+    });
+
+    // Clear crosshairs
+    if (crosshairGroupRef.current) {
+      while (crosshairGroupRef.current.children.length > 0) {
+        const line = crosshairGroupRef.current.children[0] as THREE.Line;
+        crosshairGroupRef.current.remove(line);
+        if (line.geometry) line.geometry.dispose();
+        if (line.material) (line.material as THREE.Material).dispose();
+      }
     }
+
+    const center = meshCenterRef.current;
 
     annotations.forEach((nodule) => {
       const isSelected = selectedNoduleId === nodule.nodule_id;
-      const radius = Math.max((nodule.diameter_mm || 6.0) / 2.0, 3.2);
+      // Restrained, clinically realistic nodule radius in millimeters
+      const radius = Math.max((nodule.diameter_mm || 6.0) / 2.0, 2.4);
 
-      const sphereGeom = new THREE.SphereGeometry(radius, 20, 20);
+      // Transform physical LPS coordinates to Three.js centered render coordinates
+      const renderPos = CoordinateTransformService.physicalToRender(
+        { x: nodule.coordX_mm, y: nodule.coordY_mm, z: nodule.coordZ_mm },
+        { x: center.x, y: center.y, z: center.z }
+      );
+
+      const sphereGeom = new THREE.SphereGeometry(radius, 16, 16);
       const sphereMat = new THREE.MeshStandardMaterial({
         color: isSelected ? 0xef4444 : 0xf59e0b,
         emissive: isSelected ? 0xdc2626 : 0xb45309,
-        emissiveIntensity: isSelected ? 0.8 : 0.4,
-        roughness: 0.2,
-        metalness: 0.6,
+        emissiveIntensity: isSelected ? 0.75 : 0.35,
+        roughness: 0.25,
+        metalness: 0.40,
       });
 
       const sphere = new THREE.Mesh(sphereGeom, sphereMat);
-      // Nodule coordinates are in physical millimeters (X, Y, Z) matching the mesh space
-      sphere.position.set(nodule.coordX_mm, nodule.coordY_mm, nodule.coordZ_mm);
+      sphere.position.set(renderPos.x, renderPos.y, renderPos.z);
       sphere.userData = { noduleId: nodule.nodule_id };
 
-      noduleGroupRef.current?.add(sphere);
+      annotationLayerRef.current?.add(sphere);
+
+      // Render 3D Crosshairs if selected
+      if (isSelected && crosshairGroupRef.current) {
+        const crosshairLen = Math.max(radius * 2.5, 12.0);
+        const crosshairMat = new THREE.LineBasicMaterial({ color: 0xef4444, linewidth: 2 });
+
+        const addAxis = (axis: 'x' | 'y' | 'z') => {
+          const pts: THREE.Vector3[] = [];
+          if (axis === 'x') {
+            pts.push(new THREE.Vector3(renderPos.x - crosshairLen, renderPos.y, renderPos.z));
+            pts.push(new THREE.Vector3(renderPos.x + crosshairLen, renderPos.y, renderPos.z));
+          } else if (axis === 'y') {
+            pts.push(new THREE.Vector3(renderPos.x, renderPos.y - crosshairLen, renderPos.z));
+            pts.push(new THREE.Vector3(renderPos.x, renderPos.y + crosshairLen, renderPos.z));
+          } else {
+            pts.push(new THREE.Vector3(renderPos.x, renderPos.y, renderPos.z - crosshairLen));
+            pts.push(new THREE.Vector3(renderPos.x, renderPos.y, renderPos.z + crosshairLen));
+          }
+          const geo = new THREE.BufferGeometry().setFromPoints(pts);
+          crosshairGroupRef.current?.add(new THREE.Line(geo, crosshairMat));
+        };
+
+        addAxis('x');
+        addAxis('y');
+        addAxis('z');
+      }
     });
-  }, [annotations, selectedNoduleId]);
+  }, [annotations, selectedNoduleId, showAnnotations]);
 
   // View angle preset dispatcher
   const setAnatomicalView = (view: 'AP' | 'PA' | 'RL' | 'LL' | 'SI' | 'OBLIQUE') => {
@@ -425,31 +648,32 @@ export const ThreeMeshCanvas: React.FC<ThreeMeshCanvasProps> = ({
     const controls = controlsRef.current;
 
     controls.target.set(0, 0, 0);
+    const dist = cameraDistRef.current || 450;
 
     switch (view) {
-      case 'AP': // Anterior-Posterior (Frontal)
-        camera.position.set(0, -450, 0);
+      case 'AP':
+        camera.position.set(0, -dist, 0);
         camera.up.set(0, 0, 1);
         break;
-      case 'PA': // Posterior-Anterior (Dorsal)
-        camera.position.set(0, 450, 0);
+      case 'PA':
+        camera.position.set(0, dist, 0);
         camera.up.set(0, 0, 1);
         break;
-      case 'RL': // Right Lateral
-        camera.position.set(450, 0, 0);
+      case 'RL':
+        camera.position.set(dist, 0, 0);
         camera.up.set(0, 0, 1);
         break;
-      case 'LL': // Left Lateral
-        camera.position.set(-450, 0, 0);
+      case 'LL':
+        camera.position.set(-dist, 0, 0);
         camera.up.set(0, 0, 1);
         break;
-      case 'SI': // Superior (Axial Cranial)
-        camera.position.set(0, 0, 450);
+      case 'SI':
+        camera.position.set(0, 0, dist);
         camera.up.set(0, 1, 0);
         break;
-      case 'OBLIQUE': // 3/4 Perspective
+      case 'OBLIQUE':
       default:
-        camera.position.set(0, -450, 200);
+        camera.position.set(0, -dist, dist * 0.45);
         camera.up.set(0, 0, 1);
         break;
     }
@@ -458,66 +682,102 @@ export const ThreeMeshCanvas: React.FC<ThreeMeshCanvasProps> = ({
     updateViewLabel();
   };
 
-  // Export full-res snapshot PNG of the current 3D viewport
   const handleExportSnapshot = () => {
     if (!rendererRef.current) return;
     const dataUrl = rendererRef.current.domElement.toDataURL('image/png');
     const link = document.createElement('a');
-    link.download = `lungvision_3d_${structure}_${scanId}.png`;
+    link.download = `lungvision_ct_volumetric_${structure}_${scanId}.png`;
     link.href = dataUrl;
     link.click();
   };
 
   return (
-    <div className="relative w-full h-full min-h-[440px] rounded-xl overflow-hidden border border-[#e2e8f0] bg-[#160a28] shadow-inner">
+    <div className="relative w-full h-full min-h-[460px] rounded-xl overflow-hidden border border-[#e2e8f0] bg-[#090314] shadow-inner">
       <div ref={mountRef} className="w-full h-full three-canvas-container" />
 
-      {/* Top Left Floating Status Card */}
-      <div className="absolute top-3 left-3 flex items-center gap-2 bg-white/95 backdrop-blur-md px-3 py-1.5 rounded-lg border border-[#e2e8f0] text-xs font-mono text-[#1a082e] shadow-md">
-        <span className="w-2 h-2 rounded-full bg-amber-500 animate-pulse" />
-        <span className="font-semibold text-[#1a082e]">Three.js Engine</span>
+      {/* Empty State Overlay when requested structure has 0 vertices */}
+      {vertexCount === 0 && !isLoading && (
+        <div className="absolute inset-0 flex flex-col items-center justify-center p-6 text-center bg-[#090314]/90 backdrop-blur-xs z-10 pointer-events-none">
+          <div className="w-12 h-12 rounded-full bg-slate-800/80 flex items-center justify-center mb-3 text-amber-400">
+            <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+            </svg>
+          </div>
+          <h4 className="text-sm font-semibold text-white mb-1">
+            {structure === 'heart'
+              ? 'Cardiac Contour (Label 2) Absent in this Volume'
+              : structure === 'airways'
+              ? 'Airway Tree (Label 5) Absent in this Volume'
+              : `Structure '${structure}' Has No Surface Data`}
+          </h4>
+          <p className="text-xs text-slate-300 max-w-sm mb-2">
+            {structure === 'heart'
+              ? 'The cardiac contour is outside this thoracic subvolume. Please select Bilateral Lungs, Left Lung, or Right Lung to view active solid CT meshes.'
+              : structure === 'airways'
+              ? 'Trachea and bronchial tree are not segmented for this scan. Please select Bilateral Lungs, Left Lung, or Right Lung to view active solid CT meshes.'
+              : 'No mesh vertices were extracted for this structure in the active CT volume.'}
+          </p>
+        </div>
+      )}
+
+      {/* Top Left Floating Status Card - Clinical Workstation Telemetry */}
+      <div className="absolute top-3 left-3 flex items-center gap-2 bg-white/95 backdrop-blur-md px-3 py-1.5 rounded-lg border border-[#e2e8f0] text-xs font-mono text-[#1a082e] shadow-md z-20">
+        <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+        <span className="font-semibold text-[#1a082e]">CT Volumetric Mesh</span>
         <span className="text-slate-300">|</span>
         <span className="text-[#5e4b75]">{vertexCount.toLocaleString()} Vertices</span>
       </div>
 
-      {/* Top Right Floating Toolbar: Camera Presets & Actions */}
+      {/* Top Right Floating Toolbar: Camera Presets, Layer Toggles, Wireframe Overlay & Actions */}
       <div className="absolute top-3 right-3 flex items-center gap-1.5 bg-white/95 backdrop-blur-md p-1.5 rounded-lg border border-[#e2e8f0] shadow-md z-20">
-        <div className="flex items-center gap-1 mr-1 border-r border-[#e2e8f0] pr-1.5 text-[10px] font-mono">
-          <button
-            onClick={() => setAnatomicalView('AP')}
-            className="px-1.5 py-1 rounded hover:bg-slate-100 text-[#5e4b75] hover:text-amber-800 transition-colors"
-            title="Anterior (Frontal AP View)"
-          >
-            AP
-          </button>
-          <button
-            onClick={() => setAnatomicalView('PA')}
-            className="px-1.5 py-1 rounded hover:bg-slate-100 text-[#5e4b75] hover:text-amber-800 transition-colors"
-            title="Posterior (Dorsal PA View)"
-          >
-            PA
-          </button>
-          <button
-            onClick={() => setAnatomicalView('RL')}
-            className="px-1.5 py-1 rounded hover:bg-slate-100 text-[#5e4b75] hover:text-amber-800 transition-colors"
-            title="Right Lateral View"
-          >
-            RL
-          </button>
-          <button
-            onClick={() => setAnatomicalView('LL')}
-            className="px-1.5 py-1 rounded hover:bg-slate-100 text-[#5e4b75] hover:text-amber-800 transition-colors"
-            title="Left Lateral View"
-          >
-            LL
-          </button>
-          <button
-            onClick={() => setAnatomicalView('SI')}
-            className="px-1.5 py-1 rounded hover:bg-slate-100 text-[#5e4b75] hover:text-amber-800 transition-colors"
-            title="Superior (Top-Down View)"
-          >
-            SI
-          </button>
+        {/* Annotation Layer Toggle */}
+        <button
+          onClick={() => setShowAnnotations((prev) => !prev)}
+          className={`px-2 py-1 rounded text-[11px] font-mono transition-all flex items-center gap-1.5 ${
+            showAnnotations
+              ? 'bg-amber-500 text-white font-bold shadow-xs border border-amber-600'
+              : 'bg-slate-100 text-slate-500 hover:text-slate-800 border border-slate-200'
+          }`}
+          title={showAnnotations ? 'Hide Nodule Annotations Layer' : 'Show Nodule Annotations Layer'}
+        >
+          {showAnnotations ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
+          <span>Nodules ({annotations.length})</span>
+        </button>
+
+        {/* Optional Wireframe Inspection Overlay Toggle (Default False) */}
+        <button
+          onClick={() => setShowWireframeOverlay((prev) => !prev)}
+          className={`px-2 py-1 rounded text-[11px] font-mono transition-all flex items-center gap-1.5 ${
+            showWireframeOverlay
+              ? 'bg-amber-500 text-white font-bold shadow-xs border border-amber-600'
+              : 'bg-slate-100 text-slate-600 hover:text-slate-900 border border-slate-200'
+          }`}
+          title="Toggle Optional Wireframe Inspection Overlay"
+        >
+          <Grid className="w-3.5 h-3.5" />
+          <span>Wireframe</span>
+        </button>
+
+        {/* Opacity Control Button */}
+        <button
+          onClick={() => setSurfaceOpacity((prev) => (prev >= 0.95 ? 0.70 : 0.95))}
+          className="px-1.5 py-1 rounded text-[10px] font-mono hover:bg-slate-100 text-[#5e4b75] hover:text-[#1a082e] border border-slate-200"
+          title={`Toggle Solid Surface Opacity (${Math.round(surfaceOpacity * 100)}%)`}
+        >
+          {Math.round(surfaceOpacity * 100)}%
+        </button>
+
+        <div className="flex items-center gap-1 border-l border-[#e2e8f0] pl-1.5 text-[10px] font-mono">
+          {(['AP', 'PA', 'RL', 'LL', 'SI'] as const).map((view) => (
+            <button
+              key={view}
+              onClick={() => setAnatomicalView(view)}
+              className="px-1.5 py-1 rounded hover:bg-slate-100 text-[#5e4b75] hover:text-amber-800 transition-colors"
+              title={`${view} View`}
+            >
+              {view}
+            </button>
+          ))}
         </div>
 
         {/* Auto-Turntable Toggle */}
@@ -556,7 +816,7 @@ export const ThreeMeshCanvas: React.FC<ThreeMeshCanvasProps> = ({
         </Button>
       </div>
 
-      {/* Interactive Nodule Hover Tooltip */}
+      {/* Interactive Nodule Hover Tooltip with Anatomical Correspondence */}
       {hoveredNodule && (
         <div
           className="absolute z-30 pointer-events-none bg-white/95 backdrop-blur-md p-2.5 rounded-lg border border-amber-400 text-xs shadow-xl font-mono text-[#1a082e]"
@@ -570,9 +830,11 @@ export const ThreeMeshCanvas: React.FC<ThreeMeshCanvasProps> = ({
             <span>Nodule: {hoveredNodule.nodule.nodule_id}</span>
           </div>
           <div className="text-[11px] text-[#5e4b75] space-y-0.5">
-            <div>Coords: ({hoveredNodule.nodule.coordX_mm.toFixed(1)}, {hoveredNodule.nodule.coordY_mm.toFixed(1)}, {hoveredNodule.nodule.coordZ_mm.toFixed(1)}) mm</div>
+            <div>Physical: ({hoveredNodule.nodule.coordX_mm.toFixed(1)}, {hoveredNodule.nodule.coordY_mm.toFixed(1)}, {hoveredNodule.nodule.coordZ_mm.toFixed(1)}) mm</div>
             <div>Diameter: <span className="text-[#1a082e] font-semibold">{hoveredNodule.nodule.diameter_mm.toFixed(1)} mm</span></div>
-            <div className="text-[10px] text-emerald-700 font-semibold">Status: Registered in Lung Tissue</div>
+            <div className="text-[10px] text-emerald-700 font-semibold">
+              Host: {hoveredNodule.nodule.coordX_mm > 0 ? 'Left Lung Parenchyma' : 'Right Lung Parenchyma'}
+            </div>
           </div>
         </div>
       )}

@@ -1,5 +1,5 @@
-import React, { useEffect, useState, useRef, ChangeEvent } from 'react';
-import { useNavigate } from 'react-router-dom';
+import React, { useEffect, useState, useRef, useCallback, ChangeEvent } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
   Box,
   Layers,
@@ -42,11 +42,16 @@ import {
   SSMDeformResponse,
   SSMModelInfo,
 } from '@/types/reconstruction';
+import { useHistoryStore } from '@/store/useHistoryStore';
 
 export const CTExplorerPage: React.FC = () => {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const initialTab = (searchParams.get('tab') as '3d' | 'mpr' | 'annotations' | 'drr' | 'ssm') || '3d';
+  const initialView = (searchParams.get('view') as 'axial' | 'coronal' | 'sagittal') || 'axial';
+
   const [activeScanId, setActiveScanId] = useState<string>('demo_thoracic_scan');
-  const [activeTab, setActiveTab] = useState<'3d' | 'mpr' | 'annotations' | 'drr' | 'ssm'>('3d');
+  const [activeTab, setActiveTab] = useState<'3d' | 'mpr' | 'annotations' | 'drr' | 'ssm'>(initialTab);
   
   // Data States
   const [metadata, setMetadata] = useState<CTMetadataResponse | null>(null);
@@ -56,9 +61,10 @@ export const CTExplorerPage: React.FC = () => {
   const [selectedStructure, setSelectedStructure] = useState<string>('lungs');
   const [selectedNoduleId, setSelectedNoduleId] = useState<string | null>(null);
   const [viewRendererMode, setViewRendererMode] = useState<'three' | 'workstation'>('three');
+  const [showAuditDetails, setShowAuditDetails] = useState<boolean>(false);
 
   // MPR Viewport States
-  const [mprView, setMprView] = useState<'axial' | 'coronal' | 'sagittal'>('axial');
+  const [mprView, setMprView] = useState<'axial' | 'coronal' | 'sagittal'>(initialView);
   const [sliceIndex, setSliceIndex] = useState<number>(32);
   const [windowPreset, setWindowPreset] = useState<string>('lung');
   const [overlayMask, setOverlayMask] = useState<boolean>(true);
@@ -95,26 +101,54 @@ export const CTExplorerPage: React.FC = () => {
   const [isExportingSSMObj, setIsExportingSSMObj] = useState<boolean>(false);
   const [ssmError, setSsmError] = useState<string | null>(null);
 
+  const addHistoryItem = useHistoryStore((state) => state.addHistoryItem);
+  const lastLoggedScanRef = useRef<string | null>(null);
 
-  // 1. Load Scan Metadata, Annotations, Measurements, Mesh Quality
+  // 1. Load Scan Metadata, Annotations, Measurements
   useEffect(() => {
     let isCancelled = false;
 
     const loadScanData = async () => {
       try {
-        const [meta, annResp, meas, qual] = await Promise.all([
+        const [meta, annResp, meas] = await Promise.all([
           ctApi.getMetadata(activeScanId),
           ctApi.getAnnotations(activeScanId).catch(() => ({ annotations: [] })),
           ctApi.getMeasurements(activeScanId).catch(() => null),
-          ctApi.getMeshQuality(activeScanId, selectedStructure).catch(() => null),
         ]);
 
         if (!isCancelled) {
           setMetadata(meta);
           setAnnotations(annResp.annotations || []);
           setMeasurements(meas);
-          setMeshQuality(qual);
           setSliceIndex(Math.floor((meta.dimensions.z || 64) / 2));
+
+          if (lastLoggedScanRef.current !== activeScanId) {
+            lastLoggedScanRef.current = activeScanId;
+            const tlVolume = meas?.lungs?.total_lung_volume_ml != null ? `${meas.lungs.total_lung_volume_ml.toFixed(1)} mL` : 'Computed';
+            addHistoryItem({
+              type: 'ct_session',
+              filename: `CT Vol: ${activeScanId}`,
+              resultSummary: `SimpleITK Segmentation: ${tlVolume} (L: ${meas?.lungs?.left_lung_ml?.toFixed(1) || '0.0'} mL, R: ${meas?.lungs?.right_lung_ml?.toFixed(1) || '0.0'} mL)`,
+              data: {
+                scanId: activeScanId,
+                dimensions: meta.dimensions,
+                spacing_mm: meta.spacing_mm,
+                measurements: meas,
+              },
+            });
+          }
+
+          // Auto-fallback if currently selected structure is absent in this scan
+          const isCurrentAvailable =
+            (selectedStructure === 'lungs' && (meta.labels_present.includes(3) || meta.labels_present.includes(4))) ||
+            (selectedStructure === 'left_lung' && meta.labels_present.includes(3)) ||
+            (selectedStructure === 'right_lung' && meta.labels_present.includes(4)) ||
+            (selectedStructure === 'heart' && meta.labels_present.includes(2)) ||
+            (selectedStructure === 'airways' && meta.labels_present.includes(5));
+
+          if (!isCurrentAvailable) {
+            setSelectedStructure('lungs');
+          }
         }
       } catch (err: any) {
         if (!isCancelled) {
@@ -129,6 +163,22 @@ export const CTExplorerPage: React.FC = () => {
     };
 
     loadScanData();
+    return () => {
+      isCancelled = true;
+    };
+  }, [activeScanId]);
+
+  // 1b. Load Mesh Quality on structure change
+  useEffect(() => {
+    let isCancelled = false;
+    ctApi.getMeshQuality(activeScanId, selectedStructure)
+      .then((qual) => {
+        if (!isCancelled) setMeshQuality(qual);
+      })
+      .catch(() => {
+        if (!isCancelled) setMeshQuality(null);
+      });
+
     return () => {
       isCancelled = true;
     };
@@ -374,7 +424,7 @@ export const CTExplorerPage: React.FC = () => {
   };
 
   // Jump to Nodule with appropriate plane indexing
-  const jumpToNodule = (nodule: CTAnnotationItem, targetView?: 'axial' | 'coronal' | 'sagittal') => {
+  const jumpToNodule = useCallback((nodule: CTAnnotationItem, targetView?: 'axial' | 'coronal' | 'sagittal') => {
     const view = targetView || mprView;
     setSelectedNoduleId(nodule.nodule_id);
     setMprView(view);
@@ -387,7 +437,13 @@ export const CTExplorerPage: React.FC = () => {
       setSliceIndex(Math.max(0, Math.min(nodule.voxel_x, (metadata?.dimensions.x || 128) - 1)));
     }
     setActiveTab('mpr');
-  };
+  }, [mprView, metadata?.dimensions]);
+
+  const handleSelectNodule = useCallback((noduleId: string) => {
+    setSelectedNoduleId(noduleId);
+    const found = annotations.find((n) => n.nodule_id === noduleId);
+    if (found) jumpToNodule(found);
+  }, [annotations, jumpToNodule]);
 
   // Step slice helper
   const stepSlice = (delta: number) => {
@@ -430,28 +486,28 @@ export const CTExplorerPage: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* Header & Scan Switcher */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-[#e2e8f0]">
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pb-3 border-b border-[#e2e8f0]">
         <div>
           <div className="flex items-center gap-2 mb-1">
-            <span className="text-[11px] font-mono uppercase tracking-wider text-amber-800 bg-amber-50 px-2 py-0.5 rounded border border-amber-200 font-semibold">
+            <span className="text-[10px] font-mono uppercase tracking-wider text-amber-800 bg-amber-50 px-2 py-0.5 rounded border border-amber-200 font-semibold">
               Workstation Module
             </span>
             <span className="text-xs text-slate-300">·</span>
             <span className="text-xs text-[#5e4b75]">Volumetric Computed Tomography</span>
           </div>
-          <h2 className="text-2xl font-bold tracking-tight text-[#1a082e] flex items-center gap-2.5">
+          <h2 className="text-xl font-bold tracking-tight text-[#1a082e] flex items-center gap-2.5">
             3D Computed Tomography Explorer
             <Badge variant="silver" size="sm">
               SimpleITK & Three.js
             </Badge>
           </h2>
-          <p className="text-xs text-[#5e4b75] mt-1">
-            Volumetric MPR slicing, watertight marching cubes meshes, LUNA16 nodule mapping, and quantitative lung volumetry.
+          <p className="text-xs text-[#5e4b75] mt-0.5">
+            Interactive thoracic CT visualization and volumetric analysis.
           </p>
         </div>
 
         {/* Scan Selection & Upload */}
-        <div className="flex items-center gap-2.5">
+        <div className="flex items-center gap-2">
           <input
             type="file"
             ref={fileInputRef}
@@ -466,7 +522,7 @@ export const CTExplorerPage: React.FC = () => {
               setActiveScanId(e.target.value);
               setSelectedNoduleId(null);
             }}
-            className="bg-white border border-[#cbd5e1] rounded-lg px-3 py-1.5 text-xs font-mono text-[#1a082e] focus:outline-none focus:border-amber-500 shadow-xs"
+            className="bg-white border border-[#cbd5e1] rounded-lg px-2.5 py-1.5 text-xs font-mono text-[#1a082e] focus:outline-none focus:border-amber-500 shadow-xs max-w-[260px] truncate"
           >
             <option value="demo_thoracic_scan">Reference Thoracic Scan (LUNA16 12-Nodule Series)</option>
             {activeScanId !== 'demo_thoracic_scan' && (
@@ -480,7 +536,7 @@ export const CTExplorerPage: React.FC = () => {
             onClick={() => fileInputRef.current?.click()}
             disabled={isUploading}
             isLoading={isUploading}
-            className="border-[#e2e8f0] bg-white hover:bg-slate-50 text-[#1a082e] shadow-xs"
+            className="border-[#e2e8f0] bg-white hover:bg-slate-50 text-[#1a082e] shadow-xs shrink-0"
           >
             <UploadCloud className="w-3.5 h-3.5 mr-1 text-amber-600" />
             <span>Upload CT (.zip)</span>
@@ -499,46 +555,60 @@ export const CTExplorerPage: React.FC = () => {
 
       {/* Spatial Metadata Strip */}
       {metadata && (
-        <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-3">
-          <div className="bg-white border border-[#e2e8f0] rounded-lg p-3 shadow-xs">
-            <span className="text-[10px] text-[#5e4b75] uppercase font-semibold block">Dimensions (X, Y, Z)</span>
-            <span className="text-xs font-mono text-[#1a082e] mt-1 block font-semibold">
+        <div className="bg-white border border-[#e2e8f0] rounded-xl px-4 py-2.5 shadow-xs flex flex-wrap items-center justify-between gap-3 text-xs font-mono">
+          <div className="flex items-center gap-1.5">
+            <span className="text-[10px] text-[#5e4b75] uppercase font-semibold">Grid:</span>
+            <span className="font-semibold text-[#1a082e]">
               {metadata.dimensions.x} × {metadata.dimensions.y} × {metadata.dimensions.z}
             </span>
           </div>
 
-          <div className="bg-white border border-[#e2e8f0] rounded-lg p-3 shadow-xs">
-            <span className="text-[10px] text-[#5e4b75] uppercase font-semibold block">Voxel Spacing (mm)</span>
-            <span className="text-xs font-mono text-[#1a082e] mt-1 block">
-              {(metadata.spacing_mm ?? []).map((s) => (typeof s === 'number' ? s.toFixed(3) : String(s))).join(', ')}
+          <span className="text-slate-200 hidden sm:inline">|</span>
+
+          <div className="flex items-center gap-1.5">
+            <span className="text-[10px] text-[#5e4b75] uppercase font-semibold">Spacing:</span>
+            <span className="text-[#1a082e]">
+              {(metadata.spacing_mm ?? []).map((s) => (typeof s === 'number' ? s.toFixed(3) : String(s))).join(', ')} mm
             </span>
           </div>
 
-          <div className="bg-white border border-[#e2e8f0] rounded-lg p-3 shadow-xs">
-            <span className="text-[10px] text-[#5e4b75] uppercase font-semibold block">LUNA16 Annotations</span>
-            <span className="text-xs font-mono text-amber-800 font-bold mt-1 block">
-              {metadata.annotation_count} Mapped Nodules
+          <span className="text-slate-200 hidden sm:inline">|</span>
+
+          <div className="flex items-center gap-1.5">
+            <span className="text-[10px] text-[#5e4b75] uppercase font-semibold">Labels:</span>
+            <span className="text-[#5e4b75]">
+              {metadata.labels_present.length > 0 ? (
+                metadata.labels_present
+                  .map((l) => (l === 2 ? 'Heart' : l === 3 ? 'Left' : l === 4 ? 'Right' : l === 5 ? 'Airway' : `L${l}`))
+                  .join('/')
+              ) : (
+                'None'
+              )}
             </span>
           </div>
 
-          <div className="bg-white border border-[#e2e8f0] rounded-lg p-3 shadow-xs">
-            <span className="text-[10px] text-[#5e4b75] uppercase font-semibold block">Geometry Status</span>
-            <Badge variant={metadata.geometry_validation.status === 'PASSED' ? 'emerald' : 'rose'} size="sm" className="mt-1">
+          <span className="text-slate-200 hidden sm:inline">|</span>
+
+          <div className="flex items-center gap-1.5">
+            <span className="text-[10px] text-[#5e4b75] uppercase font-semibold">Engine:</span>
+            <span className="text-[#5e4b75]">SimpleITK</span>
+          </div>
+
+          <span className="text-slate-200 hidden sm:inline">|</span>
+
+          <div className="flex items-center gap-1.5">
+            <span className="text-[10px] text-[#5e4b75] uppercase font-semibold">Geometry:</span>
+            <Badge variant={metadata.geometry_validation.status === 'PASSED' ? 'emerald' : 'rose'} size="sm">
               <CheckCircle2 className="w-3 h-3 mr-1" />
-              {metadata.geometry_validation.status} (atol=1e-3)
+              {metadata.geometry_validation.status}
             </Badge>
           </div>
 
-          <div className="bg-white border border-[#e2e8f0] rounded-lg p-3 shadow-xs">
-            <span className="text-[10px] text-[#5e4b75] uppercase font-semibold block">Segmented Labels</span>
-            <span className="text-xs font-mono text-[#5e4b75] mt-1 block">
-              {metadata.labels_present.join(', ')} (Left/Right/Airway)
-            </span>
-          </div>
+          <span className="text-slate-200 hidden sm:inline">|</span>
 
-          <div className="bg-white border border-[#e2e8f0] rounded-lg p-3 shadow-xs">
-            <span className="text-[10px] text-[#5e4b75] uppercase font-semibold block">Volumetric Engine</span>
-            <span className="text-xs font-mono text-[#5e4b75] mt-1 block">SimpleITK 2.5</span>
+          <div className="flex items-center gap-1.5">
+            <span className="text-[10px] text-[#5e4b75] uppercase font-semibold">Nodules:</span>
+            <span className="text-amber-800 font-bold">{metadata.annotation_count} Mapped</span>
           </div>
         </div>
       )}
@@ -612,8 +682,8 @@ export const CTExplorerPage: React.FC = () => {
           {/* Left: Three.js Canvas (8 Cols) */}
           <div className="lg:col-span-8 space-y-4">
             <Card
-              title="Interactive 3D Anatomical Reconstruction"
-              subtitle="Streamed directly from backend Marching Cubes pipeline (1-Voxel Zero Padded Watertight Mesh)"
+              title="3D CT Volumetric Workstation"
+              subtitle="High-fidelity solid anatomical surface mesh generated from SimpleITK & Marching Cubes CT volumetry"
               headerAction={
                 <div className="flex items-center gap-1.5">
                   <span className="text-[11px] text-[#5e4b75] mr-1">Structure:</span>
@@ -624,18 +694,19 @@ export const CTExplorerPage: React.FC = () => {
                     { id: 'heart', label: 'Heart', tag: '2' },
                     { id: 'airways', label: 'Airways', tag: '5' },
                   ].map((item) => {
-                    const isPresent =
-                      !metadata ||
-                      (item.id === 'lungs' && (metadata.labels_present.includes(3) || metadata.labels_present.includes(4))) ||
-                      (item.id === 'left_lung' && metadata.labels_present.includes(3)) ||
-                      (item.id === 'right_lung' && metadata.labels_present.includes(4)) ||
-                      (item.id === 'heart' && metadata.labels_present.includes(2)) ||
-                      (item.id === 'airways' && metadata.labels_present.includes(5));
+                    const isPresent = metadata
+                      ? (item.id === 'lungs' && (metadata.labels_present.includes(3) || metadata.labels_present.includes(4))) ||
+                        (item.id === 'left_lung' && metadata.labels_present.includes(3)) ||
+                        (item.id === 'right_lung' && metadata.labels_present.includes(4)) ||
+                        (item.id === 'heart' && metadata.labels_present.includes(2)) ||
+                        (item.id === 'airways' && metadata.labels_present.includes(5))
+                      : item.id === 'lungs' || item.id === 'left_lung' || item.id === 'right_lung';
 
                     return (
                       <button
                         key={item.id}
-                        onClick={() => setSelectedStructure(item.id)}
+                        disabled={!isPresent}
+                        onClick={() => isPresent && setSelectedStructure(item.id)}
                         className={`px-2.5 py-1 rounded text-[11px] font-mono transition-all flex items-center gap-1 ${
                           selectedStructure === item.id
                             ? item.id === 'heart'
@@ -643,11 +714,11 @@ export const CTExplorerPage: React.FC = () => {
                               : 'bg-gradient-to-r from-amber-500 to-amber-600 text-white font-bold shadow-xs border border-amber-600'
                             : isPresent
                             ? 'bg-white text-[#5e4b75] hover:text-[#1a082e] border border-[#e2e8f0]'
-                            : 'bg-slate-100 text-slate-400 border border-slate-200 line-through opacity-70'
+                            : 'bg-slate-100 text-slate-400 border border-slate-200 line-through opacity-60 cursor-not-allowed'
                         }`}
                         title={isPresent ? `Segmented label ${item.tag}` : `Structure label ${item.tag} outside scan subvolume`}
                       >
-                        <span>{item.label}</span>
+                        <span>{item.label}{!isPresent ? ' (N/A)' : ''}</span>
                       </button>
                     );
                   })}
@@ -695,17 +766,13 @@ export const CTExplorerPage: React.FC = () => {
               </div>
 
               {viewRendererMode === 'three' ? (
-                <div className="h-[460px]">
+                <div className="h-[520px]">
                   <ThreeMeshCanvas
                     scanId={activeScanId}
                     structure={selectedStructure}
                     annotations={annotations}
                     selectedNoduleId={selectedNoduleId}
-                    onSelectNodule={(noduleId) => {
-                      setSelectedNoduleId(noduleId);
-                      const found = annotations.find((n) => n.nodule_id === noduleId);
-                      if (found) jumpToNodule(found);
-                    }}
+                    onSelectNodule={handleSelectNodule}
                   />
                 </div>
               ) : (
@@ -718,13 +785,15 @@ export const CTExplorerPage: React.FC = () => {
                 </div>
               )}
 
-              {/* Heart Subvolume Notice if Heart is selected on a scan without Label 2 */}
-              {selectedStructure === 'heart' && metadata && !metadata.labels_present.includes(2) && (
+              {/* Unsegmented Structure Notice if an absent structure is selected */}
+              {metadata && !metadata.labels_present.includes(
+                selectedStructure === 'heart' ? 2 : selectedStructure === 'airways' ? 5 : selectedStructure === 'left_lung' ? 3 : selectedStructure === 'right_lung' ? 4 : -1
+              ) && selectedStructure !== 'lungs' && (
                 <div className="mt-3 p-3 rounded-lg bg-amber-50 border border-amber-200 text-xs text-amber-900 flex items-start gap-2.5">
                   <AlertCircle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
                   <div>
-                    <span className="font-semibold text-amber-900">Cardiac Subvolume Notice: </span>
-                    Reference scan <code className="text-amber-800 font-mono">{activeScanId}</code> is an 80 mm thoracic subvolume centered on pulmonary nodule targets. Labels present are {metadata.labels_present.join(', ')} (Left Lung, Right Lung, Airway). The cardiac contour (label 2) is outside this subvolume's z-range. Select <strong>Bilateral Lungs</strong>, <strong>Left Lung</strong>, <strong>Right Lung</strong>, or <strong>Airways</strong> to inspect active 3D meshes.
+                    <span className="font-semibold text-amber-900">Structure Notice: </span>
+                    Structure <strong className="capitalize">{selectedStructure.replace('_', ' ')}</strong> is not present in this CT volume. Segmented labels present are {metadata.labels_present.join(', ')}. Select <strong>Bilateral Lungs</strong>, <strong>Left Lung</strong>, or <strong>Right Lung</strong> to inspect active 3D meshes.
                   </div>
                 </div>
               )}
@@ -752,30 +821,30 @@ export const CTExplorerPage: React.FC = () => {
             </Card>
           </div>
 
-          {/* Right: Volumetry & Mesh Quality Cards (4 Cols) */}
-          <div className="lg:col-span-4 space-y-5">
+          {/* Right: Volumetry & Collapsible Quality Cards (4 Cols) */}
+          <div className="lg:col-span-4 space-y-4">
             {/* Quantitative Lung Volumetry */}
             <Card title="Quantitative Lung Volumetry" subtitle="Computed from verified voxel segmentation counts">
               {measurements ? (
-                <div className="space-y-3.5 text-xs">
-                  <div className="p-3 bg-slate-50 rounded-lg border border-[#e2e8f0] flex items-center justify-between shadow-xs">
+                <div className="space-y-3 text-xs">
+                  <div className="p-2.5 bg-slate-50 rounded-lg border border-[#e2e8f0] flex items-center justify-between shadow-xs">
                     <span className="text-[#5e4b75]">Total Segmented Volume:</span>
                     <strong className="text-sm font-mono text-[#1a082e]">
                       {(measurements.lungs?.total_lung_volume_ml ?? 0).toFixed(1)} mL
                     </strong>
                   </div>
 
-                  <div className="grid grid-cols-2 gap-2.5">
-                    <div className="p-3 bg-slate-50 border border-[#e2e8f0] rounded-lg">
+                  <div className="grid grid-cols-2 gap-2">
+                    <div className="p-2.5 bg-slate-50 border border-[#e2e8f0] rounded-lg">
                       <span className="text-[10px] text-[#5e4b75] uppercase font-semibold block">Left Lung</span>
-                      <strong className="text-sm font-mono text-[#1a082e] mt-1 block">
+                      <strong className="text-sm font-mono text-[#1a082e] mt-0.5 block">
                         {(measurements.lungs?.left_lung_ml ?? 0).toFixed(1)} mL
                       </strong>
                     </div>
 
-                    <div className="p-3 bg-amber-50/70 border border-amber-200 rounded-lg">
+                    <div className="p-2.5 bg-amber-50/70 border border-amber-200 rounded-lg">
                       <span className="text-[10px] text-amber-900 uppercase font-semibold block">Right Lung</span>
-                      <strong className="text-sm font-mono text-amber-900 mt-1 block font-bold">
+                      <strong className="text-sm font-mono text-amber-900 mt-0.5 block font-bold">
                         {(measurements.lungs?.right_lung_ml ?? 0).toFixed(1)} mL
                       </strong>
                     </div>
@@ -812,7 +881,7 @@ export const CTExplorerPage: React.FC = () => {
                     </span>
                   </div>
 
-                  <div className="flex justify-between py-1">
+                  <div className="flex justify-between py-0.5">
                     <span className="text-[#5e4b75]">Voxel Unit Volume:</span>
                     <span className="font-mono text-[#1a082e]">
                       {(
@@ -828,95 +897,135 @@ export const CTExplorerPage: React.FC = () => {
               )}
             </Card>
 
-            {/* Trimesh Quality Audit Card */}
-            <Card title="Trimesh Quality & Topology Audit" subtitle="Evaluates mesh manifoldness and watertightness">
-              {meshQuality ? (
-                <div className="space-y-2.5 text-xs">
-                  <div className="flex items-center justify-between py-1 border-b border-[#e2e8f0]">
-                    <span className="text-[#5e4b75]">Watertight Status:</span>
-                    <Badge variant={meshQuality.watertight ? 'emerald' : 'rose'} size="sm">
-                      {meshQuality.watertight ? 'Watertight Closed' : 'Open Boundaries'}
-                    </Badge>
-                  </div>
+            {/* Collapsible Technical Audit & Verification Matrix */}
+            <div className="pt-1">
+              <button
+                type="button"
+                onClick={() => setShowAuditDetails((prev) => !prev)}
+                className="w-full py-2.5 px-3 rounded-lg border border-[#e2e8f0] bg-white hover:bg-slate-50 text-xs font-semibold text-[#1a082e] flex items-center justify-between shadow-xs transition"
+              >
+                <span className="flex items-center gap-2">
+                  <Activity className="w-3.5 h-3.5 text-amber-600" />
+                  <span>Technical Mesh Quality & Verification Audit</span>
+                </span>
+                <span className="text-[11px] font-mono text-[#5e4b75]">
+                  {showAuditDetails ? 'Hide Details ▲' : 'Show Audit Evidence ▼'}
+                </span>
+              </button>
 
-                  <div className="flex items-center justify-between py-1 border-b border-[#e2e8f0]">
-                    <span className="text-[#5e4b75]">Euler Characteristic (χ):</span>
-                    <span className="font-mono text-emerald-700 font-bold">{meshQuality.euler_number ?? 'N/A'}</span>
-                  </div>
+              {showAuditDetails && (
+                <div className="space-y-4 mt-3">
+                  {/* Trimesh Quality Audit Card */}
+                  <Card title="Trimesh Quality & Topology Audit" subtitle="Evaluates mesh manifoldness and watertightness">
+                    {meshQuality ? (
+                      <div className="space-y-2 text-xs">
+                        <div className="flex items-center justify-between py-1 border-b border-[#e2e8f0]">
+                          <span className="text-[#5e4b75]">Watertight Status:</span>
+                          <Badge
+                            variant={
+                              meshQuality.watertight
+                                ? 'emerald'
+                                : (meshQuality.surface_area_mm2 === 0 || meshQuality.euler_number === 0 || meshQuality.euler_number == null) && !meshQuality.watertight && (meshQuality.boundary_edges === 0 || meshQuality.boundary_edges == null)
+                                ? 'slate'
+                                : 'rose'
+                            }
+                            size="sm"
+                          >
+                            {meshQuality.watertight
+                              ? 'Watertight Closed'
+                              : (meshQuality.surface_area_mm2 === 0 || meshQuality.euler_number === 0 || meshQuality.euler_number == null) && !meshQuality.watertight && (meshQuality.boundary_edges === 0 || meshQuality.boundary_edges == null)
+                              ? 'N/A (Outside Subvolume)'
+                              : 'Open Boundaries'}
+                          </Badge>
+                        </div>
 
-                  <div className="flex items-center justify-between py-1 border-b border-[#e2e8f0]">
-                    <span className="text-[#5e4b75]">Winding Consistency:</span>
-                    <Badge
-                      variant={
-                        ((meshQuality as any).winding_consistent ?? meshQuality.is_winding_consistent)
-                          ? 'emerald'
-                          : 'rose'
-                      }
-                      size="sm"
-                    >
-                      {((meshQuality as any).winding_consistent ?? meshQuality.is_winding_consistent)
-                        ? 'Consistent (Outward)'
-                        : 'Inverted'}
-                    </Badge>
-                  </div>
+                        <div className="flex items-center justify-between py-1 border-b border-[#e2e8f0]">
+                          <span className="text-[#5e4b75]">Euler Characteristic (χ):</span>
+                          <span className={`font-mono font-bold ${meshQuality.surface_area_mm2 === 0 ? 'text-slate-400' : 'text-emerald-700'}`}>
+                            {meshQuality.surface_area_mm2 !== 0 && meshQuality.euler_number !== 0 && meshQuality.euler_number != null ? meshQuality.euler_number : 'N/A'}
+                          </span>
+                        </div>
 
-                  <div className="flex items-center justify-between py-1 border-b border-[#e2e8f0]">
-                    <span className="text-[#5e4b75]">Degenerate Faces:</span>
-                    <span className="font-mono text-[#1a082e]">
-                      {(meshQuality as any).degenerate_faces ?? meshQuality.degenerate_face_count ?? 0}
-                    </span>
-                  </div>
+                        <div className="flex items-center justify-between py-1 border-b border-[#e2e8f0]">
+                          <span className="text-[#5e4b75]">Winding Consistency:</span>
+                          <Badge
+                            variant={
+                              ((meshQuality as any).winding_consistent ?? meshQuality.is_winding_consistent)
+                                ? 'emerald'
+                                : (meshQuality.surface_area_mm2 === 0 || meshQuality.euler_number === 0 || meshQuality.euler_number == null) && (meshQuality.boundary_edges === 0 || meshQuality.boundary_edges == null)
+                                ? 'slate'
+                                : 'rose'
+                            }
+                            size="sm"
+                          >
+                            {((meshQuality as any).winding_consistent ?? meshQuality.is_winding_consistent)
+                              ? 'Consistent (Outward)'
+                              : (meshQuality.surface_area_mm2 === 0 || meshQuality.euler_number === 0 || meshQuality.euler_number == null) && (meshQuality.boundary_edges === 0 || meshQuality.boundary_edges == null)
+                              ? 'N/A (Outside Subvolume)'
+                              : 'Inverted'}
+                          </Badge>
+                        </div>
 
-                  <div className="flex items-center justify-between py-1 border-b border-[#e2e8f0]">
-                    <span className="text-[#5e4b75]">Surface Area:</span>
-                    <span className="font-mono text-[#1a082e]">
-                      {(meshQuality.surface_area_mm2 ?? 0).toLocaleString()} mm²
-                    </span>
-                  </div>
+                        <div className="flex items-center justify-between py-1 border-b border-[#e2e8f0]">
+                          <span className="text-[#5e4b75]">Degenerate Faces:</span>
+                          <span className="font-mono text-[#1a082e]">
+                            {(meshQuality as any).degenerate_faces ?? meshQuality.degenerate_face_count ?? 0}
+                          </span>
+                        </div>
 
-                  <div className="flex items-center justify-between py-1">
-                    <span className="text-[#5e4b75]">Mesh vs Voxel Diff:</span>
-                    <span className="font-mono text-[#1a082e]">
-                      {((meshQuality as any).volume_difference_pct ?? meshQuality.volume_discrepancy_percent ?? 0.0).toFixed(2)}%
-                    </span>
-                  </div>
-                </div>
-              ) : (
-                <div className="py-6 text-center text-xs text-[#5e4b75]">Evaluating mesh topology...</div>
-              )}
-            </Card>
+                        <div className="flex items-center justify-between py-1 border-b border-[#e2e8f0]">
+                          <span className="text-[#5e4b75]">Surface Area:</span>
+                          <span className="font-mono text-[#1a082e]">
+                            {(meshQuality.surface_area_mm2 ?? 0).toLocaleString()} mm²
+                          </span>
+                        </div>
 
-            {/* Multi-Dimensional Verification Matrix Card */}
-            <Card title="Anatomical & Geometric Verification Matrix" subtitle="Independent validation of 7 critical geometric pillars">
-              {meshQuality?.granular_statuses ? (
-                <div className="space-y-2 text-xs">
-                  {Object.entries(meshQuality.granular_statuses).map(([key, item]) => (
-                    <div key={key} className="p-2 rounded bg-slate-50 border border-[#e2e8f0]">
-                      <div className="flex items-center justify-between mb-1">
-                        <span className="font-semibold text-[#1a082e]">{item.label}</span>
-                        <Badge
-                          variant={
-                            item.status === 'PASSED'
-                              ? 'emerald'
-                              : item.status === 'WARNING'
-                              ? 'amber'
-                              : item.status === 'UNVERIFIED'
-                              ? 'slate'
-                              : 'rose'
-                          }
-                          size="sm"
-                        >
-                          {item.status}
-                        </Badge>
+                        <div className="flex items-center justify-between py-1">
+                          <span className="text-[#5e4b75]">Mesh vs Voxel Diff:</span>
+                          <span className="font-mono text-[#1a082e]">
+                            {meshQuality.surface_area_mm2 === 0 ? 'N/A' : `${((meshQuality as any).volume_difference_pct ?? meshQuality.volume_discrepancy_percent ?? 0.0).toFixed(2)}%`}
+                          </span>
+                        </div>
                       </div>
-                      <p className="text-[11px] text-[#5e4b75] leading-tight">{item.evidence}</p>
-                    </div>
-                  ))}
+                    ) : (
+                      <div className="py-6 text-center text-xs text-[#5e4b75]">Evaluating mesh topology...</div>
+                    )}
+                  </Card>
+
+                  {/* Multi-Dimensional Verification Matrix Card */}
+                  <Card title="Anatomical & Geometric Verification Matrix" subtitle="Independent validation of 7 critical geometric pillars">
+                    {meshQuality?.granular_statuses ? (
+                      <div className="space-y-2 text-xs">
+                        {Object.entries(meshQuality.granular_statuses).map(([key, item]) => (
+                          <div key={key} className="p-2 rounded bg-slate-50 border border-[#e2e8f0]">
+                            <div className="flex items-center justify-between mb-1">
+                              <span className="font-semibold text-[#1a082e]">{item.label}</span>
+                              <Badge
+                                variant={
+                                  item.status === 'PASSED'
+                                    ? 'emerald'
+                                    : item.status === 'WARNING'
+                                    ? 'amber'
+                                    : item.status === 'UNVERIFIED'
+                                    ? 'slate'
+                                    : 'rose'
+                                }
+                                size="sm"
+                              >
+                                {item.status}
+                              </Badge>
+                            </div>
+                            <p className="text-[11px] text-[#5e4b75] leading-tight">{item.evidence}</p>
+                          </div>
+                        ))}
+                      </div>
+                    ) : (
+                      <div className="py-4 text-center text-xs text-[#5e4b75]">Loading verification matrix...</div>
+                    )}
+                  </Card>
                 </div>
-              ) : (
-                <div className="py-4 text-center text-xs text-[#5e4b75]">Loading verification matrix...</div>
               )}
-            </Card>
+            </div>
           </div>
         </div>
       )}

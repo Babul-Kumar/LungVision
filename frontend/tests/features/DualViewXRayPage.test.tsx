@@ -87,7 +87,7 @@ describe('DualViewXRayPage Feature', () => {
     );
 
     // Title & Header Badges
-    expect(screen.getByText(/Dual-View X-Ray Research Lab/i)).toBeInTheDocument();
+    expect(screen.getByText(/Dual-View CXR Research Lab/i)).toBeInTheDocument();
     expect(screen.getByText('Dual-View CXR Lab')).toBeInTheDocument();
     expect(screen.getByText('Bi-Planar Ingestion')).toBeInTheDocument();
     expect(screen.getByText('Phase 2B: 3D SSM Engine')).toBeInTheDocument();
@@ -153,7 +153,7 @@ describe('DualViewXRayPage Feature', () => {
     // Switch back to Reconstruction Tab
     const reconTab = screen.getByText(/3D Lung Reconstruction/i);
     fireEvent.click(reconTab);
-    expect(screen.getByText(/Patient-Specific 3D Lung Surface Mesh/i)).toBeInTheDocument();
+    expect(screen.getByText(/3D Statistical Shape Model \(SSM\) Surface Reconstruction/i)).toBeInTheDocument();
 
     await waitFor(() => {
       expect(reconstructionApi.getModelInfo).toHaveBeenCalled();

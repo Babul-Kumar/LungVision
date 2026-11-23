@@ -32,6 +32,7 @@ import {
 } from '@/types/reconstruction';
 import { ProbabilityBar } from '@/components/common/ProbabilityBar';
 import { SSM3DReconstructionViewer } from './SSM3DReconstructionViewer';
+import { useHistoryStore } from '@/store/useHistoryStore';
 
 interface ViewImageState {
   file: File | null;
@@ -79,6 +80,8 @@ export const DualViewXRayPage: React.FC = () => {
   const [reconstructionError, setReconstructionError] = useState<string | null>(null);
   const [ssmModelInfo, setSsmModelInfo] = useState<SSMModelInfo | null>(null);
   const [isExportingObj, setIsExportingObj] = useState<boolean>(false);
+  const [showAdvancedSSM, setShowAdvancedSSM] = useState<boolean>(false);
+  const addHistoryItem = useHistoryStore((state) => state.addHistoryItem);
 
   // SSM Hyperparameters
   const [inspiratoryEffort, setInspiratoryEffort] = useState<number>(0.0);
@@ -313,6 +316,12 @@ export const DualViewXRayPage: React.FC = () => {
     try {
       const res = await xrayApi.predictMultiLabel(frontal.file);
       setFrontalResult(res);
+      addHistoryItem({
+        type: 'xray_multilabel',
+        filename: frontal.file.name,
+        resultSummary: `Dual-View Frontal Screening: ${res.summary.flagged_conditions_count} of 6 conditions flagged (${res.summary.highest_probability_disease}: ${(res.summary.highest_probability_value * 100).toFixed(1)}%)`,
+        data: res,
+      });
     } catch (err: any) {
       setAnalysisError(err.message || 'Dual-view analysis failed. Verify backend gateway on port 8000.');
     } finally {
@@ -389,6 +398,16 @@ export const DualViewXRayPage: React.FC = () => {
       });
 
       setReconstructionResult(res);
+      addHistoryItem({
+        type: 'dual_view_ssm',
+        filename: frontal.file ? `${frontal.file.name}${lateral.file ? ` + ${lateral.file.name}` : ''}` : 'Radiograph SSM Prior',
+        resultSummary: `3D SSM Surface Reconstructed: ${res.volumetry.total_lung_volume_ml.toFixed(1)} mL (R: ${res.volumetry.right_lung_ml.toFixed(1)} mL, L: ${res.volumetry.left_lung_ml.toFixed(1)} mL)`,
+        data: {
+          volumetry: res.volumetry,
+          iterations: optimizationIterations,
+          metrics: res.metrics,
+        },
+      });
     } catch (err: any) {
       setReconstructionError(err.message || '3D Reconstruction failed. Ensure backend service is running.');
     } finally {
@@ -423,13 +442,13 @@ export const DualViewXRayPage: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* Module Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-6 border-b border-[#e2e8f0]">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-[#e2e8f0]">
         <div>
           <div className="flex items-center gap-2 mb-1">
-            <span className="text-[11px] font-mono uppercase tracking-wider text-amber-900 bg-amber-100 px-2 py-0.5 rounded border border-amber-300 font-semibold">
+            <span className="text-[10px] font-mono uppercase tracking-wider text-amber-900 bg-amber-100 px-2 py-0.5 rounded font-semibold border border-amber-300">
               Research Workstation
             </span>
-            <span className="text-xs text-slate-300">·</span>
+            <span className="text-slate-300">·</span>
             <Badge variant="amber" size="sm">
               Dual-View CXR Lab
             </Badge>
@@ -440,11 +459,11 @@ export const DualViewXRayPage: React.FC = () => {
               Phase 2B: 3D SSM Engine
             </Badge>
           </div>
-          <h2 className="text-2xl font-bold tracking-tight text-[#1a082e] flex items-center gap-2.5">
-            Dual-View X-Ray Research Lab & 3D Reconstruction
+          <h2 className="text-2xl font-bold tracking-tight text-[#201536] flex items-center gap-2">
+            Dual-View CXR Research Lab
           </h2>
-          <p className="text-sm text-[#5e4b75] mt-1">
-            Bi-planar thoracic inspection comparing paired Frontal (PA/AP) and Lateral chest radiographs with patient-specific 3D lung surface reconstruction and organ volumetry.
+          <p className="text-xs text-[#74688b] mt-0.5">
+            Statistical Shape Modeling from Paired Chest Radiographs.
           </p>
         </div>
 
@@ -453,60 +472,61 @@ export const DualViewXRayPage: React.FC = () => {
           {(!frontal.file || !lateral.file) && (
             <Button
               variant="outline"
-              size="md"
+              size="sm"
               onClick={loadSamplePair}
               disabled={loadingSamplePair}
               className="text-amber-900 border-amber-300 bg-amber-50 hover:bg-amber-100 transition-all shadow-xs"
               title="Load demo bi-planar paired radiograph"
             >
-              <Sparkles className="w-4 h-4 mr-1.5 text-amber-600" />
+              <Sparkles className="w-3.5 h-3.5 mr-1.5 text-amber-600" />
               <span>{loadingSamplePair ? 'Loading Pair...' : 'Try Demo Pair'}</span>
             </Button>
           )}
 
           <Button
             variant="outline"
-            size="md"
+            size="sm"
             onClick={executeAnalysis}
             disabled={!frontal.file || isAnalyzing}
             isLoading={isAnalyzing}
-            className="text-[#1a082e] border-[#e2e8f0] bg-white hover:bg-slate-50 shadow-xs"
+            className="text-[#201536] border-[#e2e8f0] bg-white hover:bg-slate-50 shadow-xs"
           >
-            <Sparkles className="w-4 h-4 mr-1.5 text-amber-600" />
+            <Sparkles className="w-3.5 h-3.5 mr-1.5 text-amber-600" />
             <span>{isAnalyzing ? 'Analyzing...' : 'Screen Pathology'}</span>
           </Button>
 
           <Button
             variant="primary"
-            size="md"
+            size="sm"
             onClick={executeReconstruction}
             disabled={isReconstructing}
             isLoading={isReconstructing}
+            className="bg-amber-500 hover:bg-amber-600 text-white font-semibold shadow-xs"
           >
-            <Box className="w-4 h-4 mr-1.5" />
+            <Box className="w-3.5 h-3.5 mr-1.5" />
             <span>{isReconstructing ? 'Optimizing 3D Surface...' : 'Reconstruct 3D Lung Surface'}</span>
           </Button>
         </div>
       </div>
 
-      <DisclaimerBanner />
+      <DisclaimerBanner compact />
 
       {/* Synchronized Viewport Controls Header */}
-      <div className="p-3.5 rounded-xl bg-white/95 border border-[#e2e8f0] flex flex-wrap items-center justify-between gap-3 text-xs shadow-xs">
-        <div className="flex items-center gap-2 text-[#5e4b75]">
+      <div className="p-3 rounded-xl bg-white border border-[#e2e8f0] flex flex-wrap items-center justify-between gap-3 text-xs shadow-xs">
+        <div className="flex items-center gap-2 text-[#74688b]">
           <Sliders className="w-4 h-4 text-amber-600" />
-          <span className="font-semibold text-[#1a082e]">Comparative Viewport Controls</span>
+          <span className="font-semibold text-[#201536]">Comparative Viewport Controls</span>
           <span className="text-slate-300">|</span>
-          <span>Zoom: Frontal <strong className="text-[#1a082e]">{Math.round(frontalZoom * 100)}%</strong> · Lateral <strong className="text-[#1a082e]">{Math.round(lateralZoom * 100)}%</strong></span>
+          <span>Zoom: Frontal <strong className="text-[#201536]">{Math.round(frontalZoom * 100)}%</strong> · Lateral <strong className="text-[#201536]">{Math.round(lateralZoom * 100)}%</strong></span>
         </div>
 
         <div className="flex items-center gap-2">
           <button
             onClick={() => setSyncZoom(!syncZoom)}
-            className={`px-3 py-1.5 rounded-lg border font-medium transition-all ${
+            className={`px-2.5 py-1.5 rounded-lg border text-xs font-medium transition-all ${
               syncZoom
                 ? 'bg-amber-50 border-amber-300 text-amber-900 font-semibold shadow-xs'
-                : 'bg-white border-[#e2e8f0] text-[#5e4b75] hover:text-[#1a082e] hover:bg-slate-50'
+                : 'bg-white border-[#e2e8f0] text-[#74688b] hover:text-[#201536] hover:bg-slate-50'
             }`}
           >
             {syncZoom ? '✓ Synchronized Zoom' : 'Independent Zoom'}
@@ -514,10 +534,10 @@ export const DualViewXRayPage: React.FC = () => {
 
           <button
             onClick={() => setIsInverted(!isInverted)}
-            className={`px-3 py-1.5 rounded-lg border font-medium transition-all ${
+            className={`px-2.5 py-1.5 rounded-lg border text-xs font-medium transition-all ${
               isInverted
-                ? 'bg-slate-100 border-slate-300 text-[#1a082e] font-semibold'
-                : 'bg-white border-[#e2e8f0] text-[#5e4b75] hover:text-[#1a082e] hover:bg-slate-50'
+                ? 'bg-slate-100 border-slate-300 text-[#201536] font-semibold'
+                : 'bg-white border-[#e2e8f0] text-[#74688b] hover:text-[#201536] hover:bg-slate-50'
             }`}
           >
             {isInverted ? 'Inverted (Bone White)' : 'Standard X-Ray'}
@@ -525,7 +545,7 @@ export const DualViewXRayPage: React.FC = () => {
 
           <button
             onClick={handleZoomReset}
-            className="px-2.5 py-1.5 rounded-lg bg-white border border-[#e2e8f0] text-[#5e4b75] hover:text-[#1a082e] hover:bg-slate-50 shadow-xs"
+            className="p-1.5 rounded-lg bg-white border border-[#e2e8f0] text-[#74688b] hover:text-[#201536] hover:bg-slate-50 shadow-xs"
             title="Reset Zoom to 100%"
           >
             <Maximize2 className="w-3.5 h-3.5" />
@@ -928,10 +948,10 @@ export const DualViewXRayPage: React.FC = () => {
           )}
 
           {/* Patient-Specific Dual-View Pairing & Model Architecture Governance Bar */}
-          <div className="p-4 rounded-xl bg-gradient-to-r from-amber-50/70 via-white to-purple-50/70 border border-[#e2e8f0] shadow-xs flex flex-wrap items-center justify-between gap-4 text-xs">
+          <div className="p-3.5 rounded-xl bg-white border border-[#e2e8f0] shadow-xs flex flex-wrap items-center justify-between gap-4 text-xs">
             <div className="flex items-center gap-3">
               <div>
-                <label className="text-[#5e4b75] block font-semibold text-[11px] mb-0.5">
+                <label className="text-[#74688b] block font-semibold text-[11px] mb-0.5">
                   Patient Cohort Identifier:
                 </label>
                 <div className="flex items-center gap-1.5">
@@ -940,16 +960,16 @@ export const DualViewXRayPage: React.FC = () => {
                     value={patientId}
                     onChange={(e) => setPatientId(e.target.value)}
                     placeholder="e.g. LIDC-IDRI-0002"
-                    className="px-2.5 py-1 rounded-lg border border-[#cbd5e1] font-mono font-semibold text-[#1a082e] bg-white w-40 text-xs focus:ring-1 focus:ring-amber-500"
+                    className="px-2.5 py-1 rounded-lg border border-[#cbd5e1] font-mono font-semibold text-[#201536] bg-white w-40 text-xs focus:ring-1 focus:ring-amber-500"
                   />
-                  <span className="text-[10px] text-[#5e4b75] font-mono">
+                  <span className="text-[10px] text-[#74688b] font-mono">
                     (Held-Out Test Cohort)
                   </span>
                 </div>
               </div>
 
               <div className="border-l border-[#cbd5e1] pl-3">
-                <label className="text-[#5e4b75] block font-semibold text-[11px] mb-0.5">
+                <label className="text-[#74688b] block font-semibold text-[11px] mb-0.5">
                   Dual-View Pairing Status:
                 </label>
                 {frontal.file && lateral.file ? (
@@ -958,11 +978,11 @@ export const DualViewXRayPage: React.FC = () => {
                   </Badge>
                 ) : frontal.file && !lateral.file ? (
                   <Badge variant="amber" size="sm">
-                    ⚠ SINGLE-VIEW FALLBACK (Frontal PA Only — Depth Unconstrained)
+                    ⚠ SINGLE-VIEW FALLBACK (Frontal PA Only)
                   </Badge>
                 ) : !frontal.file && lateral.file ? (
                   <Badge variant="amber" size="sm">
-                    ⚠ SINGLE-VIEW FALLBACK (Lateral LL Only — Coronal Unconstrained)
+                    ⚠ SINGLE-VIEW FALLBACK (Lateral LL Only)
                   </Badge>
                 ) : (
                   <Badge variant="slate" size="sm">
@@ -974,13 +994,13 @@ export const DualViewXRayPage: React.FC = () => {
 
             <div className="flex items-center gap-3">
               <div>
-                <label className="text-[#5e4b75] block font-semibold text-[11px] mb-0.5">
+                <label className="text-[#74688b] block font-semibold text-[11px] mb-0.5">
                   Shape Parameter Predictor:
                 </label>
                 <select
                   value={fusionModel}
                   onChange={(e) => setFusionModel(e.target.value)}
-                  className="px-2.5 py-1 rounded-lg border border-[#cbd5e1] font-semibold text-[#1a082e] bg-white text-xs focus:ring-1 focus:ring-amber-500"
+                  className="px-2.5 py-1 rounded-lg border border-[#cbd5e1] font-semibold text-[#201536] bg-white text-xs focus:ring-1 focus:ring-amber-500"
                 >
                   <option value="dual_view_heteroscedastic">
                     Phase 5B Heteroscedastic V2 (Recommended - ASSD 4.71mm)
@@ -1008,82 +1028,102 @@ export const DualViewXRayPage: React.FC = () => {
             </div>
           </div>
 
-          {/* SSM Parameter Control Bar */}
-          <div className="p-4 rounded-xl bg-white/95 border border-[#e2e8f0] grid grid-cols-1 md:grid-cols-4 gap-4 text-xs shadow-xs">
-            <div>
-              <label className="text-[#5e4b75] block font-medium mb-1">
-                Inspiratory Effort: <strong className="text-[#1a082e] font-mono">{inspiratoryEffort > 0 ? `+${inspiratoryEffort}` : inspiratoryEffort}</strong>
-              </label>
-              <input
-                type="range"
-                min="-2.0"
-                max="2.0"
-                step="0.1"
-                value={inspiratoryEffort}
-                onChange={(e) => setInspiratoryEffort(parseFloat(e.target.value))}
-                className="w-full accent-amber-500 cursor-pointer"
-              />
-              <span className="text-[10px] text-[#5e4b75] flex justify-between">
-                <span>Expiration (-2.0)</span>
-                <span>Deep Insp (+2.0)</span>
+          {/* Collapsible SSM Hyperparameter Tuning Bar */}
+          <div className="border border-[#e2e8f0] bg-white rounded-xl shadow-xs overflow-hidden">
+            <button
+              type="button"
+              onClick={() => setShowAdvancedSSM(!showAdvancedSSM)}
+              className="w-full p-2.5 px-3.5 flex items-center justify-between text-xs text-[#201536] font-semibold hover:bg-slate-50 transition-colors"
+            >
+              <div className="flex items-center gap-2">
+                <Sliders className="w-3.5 h-3.5 text-amber-600" />
+                <span>SSM Hyperparameter Optimization & Silhouette Constraints</span>
+              </div>
+              <span className="text-[10px] font-mono text-amber-800 bg-amber-50 px-2 py-0.5 rounded border border-amber-200">
+                {showAdvancedSSM ? 'Hide Sliders' : 'Fine-Tune Sliders'}
               </span>
-            </div>
+            </button>
 
-            <div>
-              <label className="text-[#5e4b75] block font-medium mb-1">
-                Anatomical Scale Factor: <strong className="text-[#1a082e] font-mono">{silhouetteScale.toFixed(2)}×</strong>
-              </label>
-              <input
-                type="range"
-                min="0.75"
-                max="1.35"
-                step="0.05"
-                value={silhouetteScale}
-                onChange={(e) => setSilhouetteScale(parseFloat(e.target.value))}
-                className="w-full accent-amber-500 cursor-pointer"
-              />
-              <span className="text-[10px] text-[#5e4b75] flex justify-between">
-                <span>0.75×</span>
-                <span>1.35×</span>
-              </span>
-            </div>
+            {showAdvancedSSM && (
+              <div className="p-4 border-t border-[#e2e8f0] bg-[#f8fafc]">
+                <div className="grid grid-cols-1 md:grid-cols-4 gap-4 text-xs">
+                  <div>
+                    <label className="text-[#74688b] block font-medium mb-1">
+                      Inspiratory Effort: <strong className="text-[#201536] font-mono">{inspiratoryEffort > 0 ? `+${inspiratoryEffort}` : inspiratoryEffort}</strong>
+                    </label>
+                    <input
+                      type="range"
+                      min="-2.0"
+                      max="2.0"
+                      step="0.1"
+                      value={inspiratoryEffort}
+                      onChange={(e) => setInspiratoryEffort(parseFloat(e.target.value))}
+                      className="w-full accent-amber-500 cursor-pointer"
+                    />
+                    <span className="text-[10px] text-[#74688b] flex justify-between">
+                      <span>Expiration (-2.0)</span>
+                      <span>Deep Insp (+2.0)</span>
+                    </span>
+                  </div>
 
-            <div>
-              <label className="text-[#5e4b75] block font-medium mb-1">
-                Optimization Iterations: <strong className="text-[#1a082e] font-mono">{optimizationIterations}</strong>
-              </label>
-              <input
-                type="range"
-                min="10"
-                max="80"
-                step="5"
-                value={optimizationIterations}
-                onChange={(e) => setOptimizationIterations(parseInt(e.target.value))}
-                className="w-full accent-amber-500 cursor-pointer"
-              />
-              <span className="text-[10px] text-[#5e4b75] flex justify-between">
-                <span>Fast (10)</span>
-                <span>Refined (80)</span>
-              </span>
-            </div>
+                  <div>
+                    <label className="text-[#74688b] block font-medium mb-1">
+                      Anatomical Scale Factor: <strong className="text-[#201536] font-mono">{silhouetteScale.toFixed(2)}×</strong>
+                    </label>
+                    <input
+                      type="range"
+                      min="0.75"
+                      max="1.35"
+                      step="0.05"
+                      value={silhouetteScale}
+                      onChange={(e) => setSilhouetteScale(parseFloat(e.target.value))}
+                      className="w-full accent-amber-500 cursor-pointer"
+                    />
+                    <span className="text-[10px] text-[#74688b] flex justify-between">
+                      <span>0.75×</span>
+                      <span>1.35×</span>
+                    </span>
+                  </div>
 
-            <div className="flex flex-col justify-between">
-              <label className="text-[#5e4b75] block font-medium mb-1">
-                Dual-View Constraints:
-              </label>
-              <label className="flex items-center gap-2 cursor-pointer mt-1">
-                <input
-                  type="checkbox"
-                  checked={includeLateralConstraint}
-                  onChange={(e) => setIncludeLateralConstraint(e.target.checked)}
-                  className="rounded border-[#cbd5e1] text-amber-600 focus:ring-0"
-                />
-                <span className="text-[#1a082e] font-medium">Use Lateral Projection (Mode 5 AP)</span>
-              </label>
-              <span className="text-[10px] text-[#5e4b75] mt-1">
-                {lateral.file ? 'Paired lateral study loaded' : 'Synthesized lateral prior active'}
-              </span>
-            </div>
+                  <div>
+                    <label className="text-[#74688b] block font-medium mb-1">
+                      Optimization Iterations: <strong className="text-[#201536] font-mono">{optimizationIterations}</strong>
+                    </label>
+                    <input
+                      type="range"
+                      min="10"
+                      max="80"
+                      step="5"
+                      value={optimizationIterations}
+                      onChange={(e) => setOptimizationIterations(parseInt(e.target.value))}
+                      className="w-full accent-amber-500 cursor-pointer"
+                    />
+                    <span className="text-[10px] text-[#74688b] flex justify-between">
+                      <span>Fast (10)</span>
+                      <span>Refined (80)</span>
+                    </span>
+                  </div>
+
+                  <div className="flex flex-col justify-between">
+                    <label className="text-[#74688b] block font-medium mb-1">
+                      Dual-View Constraints:
+                    </label>
+                    <label className="flex items-center gap-2 cursor-pointer mt-1">
+                      <input
+                        type="checkbox"
+                        checked={includeLateralConstraint}
+                        onChange={(e) => setIncludeLateralConstraint(e.target.checked)}
+                        className="rounded border-[#cbd5e1] text-amber-600 focus:ring-0"
+                      />
+                      <span className="text-[#201536] font-medium">Use Lateral Projection (Mode 5 AP)</span>
+                    </label>
+                    <span className="text-[10px] text-[#74688b] mt-1">
+                      {lateral.file ? 'Paired lateral study loaded' : 'Synthesized lateral prior active'}
+                    </span>
+                  </div>
+                </div>
+              </div>
+            )}
           </div>
 
           {/* 3D Reconstruction Interactive Section */}
@@ -1091,8 +1131,8 @@ export const DualViewXRayPage: React.FC = () => {
             {/* Left (7 Cols): 3D Surface Viewport */}
             <div className="lg:col-span-7 space-y-4">
               <Card
-                title="Patient-Specific 3D Lung Surface Mesh"
-                subtitle="Continuous 3D organ boundary synthesized via Statistical Shape Model (SSM) deformation"
+                title="3D Statistical Shape Model (SSM) Surface Reconstruction"
+                subtitle="Scientific wireframe & semi-transparent lung geometry estimated from paired radiographs"
                 headerAction={
                   reconstructionResult && (
                     <div className="flex items-center gap-2">
@@ -1128,20 +1168,10 @@ export const DualViewXRayPage: React.FC = () => {
                   leftLungMesh={patientReconstructionResult?.left_lung_mesh}
                   rightLungMesh={patientReconstructionResult?.right_lung_mesh}
                   volumetry={patientReconstructionResult?.volumetry || reconstructionResult?.volumetry}
-                  vertices={
-                    selectedStructure === 'left_lung' && patientReconstructionResult?.left_lung_mesh?.vertices
-                      ? patientReconstructionResult.left_lung_mesh.vertices
-                      : selectedStructure === 'right_lung' && patientReconstructionResult?.right_lung_mesh?.vertices
-                      ? patientReconstructionResult.right_lung_mesh.vertices
-                      : patientReconstructionResult?.surface_mesh.vertices || reconstructionResult?.surface_mesh?.vertices
-                  }
-                  faces={
-                    selectedStructure === 'left_lung' && patientReconstructionResult?.left_lung_mesh?.faces
-                      ? patientReconstructionResult.left_lung_mesh.faces
-                      : selectedStructure === 'right_lung' && patientReconstructionResult?.right_lung_mesh?.faces
-                      ? patientReconstructionResult.right_lung_mesh.faces
-                      : patientReconstructionResult?.surface_mesh.faces || reconstructionResult?.surface_mesh?.faces
-                  }
+                  selectedStructure={selectedStructure as any}
+                  onSelectStructure={setSelectedStructure as any}
+                  vertices={patientReconstructionResult?.surface_mesh?.vertices || reconstructionResult?.surface_mesh?.vertices}
+                  faces={patientReconstructionResult?.surface_mesh?.faces || reconstructionResult?.surface_mesh?.faces}
                   referenceVertices={patientReconstructionResult?.reference_ct_mesh?.vertices}
                   referenceFaces={patientReconstructionResult?.reference_ct_mesh?.faces}
                   vertexErrors={patientReconstructionResult?.comparison_metrics?.vertex_errors}

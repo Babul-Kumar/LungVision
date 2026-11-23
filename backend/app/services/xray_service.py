@@ -62,6 +62,11 @@ class XRayService:
         # CRITICAL ARCHITECTURAL BOUNDARY: These thresholds are NEVER applied to Phase 7 MultiScale models.
         self._legacy_densenet_nih_thresholds = self._load_legacy_nih_thresholds()
 
+    @property
+    def nih_thresholds(self) -> Dict[str, float]:
+        """Backward-compatible property for verified NIH baseline thresholds."""
+        return self._legacy_densenet_nih_thresholds
+
     def _load_legacy_nih_thresholds(self) -> Dict[str, float]:
         """Loads thresholds strictly scoped to densenet121_nih_6disease if available."""
         csv_path = settings.NIH_VALIDATION_THRESHOLDS_PATH
@@ -160,7 +165,8 @@ class XRayService:
                 )
                 
                 conf_level = detail.get("confidence_level")
-                margin_val = detail.get("margin", round(prob - thresh, 4))
+                margin_val = detail.get("margin", round(abs(prob - thresh), 4))
+                signed_decision_margin = round(prob - thresh, 4)
                 clin_note = detail.get("clinical_note")
 
                 raw_probs_map[disease] = round(prob, 6)
@@ -182,7 +188,7 @@ class XRayService:
                     is_above_threshold=is_above,
                     confidence_level=conf_level,
                     margin=margin_val,
-                    decision_margin=margin_val,
+                    decision_margin=signed_decision_margin,
                     threshold_separation=margin_val,
                     decision_margin_level=conf_level,
                     clinical_note=clin_note

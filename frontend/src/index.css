@@ -5,6 +5,16 @@
 @layer base {
   :root {
     color-scheme: light;
+    --bg-main: #f3f6fa;
+    --bg-card: #ffffff;
+    --text-primary: #201536;
+    --text-secondary: #74688b;
+    --accent-primary: #f59e0b;
+    --accent-hover: #d97706;
+    --status-success: #10b981;
+    --status-warning: #f59e0b;
+    --status-error: #ef4444;
+    --border-light: #e2e8f0;
   }
 
   html {
@@ -15,13 +25,13 @@
   }
 
   body {
-    background-color: #f1f5f9;
+    background-color: #f3f6fa;
     background-image: 
-      radial-gradient(at 0% 0%, rgba(226, 232, 240, 0.75) 0px, transparent 55%),
-      radial-gradient(at 100% 0%, rgba(254, 243, 199, 0.35) 0px, transparent 50%),
-      radial-gradient(at 50% 100%, rgba(241, 245, 249, 0.95) 0px, transparent 50%);
+      radial-gradient(at 0% 0%, rgba(226, 232, 240, 0.7) 0px, transparent 55%),
+      radial-gradient(at 100% 0%, rgba(254, 243, 199, 0.3) 0px, transparent 50%),
+      radial-gradient(at 50% 100%, rgba(243, 246, 250, 0.95) 0px, transparent 50%);
     background-attachment: fixed;
-    color: #1a082e;
+    color: #201536;
     font-family: 'Inter', system-ui, -apple-system, sans-serif;
   }
 }

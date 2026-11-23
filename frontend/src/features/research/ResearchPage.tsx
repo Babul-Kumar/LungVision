@@ -357,7 +357,7 @@ export const ResearchPage: React.FC = () => {
                         data={data.nih_test_metrics}
                         margin={{ top: 10, right: 20, left: 0, bottom: 20 }}
                       >
-                        <CartesianGrid strokeDasharray="3 3" stroke="#25163a" vertical={false} />
+                        <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
                         <XAxis
                           dataKey="Disease"
                           stroke="#64748b"
@@ -381,7 +381,7 @@ export const ResearchPage: React.FC = () => {
                         />
                         <Legend wrapperStyle={{ fontSize: '12px', paddingTop: '10px' }} />
                         <Bar dataKey="AUROC" fill="#f59e0b" name="AUROC" radius={[4, 4, 0, 0]} />
-                        <Bar dataKey="AUPRC" fill="#f1f5f9" name="AUPRC" radius={[4, 4, 0, 0]} />
+                        <Bar dataKey="AUPRC" fill="#94a3b8" name="AUPRC" radius={[4, 4, 0, 0]} />
                         <Bar dataKey="Sensitivity" fill="#d97706" name="Sensitivity" radius={[4, 4, 0, 0]} />
                       </BarChart>
                     </ResponsiveContainer>
@@ -400,7 +400,7 @@ export const ResearchPage: React.FC = () => {
                           Specificity: m.Specificity,
                         }))}
                       >
-                        <PolarGrid stroke="#25163a" />
+                        <PolarGrid stroke="#e2e8f0" />
                         <PolarAngleAxis dataKey="disease" stroke="#94a3b8" tick={{ fontSize: 11 }} />
                         <PolarRadiusAxis angle={30} domain={[0, 1]} stroke="#64748b" tick={{ fontSize: 10 }} />
                         <Radar
@@ -496,7 +496,7 @@ export const ResearchPage: React.FC = () => {
                       data={data.chexpert_external_metrics}
                       margin={{ top: 10, right: 20, left: 0, bottom: 20 }}
                     >
-                      <CartesianGrid strokeDasharray="3 3" stroke="#25163a" vertical={false} />
+                      <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
                       <XAxis
                         dataKey="Disease"
                         stroke="#64748b"

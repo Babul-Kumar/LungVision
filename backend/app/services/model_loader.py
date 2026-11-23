@@ -1,5 +1,6 @@
 import hashlib
 from pathlib import Path
+import threading
 from typing import Dict, Optional, Tuple
 import torch
 import torch.nn as nn
@@ -17,6 +18,7 @@ class ModelLoader:
         self.models: Dict[str, nn.Module] = {}
         self.model_metadata: Dict[str, dict] = {}
         self._initialized = False
+        self._lock = threading.Lock()
 
     @staticmethod
     def _resolve_device(device_setting: str) -> torch.device:
@@ -46,19 +48,22 @@ class ModelLoader:
 
     def load_all_models(self) -> None:
         """Loads all verified models into memory during application lifespan startup."""
-        logger.info("Initializing neural network model registry...")
-        
-        # 1. Load DenseNet121 6-Disease Multi-label Model
-        self._load_densenet121()
+        with self._lock:
+            if self._initialized:
+                return
+            logger.info("Initializing neural network model registry...")
+            
+            # 1. Load DenseNet121 6-Disease Multi-label Model
+            self._load_densenet121()
 
-        # 2. Load ResNet18 Binary Original Model
-        self._load_resnet18_original()
+            # 2. Load ResNet18 Binary Original Model
+            self._load_resnet18_original()
 
-        # 3. Load ResNet18 Binary Blur-Augmented Model
-        self._load_resnet18_augmented()
+            # 3. Load ResNet18 Binary Blur-Augmented Model
+            self._load_resnet18_augmented()
 
-        self._initialized = True
-        logger.info("All model checkpoints successfully loaded and ready for inference.")
+            self._initialized = True
+            logger.info("All model checkpoints successfully loaded and ready for inference.")
 
     def _load_densenet121(self) -> None:
         ckpt_path = settings.RESOLVED_DENSENET121_PATH
@@ -166,12 +171,14 @@ class ModelLoader:
     def get_model(self, model_id: str) -> nn.Module:
         """Retrieves loaded model instance with on-demand loading or raises ModelNotLoadedError."""
         if model_id not in self.models:
-            if model_id == "densenet121_nih_6disease":
-                self._load_densenet121()
-            elif model_id == "original_resnet18":
-                self._load_resnet18_original()
-            elif model_id == "blur_augmented_resnet18":
-                self._load_resnet18_augmented()
+            with self._lock:
+                if model_id not in self.models:
+                    if model_id == "densenet121_nih_6disease":
+                        self._load_densenet121()
+                    elif model_id == "original_resnet18":
+                        self._load_resnet18_original()
+                    elif model_id == "blur_augmented_resnet18":
+                        self._load_resnet18_augmented()
         if model_id not in self.models:
             raise ModelNotLoadedError(model_id)
         return self.models[model_id]

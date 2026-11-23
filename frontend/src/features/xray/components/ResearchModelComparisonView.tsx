@@ -5,12 +5,10 @@ import {
   HelpCircle,
   Clock,
   Layers,
-  ArrowRight,
   TrendingUp,
   TrendingDown,
   Minus,
   CheckCircle2,
-  AlertTriangle,
   Info,
   ShieldCheck,
 } from 'lucide-react';
@@ -190,7 +188,7 @@ export const ResearchModelComparisonView: React.FC<ResearchModelComparisonViewPr
             <span className="text-[11px] font-mono uppercase tracking-wider text-purple-900 font-semibold">
               Fine-Tuned Candidate
             </span>
-            <Badge variant="purple" size="sm">Phase 10A Fine-Tuned</Badge>
+            <Badge variant="aubergine" size="sm">Phase 10A Fine-Tuned</Badge>
           </div>
           <h4 className="text-sm font-bold text-[#1a082e]">Phase 10A MultiScaleDenseNet121</h4>
           <div className="text-[11px] font-mono text-[#5e4b75] space-y-1">
