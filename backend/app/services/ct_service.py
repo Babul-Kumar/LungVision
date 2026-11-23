@@ -281,6 +281,30 @@ class CTService:
                 logger.warning(f"Could not load reference OBJ for demo_thoracic_scan: {e}, falling back to generator")
 
         vol = self.get_volume(scan_id)
+        if structure.lower() in ("lungs", "both_lungs"):
+            v_left, f_left, _ = mesh_service.extract_mesh_for_structure(
+                volume=vol, structure="left_lung", step=step, pad_boundary=pad_boundary
+            )
+            v_right, f_right, _ = mesh_service.extract_mesh_for_structure(
+                volume=vol, structure="right_lung", step=step, pad_boundary=pad_boundary
+            )
+
+            if len(v_left) > 0 and len(v_right) > 0:
+                obj_text = mesh_service.format_multi_structure_obj([
+                    ("Lung_3", v_left, f_left),
+                    ("Lung_4", v_right, f_right)
+                ], annotations=vol.annotations)
+
+                resp = CTMeshResponse(
+                    scan_id=scan_id,
+                    structure=structure,
+                    format="obj",
+                    vertex_count=len(v_left) + len(v_right),
+                    face_count=len(f_left) + len(f_right),
+                    mesh_url=f"/api/v1/ct/{scan_id}/mesh?structure={structure}"
+                )
+                return obj_text, resp
+
         verts, faces, meta = mesh_service.extract_mesh_for_structure(
             volume=vol,
             structure=structure,
@@ -308,9 +332,11 @@ class CTService:
     def get_mesh_quality(self, scan_id: str, structure: str = "lungs") -> CTMeshQualityResponse:
         """Evaluates mesh watertightness, winding consistency, and Euler characteristic via Trimesh."""
         vol = self.get_volume(scan_id)
-        verts, faces, _ = mesh_service.extract_mesh_for_structure(volume=vol, structure=structure, step=1)
+        # Adapt step based on volume size: step=2 for large clinical volumes (>64 slices or >256x256), step=1 for reference scan
+        step = 2 if (vol.ct_array.shape[0] > 64 or vol.ct_array.shape[1] > 256) else 1
+        verts, faces, _ = mesh_service.extract_mesh_for_structure(volume=vol, structure=structure, step=step)
 
-        # Determine voxel count for structure
+        # Determine voxel count for structure (vol.mask_array may be populated by auto-segmentation)
         mask = vol.mask_array if vol.mask_array is not None else np.zeros((1, 1, 1))
         structure_lower = structure.lower()
         if structure_lower in ("left_lung", "lung_3", "label_3"):
@@ -360,7 +386,7 @@ class CTService:
             "volume_agreement": {
                 "status": "PASSED" if (diff_pct is not None and diff_pct < 1.0) else ("WARNING" if diff_pct is not None and diff_pct < 5.0 else "FAILED"),
                 "label": "Volume Agreement",
-                "evidence": f"Mesh ({quality.get('mesh_volume_ml')} mL) vs Voxel ({round(vox_vol_ml, 2)} mL) difference: {diff_pct:.2f}%."
+                "evidence": f"Mesh ({quality.get('mesh_volume_ml')} mL) vs Voxel ({round(vox_vol_ml, 2)} mL) difference: {f'{diff_pct:.2f}%' if diff_pct is not None else 'N/A (non-closed surface)'}."
             },
             "nodule_mapping": {
                 "status": "PASSED" if len(vol.annotations) > 0 and all(a.get("inside_volume", False) for a in vol.annotations) else "UNVERIFIED",

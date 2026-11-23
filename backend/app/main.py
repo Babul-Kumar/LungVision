@@ -6,15 +6,20 @@ _project_root = Path(__file__).resolve().parent.parent.parent
 if str(_project_root) not in sys.path:
     sys.path.insert(0, str(_project_root))
 
+import re
 from contextlib import asynccontextmanager
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
+from starlette.exceptions import HTTPException as StarletteHTTPException
 from backend.app.api.router import api_router
 from backend.app.config import settings
 from backend.app.core.errors import (
     LungVisionException,
     generic_exception_handler,
-    lungvision_exception_handler
+    http_exception_handler,
+    lungvision_exception_handler,
+    validation_exception_handler
 )
 from backend.app.core.logging import logger
 from backend.app.services.model_loader import model_loader
@@ -59,13 +64,29 @@ def create_application() -> FastAPI:
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.CORS_ORIGINS,
+        allow_origin_regex=r"^https?://(localhost|127\.0\.0\.1)(:\d+)?$",
         allow_credentials=True,
         allow_methods=["*"],
         allow_headers=["*"],
     )
 
+    # Middleware guaranteeing CORS headers on all outbound HTTP responses
+    @app.middleware("http")
+    async def enforce_cors_headers_middleware(request: Request, call_next):
+        response = await call_next(request)
+        origin = request.headers.get("origin")
+        if origin and "access-control-allow-origin" not in response.headers:
+            if origin in settings.CORS_ORIGINS or re.match(r"^https?://(localhost|127\.0\.0\.1)(:\d+)?$", origin):
+                response.headers["Access-Control-Allow-Origin"] = origin
+                response.headers["Access-Control-Allow-Credentials"] = "true"
+                response.headers["Access-Control-Allow-Methods"] = "GET, POST, PUT, DELETE, OPTIONS, PATCH"
+                response.headers["Access-Control-Allow-Headers"] = "*"
+        return response
+
     # Register standardized error handlers
     app.add_exception_handler(LungVisionException, lungvision_exception_handler)
+    app.add_exception_handler(StarletteHTTPException, http_exception_handler)
+    app.add_exception_handler(RequestValidationError, validation_exception_handler)
     app.add_exception_handler(Exception, generic_exception_handler)
 
     # Mount v1 API routes

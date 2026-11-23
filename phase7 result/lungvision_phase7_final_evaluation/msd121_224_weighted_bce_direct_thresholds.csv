@@ -1,0 +1,7 @@
+experiment_id,label,selected_threshold,validation_f1_at_threshold
+msd121_224_weighted_bce_direct,Cardiomegaly,0.87,0.29102167182662536
+msd121_224_weighted_bce_direct,Edema,0.9400000000000001,0.2242562929061785
+msd121_224_weighted_bce_direct,Consolidation,0.79,0.19367991845056065
+msd121_224_weighted_bce_direct,Pneumonia,0.55,0.07076755579749591
+msd121_224_weighted_bce_direct,Atelectasis,0.67,0.3679958300755799
+msd121_224_weighted_bce_direct,Pneumothorax,0.77,0.2466189339697693

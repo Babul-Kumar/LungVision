@@ -1,0 +1,5 @@
+{
+  "summary": "Comprehensive Cardiomegaly Error Analysis Report. Evaluates the 72.68% prediction, establishes provenance of test/Cardiomegaly.jpg as an unverified case study, benchmarks the frozen model on NIH validation data (13,501 images, 4,202 patients), provides confusion matrices and calibration curves, and proves mathematically why threshold 0.87 was chosen (PPV in [0.70, 0.87) is only 6.12%, with 93.88% false alarms).",
+  "updatedAt": "2026-11-22T08:36:50.604700800Z",
+  "userFacing": true
+}

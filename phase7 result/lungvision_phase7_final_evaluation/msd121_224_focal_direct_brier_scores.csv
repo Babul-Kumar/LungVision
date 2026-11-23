@@ -1,0 +1,7 @@
+experiment_id,label,brier_score
+msd121_224_focal_direct,Cardiomegaly,0.07638732476105553
+msd121_224_focal_direct,Edema,0.07095095846788886
+msd121_224_focal_direct,Consolidation,0.1623536699131226
+msd121_224_focal_direct,Pneumonia,0.11350364193205878
+msd121_224_focal_direct,Atelectasis,0.1951416946876256
+msd121_224_focal_direct,Pneumothorax,0.12444271132227387

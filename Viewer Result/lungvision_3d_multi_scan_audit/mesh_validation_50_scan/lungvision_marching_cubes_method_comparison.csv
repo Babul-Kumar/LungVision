@@ -1,0 +1,3 @@
+method,vertices,faces,watertight,winding_consistent,boundary_edges,nonmanifold_edges,components,mesh_volume
+lewiner,150609,301386,False,True,0,12,11,926144.8217431704
+lorensen,150578,301116,True,True,0,0,14,926114.6766940752

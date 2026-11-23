@@ -1,0 +1,2 @@
+series_uid,label,primary_method,fallback_method,primary_watertight,fallback_watertight,fallback_winding_consistent,fallback_boundary_edges,fallback_nonmanifold_edges,fallback_components,voxel_volume_ml,fallback_mesh_volume_ml,fallback_volume_difference_pct,fallback_accepted
+1.3.6.1.4.1.14519.5.2.1.6279.6001.104562737760173137525888934217,3,lewiner,lorensen,False,True,True,0,0,14,926.4672589302063,926.1146766940752,0.03805663208629711,True

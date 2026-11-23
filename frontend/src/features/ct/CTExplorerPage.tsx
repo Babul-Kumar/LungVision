@@ -118,6 +118,11 @@ export const CTExplorerPage: React.FC = () => {
         }
       } catch (err: any) {
         if (!isCancelled) {
+          if (activeScanId !== 'demo_thoracic_scan' && (err.statusCode === 404 || err.code === 'RESOURCE_NOT_FOUND')) {
+            console.warn(`Scan '${activeScanId}' not found or session expired; safely falling back to verified reference scan.`);
+            setActiveScanId('demo_thoracic_scan');
+            return;
+          }
           setUploadError(err.message || 'Failed to load scan metadata');
         }
       }

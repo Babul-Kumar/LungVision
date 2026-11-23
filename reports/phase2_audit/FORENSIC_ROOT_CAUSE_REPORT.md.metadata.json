@@ -1,0 +1,5 @@
+{
+  "summary": "Forensic root-cause report for LungVision AI covering model routing, preprocessing, checkpoint verification, threshold provenance, calibration bugs, and frontend rendering correctness.",
+  "updatedAt": "2026-11-22T08:13:27.531198500Z",
+  "userFacing": true
+}

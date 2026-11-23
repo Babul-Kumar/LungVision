@@ -1,0 +1,5 @@
+{
+  "summary": "Deliverable D — CODE_CHANGES.md. Documents all source-code modifications made during the forensic investigation: BUG-002 fix (authoritative is_positive flag in xray_service.py), BUG-001 documentation (calibrated_probabilities passthrough comment), schema description correction in schemas/xray.py, and the new regression test file. Includes before/after diffs, associated test IDs, files NOT modified, root-cause determination, and governance compliance checklist.",
+  "updatedAt": "2026-11-22T08:19:44.203997200Z",
+  "userFacing": true
+}

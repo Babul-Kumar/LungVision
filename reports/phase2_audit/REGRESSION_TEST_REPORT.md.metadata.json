@@ -1,0 +1,5 @@
+{
+  "summary": "Regression Test Report — LungVision AI forensic investigation. Contains the full pytest test file (test_forensic_regression.py) with 21 test cases covering model routing, preprocessing, checkpoint SHA-256, forward-pass determinism, threshold provenance, predicted-label consistency, non-finite guard, fail-closed routing, and BUG-001/BUG-002 regression guards. ACTUAL execution results recorded: 21/21 passed on Python 3.14.7, pytest 8.3.5, 2026-11-22.",
+  "updatedAt": "2026-11-22T08:21:41.256312400Z",
+  "userFacing": true
+}

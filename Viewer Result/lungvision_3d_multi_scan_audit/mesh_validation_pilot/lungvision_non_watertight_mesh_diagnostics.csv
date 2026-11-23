@@ -1,0 +1,4 @@
+series_uid,label,watertight,winding_consistent,touches_volume_boundary,boundary_edges,nonmanifold_edges,mesh_components,euler_number,vertices,faces
+1.3.6.1.4.1.14519.5.2.1.6279.6001.108197895896446896160048741492,3,False,True,True,96,0,1,-5,148985,297884
+1.3.6.1.4.1.14519.5.2.1.6279.6001.122763913896761494371822656720,3,False,True,True,680,0,1,-4,201790,402908
+1.3.6.1.4.1.14519.5.2.1.6279.6001.126121460017257137098781143514,3,False,True,True,44,0,2,-1,239538,479034

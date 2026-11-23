@@ -3,6 +3,7 @@ from typing import Any, Dict, List, Optional, Tuple
 import numpy as np
 from skimage.measure import marching_cubes
 import trimesh
+from backend.app.core.errors import LungVisionException
 from backend.app.core.logging import logger
 from backend.app.services.ct.geometry import voxel_zyx_to_physical
 from backend.app.services.ct.loader import CTVolume
@@ -10,6 +11,78 @@ from backend.app.services.ct.loader import CTVolume
 
 class CTMeshService:
     """Extracts, transforms, validates, and exports 3D anatomical surface meshes."""
+
+    @classmethod
+    def auto_segment_volume(cls, volume: CTVolume) -> np.ndarray:
+        """Automatically generates multi-label lung segmentation mask when none is supplied with CT upload."""
+        if volume.mask_array is not None:
+            return volume.mask_array
+
+        if volume.ct_array is None or volume.ct_array.size == 0:
+            raise LungVisionException(
+                f"CT volume '{volume.scan_id}' has no voxel data.",
+                error_code="EMPTY_VOLUME_DATA",
+                status_code=400
+            )
+
+        ct = volume.ct_array
+        z_dim, y_dim, x_dim = ct.shape
+        mask = np.zeros_like(ct, dtype=np.uint8)
+
+        # 1. Primary: SimpleITK air-lung thresholding and connected component labeling
+        try:
+            import SimpleITK as sitk
+            img = sitk.GetImageFromArray(ct)
+            img.SetSpacing(volume.spacing_xyz)
+            img.SetOrigin(volume.origin_xyz)
+            img.SetDirection(volume.direction_matrix.flatten())
+
+            # Binary threshold for lung parenchymal attenuation (-1024 HU to -380 HU)
+            air = sitk.BinaryThreshold(img, lowerThreshold=-1024, upperThreshold=-380, insideValue=1, outsideValue=0)
+            cc = sitk.ConnectedComponent(air)
+            relabeled = sitk.RelabelComponent(cc)
+
+            stats = sitk.LabelShapeStatisticsImageFilter()
+            stats.Execute(relabeled)
+            labels = stats.GetLabels()
+            arr = sitk.GetArrayFromImage(relabeled)
+
+            # Label 1 is ambient air outside body.
+            # Candidate lung components have > 2,000 voxels inside body
+            candidates = [l for l in labels if l > 1 and stats.GetNumberOfPixels(l) > 2000]
+
+            if candidates:
+                mid_x = volume.origin_xyz[0] + (x_dim / 2.0) * volume.spacing_xyz[0]
+                for l in candidates:
+                    c = stats.GetCentroid(l)
+                    # Label 4 = Right Lung (anatomical right, typically x < mid_x)
+                    # Label 3 = Left Lung (anatomical left, typically x >= mid_x)
+                    lbl = 4 if c[0] < mid_x else 3
+                    mask[arr == l] = lbl
+
+                volume.mask_array = mask
+                volume.labels = sorted([int(v) for v in np.unique(mask) if v > 0])
+                logger.info(f"Auto-segmented lungs for scan '{volume.scan_id}': labels={volume.labels}")
+                return mask
+        except Exception as sitk_err:
+            logger.warning(f"SimpleITK auto-segmentation failed for {volume.scan_id}: {sitk_err}. Falling back to NumPy.")
+
+        # 2. Fallback: Fast NumPy-based lung thresholding
+        lung_hu = (ct >= -1000) & (ct <= -380)
+        margin_y = max(int(y_dim * 0.06), 1)
+        margin_x = max(int(x_dim * 0.06), 1)
+        interior = np.zeros_like(lung_hu, dtype=bool)
+        interior[:, margin_y:y_dim - margin_y, margin_x:x_dim - margin_x] = True
+
+        candidate_voxels = lung_hu & interior
+        mid_x_idx = x_dim // 2
+        mask[candidate_voxels & (np.arange(x_dim)[None, None, :] < mid_x_idx)] = 4
+        mask[candidate_voxels & (np.arange(x_dim)[None, None, :] >= mid_x_idx)] = 3
+
+        volume.mask_array = mask
+        volume.labels = sorted([int(v) for v in np.unique(mask) if v > 0])
+        logger.info(f"NumPy fallback segmented lungs for scan '{volume.scan_id}': labels={volume.labels}")
+        return mask
 
     @classmethod
     def extract_mesh_for_structure(
@@ -24,7 +97,17 @@ class CTMeshService:
         Implements boundary padding (Cell 44) to prevent open boundary non-manifold edges.
         """
         if volume.mask_array is None:
-            raise ValueError(f"CT volume '{volume.scan_id}' has no segmentation mask available for mesh extraction.")
+            try:
+                cls.auto_segment_volume(volume)
+            except Exception as e:
+                logger.warning(f"Could not auto-segment CT volume '{volume.scan_id}': {e}")
+
+        if volume.mask_array is None:
+            raise LungVisionException(
+                f"CT volume '{volume.scan_id}' has no segmentation mask available for mesh extraction.",
+                error_code="SEGMENTATION_NOT_AVAILABLE",
+                status_code=400
+            )
 
         mask = volume.mask_array
         structure_lower = structure.lower()
@@ -304,6 +387,15 @@ class CTMeshService:
         annotations: Optional[List[Dict[str, Any]]] = None
     ) -> str:
         """Serializes 3D mesh vertices and triangle faces into standard Wavefront OBJ format."""
+        if len(vertices) == 0:
+            lines = [
+                f"# LungVision AI 3D Mesh Export",
+                f"# Structure: {structure_name}",
+                f"# Vertices: 0 | Faces: 0",
+                f"o {structure_name}"
+            ]
+            return "\n".join(lines)
+
         lines = [
             f"# LungVision AI 3D Mesh Export",
             f"# Structure: {structure_name}",
@@ -322,6 +414,42 @@ class CTMeshService:
         # Optional 3D nodule marker annotations as points
         if annotations:
             lines.append(f"o nodule_annotations")
+            for ann in annotations:
+                if ann.get("inside_volume", False):
+                    x = ann.get("coordX_mm", 0.0)
+                    y = ann.get("coordY_mm", 0.0)
+                    z = ann.get("coordZ_mm", 0.0)
+                    lines.append(f"v {x:.4f} {y:.4f} {z:.4f}  # Nodule: {ann.get('nodule_id', '')}")
+
+        return "\n".join(lines)
+
+
+    @classmethod
+    def format_multi_structure_obj(
+        cls,
+        structures: List[Tuple[str, np.ndarray, np.ndarray]],
+        annotations: Optional[List[Dict[str, Any]]] = None
+    ) -> str:
+        """Serializes multiple anatomical structures (e.g. Lung_3, Lung_4) into a unified multi-object OBJ."""
+        lines = [
+            "# LungVision AI Multi-Structure 3D Mesh Export",
+            f"# Structures: {', '.join(s[0] for s in structures)}"
+        ]
+        vertex_offset = 0
+
+        for name, verts, faces in structures:
+            if len(verts) == 0 or len(faces) == 0:
+                continue
+            lines.append(f"o {name}")
+            for v in verts:
+                lines.append(f"v {v[0]:.4f} {v[1]:.4f} {v[2]:.4f}")
+            for f in faces:
+                lines.append(f"f {int(f[0] + 1 + vertex_offset)} {int(f[1] + 1 + vertex_offset)} {int(f[2] + 1 + vertex_offset)}")
+            vertex_offset += len(verts)
+
+        # Optional 3D nodule marker annotations as points
+        if annotations:
+            lines.append("o nodule_annotations")
             for ann in annotations:
                 if ann.get("inside_volume", False):
                     x = ann.get("coordX_mm", 0.0)

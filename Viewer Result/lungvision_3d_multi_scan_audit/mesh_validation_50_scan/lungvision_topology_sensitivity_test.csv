@@ -1,0 +1,4 @@
+variant,voxels,voxel_volume_ml,mesh_volume_ml,volume_difference_pct,vertices,faces,components,watertight,winding_consistent,boundary_edges,nonmanifold_edges
+Original mask,1344597,926.4672589302063,926.1448217431704,0.034802869062878196,150609,301386,11,False,True,0,12
+Largest 26-connected component,1344585,926.458990573883,926.1394243439039,0.03449329470926804,150569,301314,9,False,True,0,12
+Components >=100 voxels,1344585,926.458990573883,926.1394243439039,0.03449329470926804,150569,301314,9,False,True,0,12

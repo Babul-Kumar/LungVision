@@ -1,0 +1,5 @@
+{
+  "summary": "Phase 2 Live Inference Verification Report. Contains complete empirical comparison between Path A (Live API), Path B (Production Engine), and Path C (Standalone Reference) on the exact problematic image (test/Cardiomegaly.jpg). Includes bitwise identical preprocessing tensor stats (max diff 0.00e+00), logit differences (<4.6e-7), probability differences (<4.7e-5), 100% label concordance, and full image integrity audit.",
+  "updatedAt": "2026-11-22T08:36:11.452771200Z",
+  "userFacing": true
+}

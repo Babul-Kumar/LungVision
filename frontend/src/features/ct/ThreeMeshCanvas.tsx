@@ -46,6 +46,7 @@ export const ThreeMeshCanvas: React.FC<ThreeMeshCanvasProps> = ({
   const noduleGroupRef = useRef<THREE.Group | null>(null);
   const animFrameIdRef = useRef<number | null>(null);
   const isAutoRotatingRef = useRef(false);
+  const cameraDistRef = useRef<number>(450);
 
   // Sync ref with state for animation loop
   useEffect(() => {
@@ -85,9 +86,9 @@ export const ThreeMeshCanvas: React.FC<ThreeMeshCanvasProps> = ({
     scene.background = new THREE.Color(0x160a28);
     sceneRef.current = scene;
 
-    // Camera
-    const camera = new THREE.PerspectiveCamera(45, width / height, 1, 5000);
-    camera.position.set(0, -450, 200); // Standard anterior-oblique view
+    // Camera with broad clinical view bounds
+    const camera = new THREE.PerspectiveCamera(45, width / height, 1, 25000);
+    camera.position.set(0, -550, 250); // Standard anterior-oblique view
     camera.up.set(0, 0, 1); // Z-axis pointing up (anatomical craniocaudal)
     cameraRef.current = camera;
 
@@ -100,7 +101,7 @@ export const ThreeMeshCanvas: React.FC<ThreeMeshCanvasProps> = ({
     renderer.setSize(width, height);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.1;
+    renderer.toneMappingExposure = 1.15;
     rendererRef.current = renderer;
 
     container.appendChild(renderer.domElement);
@@ -109,25 +110,29 @@ export const ThreeMeshCanvas: React.FC<ThreeMeshCanvasProps> = ({
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
     controls.dampingFactor = 0.05;
-    controls.maxDistance = 2000;
-    controls.minDistance = 50;
+    controls.maxDistance = 15000;
+    controls.minDistance = 20;
+    controls.target.set(0, 0, 0);
     controls.addEventListener('change', updateViewLabel);
     controlsRef.current = controls;
 
-    // Lights: balanced 3-point clinical lighting with warm amber key & platinum rim
-    const ambientLight = new THREE.AmbientLight(0xffffff, 0.75);
+    // Studio Lighting Rig for medical anatomical rendering
+    const hemiLight = new THREE.HemisphereLight(0xfffbeb, 0x160a28, 0.75);
+    scene.add(hemiLight);
+
+    const ambientLight = new THREE.AmbientLight(0xffffff, 0.80);
     scene.add(ambientLight);
 
     const dirLight1 = new THREE.DirectionalLight(0xfffbeb, 1.25);
-    dirLight1.position.set(200, -350, 400);
+    dirLight1.position.set(300, -500, 500);
     scene.add(dirLight1);
 
-    const dirLight2 = new THREE.DirectionalLight(0xe2e8f0, 0.9);
-    dirLight2.position.set(-200, 350, -200);
+    const dirLight2 = new THREE.DirectionalLight(0xe2e8f0, 0.85);
+    dirLight2.position.set(-300, 500, -250);
     scene.add(dirLight2);
 
-    const rimLight = new THREE.DirectionalLight(0xf59e0b, 0.55);
-    rimLight.position.set(0, 400, 250);
+    const rimLight = new THREE.DirectionalLight(0xf59e0b, 0.65);
+    rimLight.position.set(0, 500, 350);
     scene.add(rimLight);
 
     // Root group for anatomical registration & shared rotation

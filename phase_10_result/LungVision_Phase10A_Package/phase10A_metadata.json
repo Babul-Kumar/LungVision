@@ -1,0 +1,68 @@
+{
+    "project": "LungVision AI",
+    "phase": "Phase 10A",
+    "experiment": "Sensitivity-focused multi-dataset fine-tuning",
+    "created_utc": "2026-11-22T20:19:31.727889+00:00",
+    "architecture": "Phase7MultiScaleDenseNet121",
+    "labels": [
+        "Cardiomegaly",
+        "Edema",
+        "Consolidation",
+        "Pneumonia",
+        "Atelectasis",
+        "Pneumothorax"
+    ],
+    "image_size": 224,
+    "preprocessing": {
+        "color": "RGB",
+        "resize": "Direct bilinear resize to 224x224",
+        "normalization": {
+            "mean": [
+                0.485,
+                0.456,
+                0.406
+            ],
+            "std": [
+                0.229,
+                0.224,
+                0.225
+            ]
+        }
+    },
+    "training": {
+        "optimizer": "AdamW",
+        "learning_rate": 1e-05,
+        "weight_decay": 0.0001,
+        "batch_size": 8,
+        "gradient_accumulation": 2,
+        "effective_batch_size": 16,
+        "samples_per_epoch": 24000,
+        "maximum_epochs": 8,
+        "loss": "Per-class masked weighted BCE",
+        "seed": 42
+    },
+    "datasets": {
+        "NIH": "Patient-level split from Phase 7 training partition",
+        "CheXpert": "Patient-level split from CheXpert training partition"
+    },
+    "source_checkpoint": {
+        "filename": "msd121_224_weighted_bce_direct.pth",
+        "sha256": "7dc735ee00d9e57ece14cd33f2bdbd1e7fd226adca41cdb692ba0af2a33a9b23"
+    },
+    "best_model": {
+        "epoch": 8,
+        "best_validation_macro_auroc": 0.9521830541546055
+    },
+    "latest_model": {
+        "completed_epoch": 8
+    },
+    "environment": {
+        "python": "3.13.16",
+        "pytorch": "2.11.0+cu130",
+        "torchvision": "0.26.0+cu130",
+        "cuda": "13.0",
+        "gpu": "Tesla T4"
+    },
+    "history_entries": 8,
+    "important_note": "Research-use-only experiment. Not validated for clinical diagnosis."
+}

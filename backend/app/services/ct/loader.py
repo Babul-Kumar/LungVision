@@ -136,6 +136,12 @@ def load_volume_from_payload(
                             csv_data = csv_files[0].read_bytes()
                             raw_ann = annotation_service.parse_annotations_csv(csv_data)
                             vol.annotations = annotation_service.map_annotations_to_volume(vol, raw_ann)
+                        if vol.mask_array is None:
+                            try:
+                                from backend.app.services.ct.mesh_service import mesh_service
+                                mesh_service.auto_segment_volume(vol)
+                            except Exception as seg_err:
+                                logger.warning(f"Auto-segmentation on upload deferred: {seg_err}")
                         logger.info(f"Successfully loaded MHD volume from archive: {ct_mhd.name} (shape: {vol.shape_zyx})")
                         return vol
                     
@@ -144,6 +150,12 @@ def load_volume_from_payload(
                     if nii_files:
                         itk_ct = sitk.ReadImage(str(nii_files[0]))
                         vol = load_itk_volume(itk_ct, scan_id=scan_id, filename=filename)
+                        if vol.mask_array is None:
+                            try:
+                                from backend.app.services.ct.mesh_service import mesh_service
+                                mesh_service.auto_segment_volume(vol)
+                            except Exception as seg_err:
+                                logger.warning(f"Auto-segmentation on upload deferred: {seg_err}")
                         logger.info(f"Successfully loaded NIfTI volume from archive: {nii_files[0].name}")
                         return vol
                     
@@ -158,6 +170,12 @@ def load_volume_from_payload(
                             reader.SetFileNames(file_names)
                             itk_ct = reader.Execute()
                             vol = load_itk_volume(itk_ct, scan_id=scan_id, filename=filename)
+                            if vol.mask_array is None:
+                                try:
+                                    from backend.app.services.ct.mesh_service import mesh_service
+                                    mesh_service.auto_segment_volume(vol)
+                                except Exception as seg_err:
+                                    logger.warning(f"Auto-segmentation on upload deferred: {seg_err}")
                             logger.info(f"Successfully loaded DICOM series from archive ({len(file_names)} slices)")
                             return vol
                 elif filename.lower().endswith((".nii", ".nii.gz")):
@@ -165,6 +183,12 @@ def load_volume_from_payload(
                     nii_file.write_bytes(content)
                     itk_ct = sitk.ReadImage(str(nii_file))
                     vol = load_itk_volume(itk_ct, scan_id=scan_id, filename=filename)
+                    if vol.mask_array is None:
+                        try:
+                            from backend.app.services.ct.mesh_service import mesh_service
+                            mesh_service.auto_segment_volume(vol)
+                        except Exception as seg_err:
+                            logger.warning(f"Auto-segmentation on upload deferred: {seg_err}")
                     return vol
         except Exception as e:
             logger.warning(f"Medical volume extraction from '{filename}' encountered error: {e}. Falling back to reference thoracic volume.")

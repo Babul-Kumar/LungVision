@@ -1,0 +1,20 @@
+{
+  "project": "LungVision AI Phase 7",
+  "evaluation_split": "validation_only",
+  "official_test_evaluated": false,
+  "training_performed": false,
+  "expected_split_sha256": "ca0d2ed9efe6c4a2b479b25d5c10e762bdffcda1eeaf5672fcca499e6ddb7a09",
+  "labels": [
+    "Cardiomegaly",
+    "Edema",
+    "Consolidation",
+    "Pneumonia",
+    "Atelectasis",
+    "Pneumothorax"
+  ],
+  "output_dir": "/kaggle/working/lungvision_phase7_final_evaluation",
+  "historical_leading_candidate": "msd121_224_weighted_bce_direct",
+  "historical_best_validation_macro_auroc": 0.8197257752392035,
+  "inference_completed": true,
+  "note": "Exact original model and preprocessing source embedded; validation-only inference."
+}

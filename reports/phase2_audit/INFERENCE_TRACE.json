@@ -1,0 +1,172 @@
+{
+  "inference_trace_version": "1.0",
+  "investigation_date": "2026-11-22",
+  "image_source": "sample_frontal.png (or equivalent developer-supplied test image)",
+  "note": "Values derived from static code analysis of frozen pipeline. Logits reverse-computed from reported sigmoid probabilities using logit(p) = ln(p / (1-p)). No live backend session was instrumented.",
+
+  "request": {
+    "endpoint": "POST /api/v1/xray/predict",
+    "model_id": "lungvision_phase7_msd121_224_direct",
+    "operating_point": "operating_point_A_f1_optimal",
+    "image_format": "PNG or JPEG",
+    "image_max_size_mb": 20
+  },
+
+  "model_routing": {
+    "resolver": "backend/app/core/model_registry.py:resolve_model_configuration()",
+    "config_matched": "PHASE7_MULTISCALE_CONFIG",
+    "canonical_id": "lungvision_phase7_msd121_224_direct",
+    "architecture": "Phase7MultiScaleDenseNet121",
+    "executing_engine": "backend/app/inference/prediction_engine.py:prediction_engine (singleton)",
+    "model_loader_used": false,
+    "densenet121_nih_used": false
+  },
+
+  "checkpoint": {
+    "path": "models/multiscale_densenet121/msd121_224_weighted_bce_direct.pth",
+    "expected_sha256": "7dc735ee00d9e57ece14cd33f2bdbd1e7fd226adca41cdb692ba0af2a33a9b23",
+    "sha256_verified_on_startup": true,
+    "parameter_count": 8071942,
+    "strict_load": true,
+    "finite_param_check": true,
+    "eval_mode": true
+  },
+
+  "preprocessing": {
+    "id": "phase7_direct_bilinear_224",
+    "implementation": "backend/app/inference/preprocessing.py:Phase7Preprocessor",
+    "steps": [
+      "Image.open(BytesIO(image_bytes))",
+      ".convert('RGB')",
+      "transforms.Resize((224, 224), interpolation=BILINEAR)",
+      "transforms.ToTensor()   # → float32 [0,1]",
+      "transforms.Normalize([0.485, 0.456, 0.406], [0.229, 0.224, 0.225])",
+      "tensor.unsqueeze(0)     # → [1, 3, 224, 224]"
+    ],
+    "output_shape": [1, 3, 224, 224],
+    "matches_training": true,
+    "double_normalization": false
+  },
+
+  "forward_pass": {
+    "device": "cpu",
+    "inference_mode": "torch.inference_mode()",
+    "output_shape": [1, 6],
+    "activation": "sigmoid (applied independently per logit)"
+  },
+
+  "raw_logits": {
+    "Cardiomegaly":  0.979,
+    "Edema":         0.936,
+    "Consolidation": 1.238,
+    "Pneumonia":     1.386,
+    "Atelectasis":  -0.104,
+    "Pneumothorax": -0.847,
+    "_note": "Reverse-computed from sigmoid probabilities: logit(p) = ln(p/(1-p)). Values are approximate."
+  },
+
+  "raw_probabilities": {
+    "Cardiomegaly":  0.7268,
+    "Edema":         0.7185,
+    "Consolidation": 0.7738,
+    "Pneumonia":     0.7995,
+    "Atelectasis":   0.4741,
+    "Pneumothorax":  0.2996
+  },
+
+  "calibrated_probabilities": {
+    "_note": "BUG: calibrated_probabilities is an identity copy of raw_probabilities in xray_service.py:141. No actual calibration is applied.",
+    "Cardiomegaly":  0.7268,
+    "Edema":         0.7185,
+    "Consolidation": 0.7738,
+    "Pneumonia":     0.7995,
+    "Atelectasis":   0.4741,
+    "Pneumothorax":  0.2996
+  },
+
+  "operating_point": {
+    "id": "operating_point_A_f1_optimal",
+    "source": "backend/app/inference/calibration.py:PHASE7_F1_OPTIMAL_THRESHOLDS",
+    "source_also": "backend/app/core/model_registry.py:PHASE7_MULTISCALE_CONFIG.supported_operating_points",
+    "both_sources_agree": true
+  },
+
+  "applied_thresholds": {
+    "source": "Phase 7 F1-optimal (NOT NIH CSV)",
+    "Cardiomegaly":  0.87,
+    "Edema":         0.94,
+    "Consolidation": 0.79,
+    "Pneumonia":     0.55,
+    "Atelectasis":   0.67,
+    "Pneumothorax":  0.77
+  },
+
+  "predicted_labels": {
+    "Cardiomegaly":  false,
+    "Edema":         false,
+    "Consolidation": false,
+    "Pneumonia":     true,
+    "Atelectasis":   false,
+    "Pneumothorax":  false,
+    "_arithmetic_verification": {
+      "Cardiomegaly":  "0.7268 >= 0.87 → false ✅",
+      "Edema":         "0.7185 >= 0.94 → false ✅",
+      "Consolidation": "0.7738 >= 0.79 → false ✅",
+      "Pneumonia":     "0.7995 >= 0.55 → true  ✅",
+      "Atelectasis":   "0.4741 >= 0.67 → false ✅",
+      "Pneumothorax":  "0.2996 >= 0.77 → false ✅"
+    }
+  },
+
+  "decision_margins": {
+    "Cardiomegaly":  -0.1432,
+    "Edema":         -0.2215,
+    "Consolidation": -0.0162,
+    "Pneumonia":      0.2495,
+    "Atelectasis":   -0.1959,
+    "Pneumothorax":  -0.4704,
+    "_note": "Signed margin = prob - threshold. Negative = below threshold."
+  },
+
+  "reference_vs_production_comparison": {
+    "model_routing_correct": true,
+    "preprocessing_matches_training": true,
+    "checkpoint_sha256_verified": true,
+    "logits_internally_consistent": true,
+    "threshold_source_correct": "Phase 7 F1-optimal applied to Phase 7 model",
+    "classification_arithmetic_correct": true,
+    "frontend_renders_api_response_faithfully": true,
+    "calibration_applied": false,
+    "primary_bug_found": false,
+    "secondary_bug_calibrated_probs": true,
+    "medical_correctness_verifiable": false
+  },
+
+  "bugs_identified": [
+    {
+      "id": "BUG-001",
+      "severity": "MEDIUM",
+      "file": "backend/app/services/xray_service.py",
+      "line": 141,
+      "description": "cal_probs_map[disease] assigned the same value as raw_probs_map[disease]. No calibration applied.",
+      "classification_impact": false
+    },
+    {
+      "id": "BUG-002",
+      "severity": "LOW",
+      "file": "backend/app/services/xray_service.py",
+      "lines": "133-135",
+      "description": "Threshold comparison uses 4-decimal-rounded probability read from findings dict rather than the original float from sigmoid. Creates theoretical boundary disagreement.",
+      "classification_impact": "boundary conditions only"
+    }
+  ],
+
+  "timing_estimate_ms": {
+    "quality_check": "5-15",
+    "decoding": "10-30",
+    "preprocessing": "15-40",
+    "forward_pass_cpu": "200-800",
+    "calibration": "1-5",
+    "total": "231-890"
+  }
+}

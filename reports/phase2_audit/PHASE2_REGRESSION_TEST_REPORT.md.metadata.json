@@ -1,0 +1,5 @@
+{
+  "summary": "Phase 2 Regression Test Report. Documents the execution of the 22-test forensic regression suite in backend/tests/test_forensic_regression.py. All 22 tests executed and passed (100% pass rate in 3.66s on Python 3.14.7). Covers checkpoint SHA-256 integrity, model routing, preprocessing reference parity, determinism, F1-optimal and Youden operating points, non-finite guards, temperature scaling calibration (TC-BUG-01), authoritative decision preservation (TC-BUG-02), and strict isolation of NIH CSV thresholds from Phase 7 (TC-BUG-03).",
+  "updatedAt": "2026-11-22T08:37:14.380594900Z",
+  "userFacing": true
+}

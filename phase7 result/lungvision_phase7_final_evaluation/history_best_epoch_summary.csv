@@ -1,0 +1,5 @@
+experiment_id,history_best_auroc,history_best_epoch,history_rows,best_val_loss
+msd121_224_weighted_bce_direct,0.8197257752392035,4,7,1.1338514553848067
+msd121_224_weighted_bce_letterbox,0.8189340559809836,4,7,1.1154779264480306
+msd121_224_focal_direct,0.8143518440153699,5,8,0.2886705961450631
+msd121_512_weighted_bce_direct,0.7785675053084589,4,5,2.7747343833953595

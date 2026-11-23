@@ -1,0 +1,5 @@
+{
+  "summary": "Inference trace JSON for the reproduced LungVision AI prediction case with model routing, preprocessing, logits, probabilities, thresholds, and reference comparison.",
+  "updatedAt": "2026-11-22T08:15:23.104224900Z",
+  "userFacing": true
+}

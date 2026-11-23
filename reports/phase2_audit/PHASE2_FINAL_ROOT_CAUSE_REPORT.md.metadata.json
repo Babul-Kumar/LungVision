@@ -1,0 +1,5 @@
+{
+  "summary": "Phase 2 Final Root-Cause Investigation Report. The definitive forensic document resolving the LungVision AI Cardiomegaly failure investigation. Synthesizes live inference verification (Path A, B, C bitwise matching), Cardiomegaly error analysis, threshold and calibration validation on 13,501 images, CheXpert external validation, layer-by-layer root-cause verdict table, and actionable retraining roadmap without modifying frozen checkpoints.",
+  "updatedAt": "2026-11-22T08:38:23.759982300Z",
+  "userFacing": true
+}

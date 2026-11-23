@@ -1,7 +1,28 @@
+import re
 from datetime import datetime, timezone
 from typing import Any, Dict, Optional
 from fastapi import Request, status
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from starlette.exceptions import HTTPException as StarletteHTTPException
+
+from backend.app.config import settings
+
+
+def inject_cors_headers(request: Request, response: JSONResponse) -> JSONResponse:
+    """Guarantees CORS headers on exception responses regardless of middleware short-circuiting."""
+    origin = request.headers.get("origin")
+    if origin:
+        is_allowed = (
+            origin in settings.CORS_ORIGINS
+            or bool(re.match(r"^https?://(localhost|127\.0\.0\.1)(:\d+)?$", origin))
+        )
+        if is_allowed:
+            response.headers["Access-Control-Allow-Origin"] = origin
+            response.headers["Access-Control-Allow-Credentials"] = "true"
+            response.headers["Access-Control-Allow-Methods"] = "GET, POST, PUT, DELETE, OPTIONS, PATCH"
+            response.headers["Access-Control-Allow-Headers"] = "*"
+    return response
 
 
 class LungVisionException(Exception):
@@ -68,8 +89,8 @@ class ResourceNotFoundError(LungVisionException):
 
 
 async def lungvision_exception_handler(request: Request, exc: LungVisionException) -> JSONResponse:
-    """Formats custom LungVision exceptions into standardized JSON responses."""
-    return JSONResponse(
+    """Formats custom LungVision exceptions into standardized JSON responses with CORS headers."""
+    resp = JSONResponse(
         status_code=exc.status_code,
         content={
             "error": {
@@ -81,11 +102,46 @@ async def lungvision_exception_handler(request: Request, exc: LungVisionExceptio
             }
         }
     )
+    return inject_cors_headers(request, resp)
+
+
+async def http_exception_handler(request: Request, exc: StarletteHTTPException) -> JSONResponse:
+    """Standardizes HTTP exceptions (404, 405, etc.) with RFC 7807 schema and CORS headers."""
+    resp = JSONResponse(
+        status_code=exc.status_code,
+        content={
+            "error": {
+                "code": f"HTTP_{exc.status_code}",
+                "message": str(exc.detail),
+                "timestamp": datetime.now(timezone.utc).isoformat(),
+                "path": request.url.path,
+                "details": {}
+            }
+        }
+    )
+    return inject_cors_headers(request, resp)
+
+
+async def validation_exception_handler(request: Request, exc: RequestValidationError) -> JSONResponse:
+    """Standardizes request validation exceptions (422) with RFC 7807 schema and CORS headers."""
+    resp = JSONResponse(
+        status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+        content={
+            "error": {
+                "code": "VALIDATION_ERROR",
+                "message": "The request payload failed schema validation.",
+                "timestamp": datetime.now(timezone.utc).isoformat(),
+                "path": request.url.path,
+                "details": {"errors": exc.errors()}
+            }
+        }
+    )
+    return inject_cors_headers(request, resp)
 
 
 async def generic_exception_handler(request: Request, exc: Exception) -> JSONResponse:
-    """Catch-all exception handler protecting against leaked stack traces."""
-    return JSONResponse(
+    """Catch-all exception handler protecting against leaked stack traces with CORS headers."""
+    resp = JSONResponse(
         status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
         content={
             "error": {
@@ -93,8 +149,10 @@ async def generic_exception_handler(request: Request, exc: Exception) -> JSONRes
                 "message": "An unexpected server error occurred during processing.",
                 "timestamp": datetime.now(timezone.utc).isoformat(),
                 "path": request.url.path,
-                "details": {"exception_type": type(exc).__name__}
+                "details": {"exception_type": type(exc).__name__, "detail": str(exc)}
             }
         }
     )
+    return inject_cors_headers(request, resp)
+
 

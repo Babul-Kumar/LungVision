@@ -1,0 +1,8 @@
+{
+    "README.txt": "c0ce8481aefcc053d7688ef39182b06f75b0f13a11e27b5604c2c9c892385f41",
+    "multiscale_densenet.py": "4b57d6f6b9c166bac0b2f5c704cef6162534f0f1fcad26c351c8891e5488429c",
+    "phase10A_best.pth": "cbea088f0420b6a92b75a5f6583bd472b67fb723e5cf81682f3cd9a96c30bb0e",
+    "phase10A_history.json": "8bf94878b452f4b5dbfc44f01e7bf6683da53fb8702c6c14a2c6315d7adaa3d3",
+    "phase10A_latest.pth": "6a3c1d996f27e108d936cd1d9bb096eca7bf2654773685c4330e8dee5186b8d7",
+    "phase10A_metadata.json": "53443717f977adf80965dd7308ee7bf0d7d06ec458a14b9bc11d2770e84a5149"
+}

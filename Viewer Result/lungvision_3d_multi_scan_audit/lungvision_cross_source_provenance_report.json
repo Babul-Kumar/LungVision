@@ -1,0 +1,19 @@
+{
+    "project": "LungVision AI",
+    "audit": "LUNA16 cross-source provenance verification",
+    "timestamp": "2026-11-19T09:31:13.396992",
+    "sources": [
+        "vafaeii/luna16",
+        "avc0706/luna16"
+    ],
+    "outlier_masks_compared": 44,
+    "identical_masks": 44,
+    "different_masks": 0,
+    "missing_sources": 0,
+    "voxel_identity_verified": true,
+    "limitations": [
+        "Cross-source identity does not establish anatomical correctness.",
+        "The original segmentation generation process has not been independently verified.",
+        "Expert-reviewed anatomical reference comparison remains pending."
+    ]
+}
