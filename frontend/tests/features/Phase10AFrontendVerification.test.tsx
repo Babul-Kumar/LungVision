@@ -6,57 +6,90 @@ import { xrayApi } from '@/services/api/xrayApi';
 
 vi.mock('@/services/api/xrayApi', () => ({
   xrayApi: {
+    orchestrateModels: vi.fn(),
     predictMultiLabel: vi.fn(),
     predictBinary: vi.fn(),
   },
 }));
 
-describe('Phase 10A Frontend Production Verification', () => {
-  const mockPhase10AResponse = {
-    success: true,
-    model: {
-      id: 'lungvision_phase10a_msd121_224_direct',
-      name: 'LungVision Phase 10A MultiScaleDenseNet121',
-      architecture: 'MultiScaleDenseNet121',
-      version: '10.1.0',
-      checkpoint_epoch: 8,
-      parameters: 8071942,
-      input_size: [224, 224, 3],
-      preprocessing: 'direct',
-      active_threshold_set: 'operating_point_A_f1_optimal',
+describe('Phase 10A Frontend Production Verification (LungVision 3.0 Automated)', () => {
+  const mockOrchestrationResponse = {
+    request_id: 'orch-req-001',
+    total_latency_ms: 125.0,
+    models_executed: 5,
+    models_succeeded: 5,
+    models_failed: 0,
+    model_results: {
+      lungvision_phase7_msd121_224_direct: {
+        model_id: 'lungvision_phase7_msd121_224_direct',
+        display_name: 'Phase 7 MultiScale (Baseline Default)',
+        architecture: 'MultiScaleDenseNet121',
+        parameters: 8071942,
+        checkpoint_sha256: '7dc735ee00d9e57ece14cd33f2bdbd1e7fd226adca41cdb692ba0af2a33a9b23',
+        status: 'SUCCESS',
+        latency_ms: 55.0,
+      },
+      lungvision_phase10a_msd121_224_direct: {
+        model_id: 'lungvision_phase10a_msd121_224_direct',
+        display_name: 'Phase 10A MultiScale (Fine-Tuned)',
+        architecture: 'MultiScaleDenseNet121',
+        parameters: 8071942,
+        checkpoint_sha256: 'cbea088f0420b6a92b75a5f6583bd472b67fb723e5cf81682f3cd9a96c30bb0e',
+        status: 'SUCCESS',
+        latency_ms: 58.0,
+      },
     },
-    predictions: {
-      Cardiomegaly: { probability: 0.7479, threshold: 0.87, experimental_flag: false },
-      Edema: { probability: 0.7185, threshold: 0.94, experimental_flag: false },
-      Consolidation: { probability: 0.7738, threshold: 0.79, experimental_flag: false },
-      Pneumonia: { probability: 0.7995, threshold: 0.55, experimental_flag: true },
-      Atelectasis: { probability: 0.4741, threshold: 0.67, experimental_flag: false },
-      Pneumothorax: { probability: 0.2996, threshold: 0.55, experimental_flag: false },
+    consensus_matrix: {
+      Cardiomegaly: {
+        disease: 'Cardiomegaly',
+        eligible_models_count: 3,
+        positive_models_count: 0,
+        agreement_score: 0.0,
+        mean_probability: 0.05,
+        consensus_status: 'CONCURRENCE_NEGATIVE',
+        contributing_models: {},
+        clinical_significance: 'NONE',
+        narrative_summary: 'Unanimous Negative',
+      },
+      Pneumonia: {
+        disease: 'Pneumonia',
+        eligible_models_count: 3,
+        positive_models_count: 2,
+        agreement_score: 0.67,
+        mean_probability: 0.79,
+        consensus_status: 'PRIMARY_CONSENSUS',
+        contributing_models: {},
+        clinical_significance: 'HIGH',
+        narrative_summary: 'Consensus Positive: Pneumonia detected',
+      },
     },
     summary: {
-      flagged_conditions_count: 1,
-      flagged_conditions: ['Pneumonia'],
-      highest_probability_disease: 'Pneumonia',
-      highest_probability_value: 0.7995,
+      primary_consensus_findings: ['Pneumonia'],
+      additional_findings: [],
+      disagreements: [],
+      concurrence_negatives: ['Cardiomegaly'],
+      normal_study_probability: 0.21,
+      overall_clinical_status: 'ALERT: 1 Primary Consensus Pathology Detected',
+      patient_friendly_summary: 'The AI analysis identified 1 condition that multiple independent screening models agreed on: Pneumonia.',
+      doctor_technical_summary: 'MULTI-MODEL SYNTHESIS: Primary Consensus: Pneumonia',
     },
-    inference_time_ms: 125.0,
-    disclaimer: 'This AI system is an experimental research prototype. Its outputs are not a medical diagnosis and must not be used independently for clinical decisions.',
-    timestamp: new Date().toISOString(),
+    disclaimer: 'This AI system is an experimental research prototype.',
   };
 
-  it('selects Phase 7 MultiScale as default baseline model with Phase 10A available', () => {
+  it('verifies automated screening workflow without manual model selection cards in standard view', () => {
     render(
       <BrowserRouter future={{ v7_relativeSplatPath: true, v7_startTransition: true }}>
         <XrayPage />
       </BrowserRouter>
     );
 
-    expect(screen.getByText('Phase 7 MultiScale')).toBeInTheDocument();
-    expect(screen.getByText('DEFAULT')).toBeInTheDocument();
-    expect(screen.getByText('Phase 10A MultiScale')).toBeInTheDocument();
-    expect(screen.getByText('FINE-TUNED')).toBeInTheDocument();
-    expect(screen.getByText('DenseNet121 NIH')).toBeInTheDocument();
-    expect(screen.getByText(/operating_point_A_f1_optimal/i)).toBeInTheDocument();
+    // Standard view renders automated AI screening card, NOT individual selection cards
+    expect(screen.getByText('Automated AI Screening System')).toBeInTheDocument();
+    expect(screen.getByText('Analyze Chest X-ray')).toBeInTheDocument();
+
+    // Verify manual selection prompts are NOT in the standard workflow
+    expect(screen.queryByText('Select 6-Disease Classifier:')).not.toBeInTheDocument();
+    expect(screen.queryByText('Analyze with Phase 7 MultiScale (Baseline)')).not.toBeInTheDocument();
   });
 
   it('displays the mandatory clinical research disclaimer banner', () => {
@@ -71,31 +104,30 @@ describe('Phase 10A Frontend Production Verification', () => {
     ).toBeInTheDocument();
   });
 
-  it('switches smoothly between Phase 10A, Phase 7, and DenseNet121 NIH', () => {
+  it('inspects Phase 10A and Phase 7 model specifications in Doctor Mode Advanced Details', () => {
     render(
       <BrowserRouter future={{ v7_relativeSplatPath: true, v7_startTransition: true }}>
         <XrayPage />
       </BrowserRouter>
     );
 
-    // Switch to Phase 7
-    const phase7Btn = screen.getByText('Phase 7 MultiScale');
-    fireEvent.click(phase7Btn);
-    expect(screen.getByText(/operating_point_A_f1_optimal/i)).toBeInTheDocument();
+    // Switch to Doctor View
+    const doctorBtn = screen.getByTitle('Switch to Doctor / Clinician View');
+    fireEvent.click(doctorBtn);
 
-    // Switch to DenseNet121
-    const denseNetBtn = screen.getByText('DenseNet121 NIH');
-    fireEvent.click(denseNetBtn);
-    expect(screen.getByText(/legacy_nih_default/i)).toBeInTheDocument();
+    // Open Advanced Details accordion
+    const accordionBtn = screen.getByText('Advanced Model & Inference Details');
+    fireEvent.click(accordionBtn);
 
-    // Switch back to Phase 10A
-    const phase10aBtn = screen.getByText('Phase 10A MultiScale');
-    fireEvent.click(phase10aBtn);
-    expect(screen.getByText(/operating_point_A_f1_optimal/i)).toBeInTheDocument();
+    // Both Phase 7 and Phase 10A are documented in the active inventory
+    expect(screen.getByText('Phase 7 MultiScale')).toBeInTheDocument();
+    expect(screen.getByText('Phase 10A MultiScale')).toBeInTheDocument();
+    expect(screen.getByText('AUROC: 0.9522')).toBeInTheDocument();
+    expect(screen.getByText('DenseNet121 NIH')).toBeInTheDocument();
   });
 
-  it('executes inference with Phase 10A and clears results on model switch', async () => {
-    (xrayApi.predictMultiLabel as any).mockResolvedValueOnce(mockPhase10AResponse);
+  it('executes automated multi-model inference and renders consensus findings', async () => {
+    (xrayApi.orchestrateModels as any).mockResolvedValueOnce(mockOrchestrationResponse);
 
     render(
       <BrowserRouter future={{ v7_relativeSplatPath: true, v7_startTransition: true }}>
@@ -107,22 +139,13 @@ describe('Phase 10A Frontend Production Verification', () => {
     const fileInput = screen.getByTestId('xray-file-input');
     fireEvent.change(fileInput, { target: { files: [file] } });
 
-    // Select Phase 10A
-    const phase10aBtn = screen.getByText('Phase 10A MultiScale');
-    fireEvent.click(phase10aBtn);
-
-    const analyzeBtn = screen.getByText(/Analyze with Phase 10A MultiScale/i);
+    // Clean, model-agnostic CTA
+    const analyzeBtn = screen.getByText('Analyze Chest X-ray');
     fireEvent.click(analyzeBtn);
 
     await waitFor(() => {
-      expect(screen.getByText('AI Analysis Completed')).toBeInTheDocument();
+      expect(xrayApi.orchestrateModels).toHaveBeenCalled();
+      expect(screen.getAllByText(/Pneumonia/i).length).toBeGreaterThan(0);
     });
-
-    // Switch to DenseNet121 NIH clears results immediately
-    const denseNetBtn = screen.getByText('DenseNet121 NIH');
-    fireEvent.click(denseNetBtn);
-
-    expect(screen.queryByText('AI Analysis Completed')).not.toBeInTheDocument();
-    expect(screen.getByText('No Patient Summary Available')).toBeInTheDocument();
   });
 });

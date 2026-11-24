@@ -7,6 +7,8 @@ import {
   UserCheck,
   Cpu,
   HelpCircle,
+  CheckCircle2,
+  AlertTriangle,
 } from 'lucide-react';
 import {
   CANONICAL_14_DISEASES,
@@ -16,6 +18,7 @@ import {
 import { Card } from '@/components/common/Card';
 import { Badge } from '@/components/common/Badge';
 import { Button } from '@/components/common/Button';
+import { useAppStore } from '@/store/useAppStore';
 
 interface ConsensusMatrixViewProps {
   result: XRayOrchestrationResponse;
@@ -28,7 +31,7 @@ export const ConsensusMatrixView: React.FC<ConsensusMatrixViewProps> = ({
   fileName,
   onOpenExplain,
 }) => {
-  const [viewMode, setViewMode] = useState<'doctor' | 'patient'>('doctor');
+  const { userExperienceMode, setUserExperienceMode } = useAppStore();
   const [showTechnicalDetails, setShowTechnicalDetails] = useState<boolean>(false);
 
   const { summary, consensus_matrix, model_results, total_latency_ms } = result;
@@ -39,6 +42,7 @@ export const ConsensusMatrixView: React.FC<ConsensusMatrixViewProps> = ({
 
   const primaryCount = summary.primary_consensus_findings.length;
   const splitCount = summary.additional_findings.length + summary.disagreements.length;
+  const isPatient = userExperienceMode === 'patient';
 
   return (
     <div className="space-y-6">
@@ -48,7 +52,7 @@ export const ConsensusMatrixView: React.FC<ConsensusMatrixViewProps> = ({
           <div>
             <div className="flex items-center gap-2 mb-1.5">
               <span className="text-[10px] font-mono uppercase tracking-wider text-amber-900 bg-amber-100 px-2 py-0.5 rounded font-semibold border border-amber-300">
-                Multi-Model Consensus Engine
+                {isPatient ? 'AI Health Screening' : 'Multi-Model Consensus Engine'}
               </span>
               <span className="text-slate-300">·</span>
               <span className="text-xs text-[#74688b]">
@@ -56,7 +60,7 @@ export const ConsensusMatrixView: React.FC<ConsensusMatrixViewProps> = ({
               </span>
             </div>
             <h3 className="text-xl font-bold text-[#201536]">
-              14-Pathology Multi-Model Consensus Matrix
+              {isPatient ? 'Chest Radiograph Health Summary' : '14-Pathology Multi-Model Consensus Matrix'}
             </h3>
             <p className="text-xs text-[#74688b] mt-0.5">
               Source file: <span className="font-mono text-slate-800">{fileName}</span> · Study ID: <span className="font-mono text-slate-800">{result.request_id.slice(0, 8)}</span>
@@ -67,9 +71,9 @@ export const ConsensusMatrixView: React.FC<ConsensusMatrixViewProps> = ({
             <div className="flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200">
               <button
                 type="button"
-                onClick={() => setViewMode('doctor')}
+                onClick={() => setUserExperienceMode('doctor')}
                 className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
-                  viewMode === 'doctor'
+                  userExperienceMode === 'doctor'
                     ? 'bg-white text-[#201536] shadow-xs border border-slate-200'
                     : 'text-[#74688b] hover:text-[#201536]'
                 }`}
@@ -79,9 +83,9 @@ export const ConsensusMatrixView: React.FC<ConsensusMatrixViewProps> = ({
               </button>
               <button
                 type="button"
-                onClick={() => setViewMode('patient')}
+                onClick={() => setUserExperienceMode('patient')}
                 className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
-                  viewMode === 'patient'
+                  userExperienceMode === 'patient'
                     ? 'bg-white text-[#201536] shadow-xs border border-slate-200'
                     : 'text-[#74688b] hover:text-[#201536]'
                 }`}
@@ -109,20 +113,27 @@ export const ConsensusMatrixView: React.FC<ConsensusMatrixViewProps> = ({
             <div>
               <div className="flex items-center justify-between mb-2">
                 <span className="text-xs font-bold uppercase tracking-wider text-[#74688b]">
-                  Consensus Classification
+                  {isPatient ? 'Analysis Overview' : 'Consensus Classification'}
                 </span>
                 <Badge
                   variant={primaryCount > 0 ? 'rose' : splitCount > 0 ? 'amber' : 'emerald'}
                   size="md"
                 >
-                  {summary.overall_clinical_status}
+                  {isPatient
+                    ? (primaryCount > 0 ? 'Findings Detected' : splitCount > 0 ? 'Borderline Finding' : 'Normal Screening')
+                    : summary.overall_clinical_status}
                 </Badge>
               </div>
 
-              {viewMode === 'patient' ? (
-                <p className="text-sm text-slate-700 leading-relaxed">
-                  {summary.patient_friendly_summary}
-                </p>
+              {isPatient ? (
+                <div className="space-y-2">
+                  <p className="text-sm text-slate-800 leading-relaxed font-medium">
+                    {summary.patient_friendly_summary}
+                  </p>
+                  <p className="text-xs text-slate-500">
+                    Important: This automated screening report is provided for informational and clinical decision-support purposes and must be interpreted by your treating physician.
+                  </p>
+                </div>
               ) : (
                 <div className="space-y-1.5">
                   <p className="text-xs font-mono text-slate-800 whitespace-pre-line leading-relaxed">
@@ -164,10 +175,12 @@ export const ConsensusMatrixView: React.FC<ConsensusMatrixViewProps> = ({
         <div className="flex items-center justify-between pb-3 border-b border-[#e2e8f0]">
           <div>
             <h4 className="text-base font-bold text-[#201536]">
-              Canonical 14-Pathology Screening Results
+              {isPatient ? 'Evaluated Thoracic Conditions' : 'Canonical 14-Pathology Screening Results'}
             </h4>
             <p className="text-xs text-[#74688b]">
-              Independent model evaluations; activations are never averaged across models.
+              {isPatient
+                ? 'All 14 standard conditions screened across independent models'
+                : 'Independent model evaluations; activations are never averaged across models.'}
             </p>
           </div>
           <div className="flex items-center gap-2">
@@ -226,70 +239,110 @@ export const ConsensusMatrixView: React.FC<ConsensusMatrixViewProps> = ({
                       )}
                     </div>
                     <span className="text-[11px] text-[#74688b]">
-                      {isNotEval
-                        ? 'Requires extended 14-disease classifier'
-                        : `${item.positive_models_count} of ${item.eligible_models_count} models positive`}
+                      {isPatient ? (
+                        isNotEval
+                          ? 'Not evaluated by standard model set'
+                          : isNeg
+                          ? 'No abnormal signs detected'
+                          : isPrimary
+                          ? 'Multiple models detected potential signs'
+                          : 'Borderline or isolated detection'
+                      ) : (
+                        isNotEval
+                          ? 'Requires extended 14-disease classifier'
+                          : `${item.positive_models_count} of ${item.eligible_models_count} models positive`
+                      )}
                     </span>
                   </div>
 
-                  {/* Agreement Badge & Mean Probability Bar */}
+                  {/* Agreement / Activation Bar (Doctor Mode) or Visual Gauge (Patient Mode) */}
                   <div className="flex-1 max-w-xs">
                     {!isNotEval && (
-                      <div className="space-y-1">
-                        <div className="flex justify-between text-[11px]">
-                          <span className="text-slate-500 font-medium">Mean Activation:</span>
-                          <span className="font-mono font-bold text-slate-800">
-                            {(item.mean_probability * 100).toFixed(1)}%
-                          </span>
+                      isPatient ? (
+                        <div className="flex items-center gap-2">
+                          {isNeg ? (
+                            <span className="flex items-center gap-1.5 text-xs text-emerald-700 font-medium">
+                              <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                              Normal / Negative
+                            </span>
+                          ) : (
+                            <span className="flex items-center gap-1.5 text-xs text-amber-700 font-medium">
+                              <AlertTriangle className="w-4 h-4 text-amber-600" />
+                              Review with Doctor
+                            </span>
+                          )}
                         </div>
-                        <div className="w-full bg-slate-200 rounded-full h-1.5 overflow-hidden">
-                          <div
-                            className={`h-1.5 rounded-full ${
-                              isPrimary
-                                ? 'bg-rose-500'
-                                : isSplit
-                                ? 'bg-amber-500'
-                                : 'bg-emerald-500'
-                            }`}
-                            style={{ width: `${Math.max(item.mean_probability * 100, 2)}%` }}
-                          />
+                      ) : (
+                        <div className="space-y-1">
+                          <div className="flex justify-between text-[11px]">
+                            <span className="text-slate-500 font-medium">Mean Activation:</span>
+                            <span className="font-mono font-bold text-slate-800">
+                              {(item.mean_probability * 100).toFixed(1)}%
+                            </span>
+                          </div>
+                          <div className="w-full bg-slate-200 rounded-full h-1.5 overflow-hidden">
+                            <div
+                              className={`h-1.5 rounded-full ${
+                                isPrimary
+                                  ? 'bg-rose-500'
+                                  : isSplit
+                                  ? 'bg-amber-500'
+                                  : 'bg-emerald-500'
+                              }`}
+                              style={{ width: `${Math.max(item.mean_probability * 100, 2)}%` }}
+                            />
+                          </div>
                         </div>
-                      </div>
+                      )
                     )}
                   </div>
 
                   {/* Consensus Status Badge */}
                   <div className="min-w-[170px] text-right">
-                    {isPrimary && (
-                      <Badge variant="rose" size="sm">
-                        Primary Consensus ({item.positive_models_count}/{item.eligible_models_count})
-                      </Badge>
-                    )}
-                    {item.consensus_status === 'ADDITIONAL_FINDINGS' && (
-                      <Badge variant="amber" size="sm">
-                        Isolated Finding ({item.positive_models_count}/{item.eligible_models_count})
-                      </Badge>
-                    )}
-                    {item.consensus_status === 'DISAGREEMENT' && (
-                      <Badge variant="amber" size="sm">
-                        Model Disagreement ({item.positive_models_count}/{item.eligible_models_count})
-                      </Badge>
-                    )}
-                    {isNeg && (
-                      <Badge variant="emerald" size="sm">
-                        Unanimous Negative (0/{item.eligible_models_count})
-                      </Badge>
-                    )}
-                    {isNotEval && (
-                      <Badge variant="slate" size="sm">
-                        Not Evaluated
-                      </Badge>
+                    {isPatient ? (
+                      isPrimary ? (
+                        <Badge variant="rose" size="sm">Positive Finding</Badge>
+                      ) : isSplit ? (
+                        <Badge variant="amber" size="sm">Possible Finding</Badge>
+                      ) : isNeg ? (
+                        <Badge variant="emerald" size="sm">Normal</Badge>
+                      ) : (
+                        <Badge variant="slate" size="sm">Not Evaluated</Badge>
+                      )
+                    ) : (
+                      <>
+                        {isPrimary && (
+                          <Badge variant="rose" size="sm">
+                            Primary Consensus ({item.positive_models_count}/{item.eligible_models_count})
+                          </Badge>
+                        )}
+                        {item.consensus_status === 'ADDITIONAL_FINDINGS' && (
+                          <Badge variant="amber" size="sm">
+                            Isolated Finding ({item.positive_models_count}/{item.eligible_models_count})
+                          </Badge>
+                        )}
+                        {item.consensus_status === 'DISAGREEMENT' && (
+                          <Badge variant="amber" size="sm">
+                            Model Disagreement ({item.positive_models_count}/{item.eligible_models_count})
+                          </Badge>
+                        )}
+                        {isNeg && (
+                          <Badge variant="emerald" size="sm">
+                            Unanimous Negative (0/{item.eligible_models_count})
+                          </Badge>
+                        )}
+                        {isNotEval && (
+                          <Badge variant="slate" size="sm">
+                            Not Evaluated
+                          </Badge>
+                        )}
+                      </>
                     )}
                   </div>
                 </div>
 
-                {/* Individual Model Badges */}
-                {Object.keys(item.contributing_models).length > 0 && (
+                {/* Individual Model Badges (Doctor Mode Only) */}
+                {!isPatient && Object.keys(item.contributing_models).length > 0 && (
                   <div className="flex flex-wrap gap-1.5 mt-2.5 pt-2 border-t border-slate-200/60">
                     {Object.entries(item.contributing_models).map(([mId, c]) => (
                       <span
@@ -312,54 +365,56 @@ export const ConsensusMatrixView: React.FC<ConsensusMatrixViewProps> = ({
         </div>
       </Card>
 
-      {/* Level 3: Advanced Technical Telemetry Collapsible */}
-      <Card className="bg-white">
-        <button
-          type="button"
-          onClick={() => setShowTechnicalDetails(!showTechnicalDetails)}
-          className="w-full flex items-center justify-between text-left text-xs font-semibold text-[#201536]"
-        >
-          <div className="flex items-center gap-2">
-            <Cpu className="w-4 h-4 text-amber-500" />
-            <span>Level 3: Research Architecture Lineage & Model Execution Telemetry</span>
-          </div>
-          {showTechnicalDetails ? (
-            <ChevronUp className="w-4 h-4 text-slate-400" />
-          ) : (
-            <ChevronDown className="w-4 h-4 text-slate-400" />
+      {/* Level 3: Advanced Technical Telemetry Collapsible (Doctor Mode Only) */}
+      {!isPatient && (
+        <Card className="bg-white">
+          <button
+            type="button"
+            onClick={() => setShowTechnicalDetails(!showTechnicalDetails)}
+            className="w-full flex items-center justify-between text-left text-xs font-semibold text-[#201536]"
+          >
+            <div className="flex items-center gap-2">
+              <Cpu className="w-4 h-4 text-amber-500" />
+              <span>Level 3: Research Architecture Lineage & Model Execution Telemetry</span>
+            </div>
+            {showTechnicalDetails ? (
+              <ChevronUp className="w-4 h-4 text-slate-400" />
+            ) : (
+              <ChevronDown className="w-4 h-4 text-slate-400" />
+            )}
+          </button>
+
+          {showTechnicalDetails && (
+            <div className="mt-4 pt-3 border-t border-slate-100 space-y-3">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                {Object.entries(model_results).map(([mId, m]) => (
+                  <div key={mId} className="p-3 rounded-lg border border-slate-200 bg-slate-50/50">
+                    <div className="flex items-center justify-between mb-1">
+                      <span className="text-xs font-bold text-[#201536]">{m.display_name}</span>
+                      <Badge variant={m.status === 'SUCCESS' ? 'emerald' : 'rose'} size="sm">
+                        {m.status} ({m.latency_ms} ms)
+                      </Badge>
+                    </div>
+                    <div className="text-[11px] font-mono text-slate-600 space-y-0.5">
+                      <div>Architecture: {m.architecture} ({m.parameters.toLocaleString()} params)</div>
+                      <div>SHA-256: {m.checkpoint_sha256 ? `${m.checkpoint_sha256.slice(0, 16)}...` : 'N/A'}</div>
+                      {m.binary_classification && (
+                        <div className="font-semibold text-slate-800">
+                          Binary Classification: {m.binary_classification} ({((m.binary_probability ?? 0) * 100).toFixed(1)}%)
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              <div className="p-3 bg-amber-50 rounded-lg border border-amber-200 text-xs text-amber-900 leading-relaxed">
+                <span className="font-semibold">Clinical Research Disclaimer:</span> {result.disclaimer}
+              </div>
+            </div>
           )}
-        </button>
-
-        {showTechnicalDetails && (
-          <div className="mt-4 pt-3 border-t border-slate-100 space-y-3">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-              {Object.entries(model_results).map(([mId, m]) => (
-                <div key={mId} className="p-3 rounded-lg border border-slate-200 bg-slate-50/50">
-                  <div className="flex items-center justify-between mb-1">
-                    <span className="text-xs font-bold text-[#201536]">{m.display_name}</span>
-                    <Badge variant={m.status === 'SUCCESS' ? 'emerald' : 'rose'} size="sm">
-                      {m.status} ({m.latency_ms} ms)
-                    </Badge>
-                  </div>
-                  <div className="text-[11px] font-mono text-slate-600 space-y-0.5">
-                    <div>Architecture: {m.architecture} ({m.parameters.toLocaleString()} params)</div>
-                    <div>SHA-256: {m.checkpoint_sha256 ? `${m.checkpoint_sha256.slice(0, 16)}...` : 'N/A'}</div>
-                    {m.binary_classification && (
-                      <div className="font-semibold text-slate-800">
-                        Binary Classification: {m.binary_classification} ({((m.binary_probability ?? 0) * 100).toFixed(1)}%)
-                      </div>
-                    )}
-                  </div>
-                </div>
-              ))}
-            </div>
-
-            <div className="p-3 bg-amber-50 rounded-lg border border-amber-200 text-xs text-amber-900 leading-relaxed">
-              <span className="font-semibold">Clinical Research Disclaimer:</span> {result.disclaimer}
-            </div>
-          </div>
-        )}
-      </Card>
+        </Card>
+      )}
     </div>
   );
 };

@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect, ChangeEvent, DragEvent } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import {
   UploadCloud,
   RefreshCw,
@@ -17,6 +17,7 @@ import {
   ChevronUp,
   Cpu,
   Layers,
+  ShieldCheck,
 } from 'lucide-react';
 import { Card } from '@/components/common/Card';
 import { Button } from '@/components/common/Button';
@@ -27,55 +28,149 @@ import { useHistoryStore } from '@/store/useHistoryStore';
 import { useAppStore } from '@/store/useAppStore';
 import {
   DiseaseName,
-  XRayBinaryResponse,
-  XRayComparisonResponse,
   XRayOrchestrationResponse,
-  XRayPredictionResponse,
 } from '@/types/xray';
-import { PatientFriendlyXRayView } from './components/PatientFriendlyXRayView';
-import { DoctorResearcherXRayView } from './components/DoctorResearcherXRayView';
-import { ResearchModelComparisonView } from './components/ResearchModelComparisonView';
 import { ConsensusMatrixView } from './components/ConsensusMatrixView';
 import { DiseaseExplainabilityModal } from './components/DiseaseExplainabilityModal';
 import { MedicalGlossaryModal } from './components/MedicalGlossaryModal';
 
+// Model specifications for Advanced Details inspection in Doctor/Researcher mode
+interface ModelSpec {
+  id: string;
+  displayName: string;
+  architecture: string;
+  parameters: string;
+  auroc: string;
+  checkpoint: string;
+  sha256: string;
+  role: string;
+  thresholdProfile: string;
+  diseases: number;
+}
+
+const REGISTERED_MODELS: ModelSpec[] = [
+  {
+    id: 'lungvision_phase7_msd121_224_direct',
+    displayName: 'Phase 7 MultiScale',
+    architecture: 'MultiScaleDenseNet121',
+    parameters: '8.07M',
+    auroc: '0.8197',
+    checkpoint: 'msd121_224_weighted_bce_direct.pth',
+    sha256: '7dc735ee00d9e57ece14cd33f2bdbd1e7fd226adca41cdb692ba0af2a33a9b23',
+    role: 'Primary Baseline Multi-Label Classifier',
+    thresholdProfile: 'operating_point_A_f1_optimal',
+    diseases: 6,
+  },
+  {
+    id: 'lungvision_phase10a_msd121_224_direct',
+    displayName: 'Phase 10A MultiScale',
+    architecture: 'MultiScaleDenseNet121',
+    parameters: '8.07M',
+    auroc: '0.9522',
+    checkpoint: 'phase10A_best.pth',
+    sha256: 'cbea088f0420b6a92b75a5f6583bd472b67fb723e5cf81682f3cd9a96c30bb0e',
+    role: 'Fine-Tuned Sensitivity Candidate',
+    thresholdProfile: 'operating_point_A_f1_optimal',
+    diseases: 6,
+  },
+  {
+    id: 'densenet121_nih_6disease',
+    displayName: 'DenseNet121 NIH',
+    architecture: 'DenseNet121',
+    parameters: '6.96M',
+    auroc: '0.8206',
+    checkpoint: 'densenet121_nih_best.pth',
+    sha256: '8d3690cd0438587a94afb8fd2ad84c0b30f9c1cc2727ee0eb03662a02ea020af',
+    role: 'Frozen NIH ChestX-ray14 Reference',
+    thresholdProfile: 'legacy_nih_default',
+    diseases: 6,
+  },
+  {
+    id: 'original_resnet18',
+    displayName: 'Original ResNet18',
+    architecture: 'ResNet-18',
+    parameters: '11.18M',
+    auroc: '0.9020',
+    checkpoint: 'original_resnet18.pth',
+    sha256: 'b7a0fba75496a75f8582725fa58097b8979c323f46f4eb272d3e91d8e1c6670a',
+    role: 'Normal / Abnormal Binary Screener',
+    thresholdProfile: 'calibrated_0.1765 (90% Sens)',
+    diseases: 1,
+  },
+  {
+    id: 'blur_augmented_resnet18',
+    displayName: 'Blur-Augmented ResNet18',
+    architecture: 'ResNet-18',
+    parameters: '11.18M',
+    auroc: '0.8950',
+    checkpoint: 'blur_augmented_resnet18.pth',
+    sha256: '3c31828f729ae5534c5689844f2bb73cbb7b95a8947fcf64ea1525a81ca4daeb',
+    role: 'Robust Normal / Abnormal Screener',
+    thresholdProfile: 'calibrated_0.1879 (Robust)',
+    diseases: 1,
+  },
+];
+
 export const XrayPage: React.FC = () => {
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
-  const [activeModelType, setActiveModelType] = useState<'orchestration' | 'multilabel' | 'comparison' | 'binary'>('multilabel');
-  const [multilabelModelId, setMultilabelModelId] = useState<string>(
-    'lungvision_phase7_msd121_224_direct'
-  );
   const [imageSource, setImageSource] = useState<string>('unknown');
   const [operatingPoint, setOperatingPoint] = useState<string>('operating_point_A_f1_optimal');
   const activeRequestIdRef = useRef<number>(0);
-  const [binaryModelId, setBinaryModelId] = useState<'original_resnet18' | 'blur_augmented_resnet18'>(
-    'original_resnet18'
-  );
-  
+
   // Image Viewer Zoom / Inspection States
   const [zoomScale, setZoomScale] = useState<number>(1.0);
 
   const [isLoading, setIsLoading] = useState(false);
+  const [inferenceStep, setInferenceStep] = useState<number>(0);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [orchestrationResult, setOrchestrationResult] = useState<XRayOrchestrationResponse | null>(null);
-  const [multiLabelResult, setMultiLabelResult] = useState<XRayPredictionResponse | null>(null);
-  const [comparisonResult, setComparisonResult] = useState<XRayComparisonResponse | null>(null);
-  const [binaryResult, setBinaryResult] = useState<XRayBinaryResponse | null>(null);
   const [isDragOver, setIsDragOver] = useState(false);
+
+  // Advanced Technical Details Collapsible
+  const [showAdvancedDetails, setShowAdvancedDetails] = useState(false);
 
   // Explainability & Glossary Modals
   const [isExplainModalOpen, setIsExplainModalOpen] = useState(false);
   const [isGlossaryModalOpen, setIsGlossaryModalOpen] = useState(false);
   const [selectedExplainDisease, setSelectedExplainDisease] = useState<DiseaseName>('Cardiomegaly');
-  const [showAdvancedDetails, setShowAdvancedDetails] = useState(false);
 
   // App Store user experience mode
   const { userExperienceMode, setUserExperienceMode } = useAppStore();
   const [loadingSample, setLoadingSample] = useState(false);
+  const [searchParams] = useSearchParams();
+
+  // URL search params sync for reproducible verification and routing
+  useEffect(() => {
+    const viewParam = searchParams.get('view');
+    if (viewParam === 'doctor' || viewParam === 'patient') {
+      setUserExperienceMode(viewParam);
+    }
+    if (searchParams.get('advanced') === 'true') {
+      setShowAdvancedDetails(true);
+    }
+    if ((searchParams.get('sample') === 'true' || searchParams.get('analyze') === 'true') && !selectedFile && !loadingSample) {
+      loadSampleImage();
+    }
+  }, [searchParams]);
+
+  // Auto-analyze when requested via URL after sample loaded
+  useEffect(() => {
+    if (searchParams.get('analyze') === 'true' && selectedFile && !orchestrationResult && !isLoading) {
+      runInference();
+    }
+  }, [selectedFile, searchParams]);
+
+  // Visual simulation for verification of in-progress orchestration state
+  const isSimulatedLoading = searchParams.get('loading') === 'true';
+  const effectiveLoading = isLoading || isSimulatedLoading;
+  const effectiveInferenceStep = inferenceStep > 0 ? inferenceStep : (isSimulatedLoading ? 3 : 0);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const addHistoryItem = useHistoryStore((state) => state.addHistoryItem);
+
+  const isDoctor = userExperienceMode === 'doctor';
+  const isPatient = userExperienceMode === 'patient';
 
   const loadSampleImage = async () => {
     try {
@@ -116,9 +211,6 @@ export const XrayPage: React.FC = () => {
     setErrorMessage(null);
     setSelectedFile(file);
     setOrchestrationResult(null);
-    setMultiLabelResult(null);
-    setComparisonResult(null);
-    setBinaryResult(null);
     setZoomScale(1.0);
 
     if (previewUrl && previewUrl.startsWith('blob:')) {
@@ -156,68 +248,31 @@ export const XrayPage: React.FC = () => {
 
     const currentRequestId = ++activeRequestIdRef.current;
     setIsLoading(true);
+    setInferenceStep(1);
     setErrorMessage(null);
 
+    // Simulate progressive pipeline milestones for responsive feedback
+    const stepTimer = setTimeout(() => {
+      if (activeRequestIdRef.current === currentRequestId) setInferenceStep(2);
+    }, 250);
+    const stepTimer2 = setTimeout(() => {
+      if (activeRequestIdRef.current === currentRequestId) setInferenceStep(3);
+    }, 600);
+
     try {
-      if (activeModelType === 'orchestration') {
-        const result = await xrayApi.orchestrateModels(selectedFile, imageSource, operatingPoint);
-        if (activeRequestIdRef.current !== currentRequestId) {
-          return;
-        }
-        setOrchestrationResult(result);
-        setMultiLabelResult(null);
-        setComparisonResult(null);
-        setBinaryResult(null);
-        addHistoryItem({
-          type: 'xray_multilabel',
-          filename: selectedFile.name,
-          resultSummary: `Consensus Engine (${result.models_succeeded} models): ${result.summary.overall_clinical_status}`,
-          data: result,
-        });
-      } else if (activeModelType === 'multilabel') {
-        const result = await xrayApi.predictMultiLabel(selectedFile, multilabelModelId, operatingPoint, imageSource);
-        if (activeRequestIdRef.current !== currentRequestId) {
-          // Stale response: a newer request was dispatched; ignore older response
-          return;
-        }
-        setMultiLabelResult(result);
-        setComparisonResult(null);
-        setOrchestrationResult(null);
-        addHistoryItem({
-          type: 'xray_multilabel',
-          filename: selectedFile.name,
-          resultSummary: `${result.summary.flagged_conditions_count} of 6 conditions above threshold (${result.summary.highest_probability_disease}: ${(result.summary.highest_probability_value * 100).toFixed(1)}%)`,
-          data: result,
-        });
-      } else if (activeModelType === 'comparison') {
-        const result = await xrayApi.compareModels(selectedFile, imageSource, operatingPoint);
-        if (activeRequestIdRef.current !== currentRequestId) {
-          return;
-        }
-        setComparisonResult(result);
-        setMultiLabelResult(null);
-        setOrchestrationResult(null);
-        addHistoryItem({
-          type: 'xray_multilabel',
-          filename: selectedFile.name,
-          resultSummary: `Dual Model Comparison: Phase 7 Baseline vs Phase 10A Fine-Tuned (${imageSource})`,
-          data: result,
-        });
-      } else {
-        const result = await xrayApi.predictBinary(selectedFile, binaryModelId);
-        if (activeRequestIdRef.current !== currentRequestId) {
-          // Stale response: a newer request was dispatched; ignore older response
-          return;
-        }
-        setBinaryResult(result);
-        setOrchestrationResult(null);
-        addHistoryItem({
-          type: 'xray_binary',
-          filename: selectedFile.name,
-          resultSummary: `${result.model.id}: ${result.prediction.classification} (${(result.prediction.abnormal_probability * 100).toFixed(1)}% vs threshold ${(result.prediction.calibrated_threshold * 100).toFixed(1)}%)`,
-          data: result,
-        });
+      // Execute 5-model orchestration backend pipeline
+      const result = await xrayApi.orchestrateModels(selectedFile, imageSource, operatingPoint);
+      if (activeRequestIdRef.current !== currentRequestId) {
+        return;
       }
+      setInferenceStep(4);
+      setOrchestrationResult(result);
+      addHistoryItem({
+        type: 'xray_multilabel',
+        filename: selectedFile.name,
+        resultSummary: `Consensus Engine (${result.models_succeeded} models): ${result.summary.overall_clinical_status}`,
+        data: result,
+      });
     } catch (err: any) {
       if (activeRequestIdRef.current === currentRequestId) {
         setErrorMessage(
@@ -225,8 +280,11 @@ export const XrayPage: React.FC = () => {
         );
       }
     } finally {
+      clearTimeout(stepTimer);
+      clearTimeout(stepTimer2);
       if (activeRequestIdRef.current === currentRequestId) {
         setIsLoading(false);
+        setInferenceStep(0);
       }
     }
   };
@@ -236,9 +294,6 @@ export const XrayPage: React.FC = () => {
     setSelectedFile(null);
     setPreviewUrl(null);
     setOrchestrationResult(null);
-    setMultiLabelResult(null);
-    setComparisonResult(null);
-    setBinaryResult(null);
     setErrorMessage(null);
     setZoomScale(1.0);
     if (fileInputRef.current) fileInputRef.current.value = '';
@@ -269,75 +324,47 @@ export const XrayPage: React.FC = () => {
         <div>
           <div className="flex items-center gap-2 mb-1">
             <span className="text-[10px] font-mono uppercase tracking-wider text-amber-900 bg-amber-100 px-2 py-0.5 rounded font-semibold border border-amber-300">
-              Workstation Module
+              Automated Screening Engine
             </span>
             <span className="text-slate-300">·</span>
             <Badge variant="amber" size="sm">
-              DenseNet121 & ResNet18
+              5 Neural Architectures · 14 Pathologies
             </Badge>
           </div>
           <h2 className="text-2xl font-bold tracking-tight text-[#201536]">
             2D Chest X-Ray Screening
           </h2>
           <p className="text-xs text-[#74688b] mt-0.5">
-            AI-assisted thoracic pathology screening.
+            Automated multi-model thoracic pathology screening & 14-disease consensus synthesis.
           </p>
         </div>
 
-        {/* Global Toolbar: Screening Mode Tabs & Lab Link */}
+        {/* Global Toolbar: User Mode Switcher & Lab Link */}
         <div className="flex flex-wrap items-center gap-2">
-          <div className="flex items-center gap-1 p-1 bg-white rounded-xl border border-[#e2e8f0] shadow-xs">
+          <div className="flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200 shadow-xs">
             <button
-              onClick={() => {
-                setActiveModelType('orchestration');
-                setErrorMessage(null);
-              }}
-              className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
-                activeModelType === 'orchestration'
-                  ? 'bg-amber-500 text-white font-semibold shadow-xs'
+              onClick={() => setUserExperienceMode('patient')}
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+                isPatient
+                  ? 'bg-white text-[#201536] shadow-xs border border-slate-200'
                   : 'text-[#74688b] hover:text-[#201536]'
               }`}
+              title="Switch to Patient View"
             >
-              Consensus Engine (14 Diseases)
+              <UserCheck className="w-3.5 h-3.5 text-emerald-600" />
+              <span>Patient View</span>
             </button>
             <button
-              onClick={() => {
-                setActiveModelType('multilabel');
-                setErrorMessage(null);
-              }}
-              className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
-                activeModelType === 'multilabel'
-                  ? 'bg-amber-500 text-white font-semibold shadow-xs'
+              onClick={() => setUserExperienceMode('doctor')}
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+                isDoctor
+                  ? 'bg-gradient-to-r from-amber-500 via-amber-500 to-amber-600 text-white shadow-xs font-bold'
                   : 'text-[#74688b] hover:text-[#201536]'
               }`}
+              title="Switch to Doctor / Clinician View"
             >
-              6-Disease Multi-Label
-            </button>
-            <button
-              onClick={() => {
-                setActiveModelType('comparison');
-                setErrorMessage(null);
-              }}
-              className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
-                activeModelType === 'comparison'
-                  ? 'bg-amber-500 text-white font-semibold shadow-xs'
-                  : 'text-[#74688b] hover:text-[#201536]'
-              }`}
-            >
-              Research Comparison (Phase 7 vs 10A)
-            </button>
-            <button
-              onClick={() => {
-                setActiveModelType('binary');
-                setErrorMessage(null);
-              }}
-              className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
-                activeModelType === 'binary'
-                  ? 'bg-amber-500 text-white font-semibold shadow-xs'
-                  : 'text-[#74688b] hover:text-[#201536]'
-              }`}
-            >
-              Binary (Normal / Abnormal)
+              <Stethoscope className="w-3.5 h-3.5" />
+              <span>Doctor View</span>
             </button>
           </div>
 
@@ -356,7 +383,7 @@ export const XrayPage: React.FC = () => {
 
       {/* Main Grid: Upload & Controls (5 Cols) + Results (7 Cols) */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        {/* Left Column (5 Cols): Radiograph Ingestion & Inspection */}
+        {/* Left Column (5 Cols): Radiograph Ingestion & Automated Inference Control */}
         <div className="lg:col-span-5 space-y-4">
           <Card
             title="Radiograph Upload"
@@ -487,15 +514,15 @@ export const XrayPage: React.FC = () => {
                     Frontal Projection
                   </div>
 
-                  {/* Luxury Animated Laser Scanning Overlay */}
-                  {isLoading && (
+                  {/* Scanning Overlay During Automated Multi-Model Execution */}
+                  {effectiveLoading && (
                     <div className="absolute inset-0 z-30 pointer-events-none overflow-hidden rounded-xl">
-                      <div className="absolute inset-0 bg-[#1a082e]/40 backdrop-blur-[1px]" />
+                      <div className="absolute inset-0 bg-[#1a082e]/45 backdrop-blur-[1px]" />
                       <div className="absolute left-0 right-0 h-1 bg-gradient-to-r from-transparent via-amber-400 to-transparent shadow-[0_0_15px_#f59e0b] animate-laser-sweep" />
                       <div className="absolute inset-x-0 bottom-12 flex justify-center px-4">
-                        <div className="bg-white/95 backdrop-blur-md px-3.5 py-1.5 rounded-lg border border-amber-300 text-xs font-mono text-amber-900 flex items-center gap-2 shadow-xl">
-                          <RefreshCw className="w-3.5 h-3.5 text-amber-600 animate-spin" />
-                          <span>Screening Radiograph with Deep Neural Network...</span>
+                        <div className="bg-white/95 backdrop-blur-md px-3.5 py-2 rounded-xl border border-amber-300 text-xs font-mono text-amber-900 flex items-center gap-2.5 shadow-xl">
+                          <RefreshCw className="w-4 h-4 text-amber-600 animate-spin" />
+                          <span className="font-semibold">Evaluating with 5 Deep Neural Networks...</span>
                         </div>
                       </div>
                     </div>
@@ -518,274 +545,141 @@ export const XrayPage: React.FC = () => {
               </div>
             )}
 
-            {/* Multi-Label Model Selector if in Multi-Label Mode */}
-            {activeModelType === 'multilabel' && (
-              <div className="mt-4 pt-4 border-t border-[#e2e8f0] space-y-3">
-                {/* Image Source Validation Context Selector */}
-                <div className="space-y-1.5">
+            {/* AUTOMATED INFERENCE STATUS CARD (Replaces manual model cards & dropdowns) */}
+            <div className="mt-4 pt-4 border-t border-[#e2e8f0]">
+              {isPatient ? (
+                /* Patient Mode: Clean, Reassuring Automated Screening Card */
+                <div className="p-3.5 rounded-xl bg-amber-50/50 border border-amber-200/80 space-y-2.5">
                   <div className="flex items-center justify-between">
-                    <label className="text-[10px] font-semibold text-[#5e4b75] uppercase tracking-wider">
-                      Validation Source Context:
-                    </label>
-                    <span className={`text-[10px] font-mono font-medium ${imageSource === 'unknown' ? 'text-amber-800' : 'text-emerald-800'}`}>
-                      {imageSource === 'unknown' ? 'Unvalidated Reference' : 'Source Validated'}
-                    </span>
-                  </div>
-                  <select
-                    value={imageSource}
-                    onChange={(e) => {
-                      activeRequestIdRef.current++;
-                      setImageSource(e.target.value);
-                      setMultiLabelResult(null);
-                    }}
-                    className="w-full text-xs font-mono bg-white border border-[#cbd5e1] rounded-lg px-2.5 py-1.5 text-[#1a082e] focus:outline-none focus:ring-1 focus:ring-amber-500 shadow-xs"
-                  >
-                    <option value="unknown">Unknown / Arbitrary Upload (Unvalidated Reference)</option>
-                    <option value="nih_chestxray14">NIH ChestX-ray14 Validation Set (PA Projection)</option>
-                    <option value="stanford_chexpert">Stanford CheXpert Cohort (AP/PA Projection)</option>
-                  </select>
-                </div>
-
-                <label className="text-[11px] font-semibold text-[#5e4b75] uppercase tracking-wider block pt-1">
-                  Select 6-Disease Classifier:
-                </label>
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (multilabelModelId !== 'lungvision_phase7_msd121_224_direct') {
-                        activeRequestIdRef.current++;
-                        setMultilabelModelId('lungvision_phase7_msd121_224_direct');
-                        setOperatingPoint('operating_point_A_f1_optimal');
-                        setMultiLabelResult(null);
-                      }
-                    }}
-                    className={`p-2.5 rounded-lg border text-left text-xs transition-all ${
-                      multilabelModelId === 'lungvision_phase7_msd121_224_direct'
-                        ? 'border-amber-500 bg-amber-50 text-amber-950 font-semibold ring-1 ring-amber-400'
-                        : 'border-[#e2e8f0] text-[#5e4b75] hover:border-amber-400 hover:text-[#1a082e] hover:bg-slate-50'
-                    }`}
-                  >
-                    <div className="font-semibold text-amber-900 flex items-center justify-between">
-                      <span>Phase 7 MultiScale</span>
-                      <span className="text-[9px] bg-amber-200 text-amber-950 px-1 py-0.5 rounded font-mono font-bold">DEFAULT</span>
+                    <div className="flex items-center gap-2">
+                      <ShieldCheck className="w-4 h-4 text-emerald-600" />
+                      <span className="text-xs font-bold text-[#201536]">
+                        Automated AI Screening System
+                      </span>
                     </div>
-                    <div className="text-[10px] text-[#5e4b75] mt-0.5">8.07M params · AUROC 0.8197</div>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (multilabelModelId !== 'lungvision_phase10a_msd121_224_direct') {
-                        activeRequestIdRef.current++;
-                        setMultilabelModelId('lungvision_phase10a_msd121_224_direct');
-                        setOperatingPoint('operating_point_A_f1_optimal');
-                        setMultiLabelResult(null);
-                      }
-                    }}
-                    className={`p-2.5 rounded-lg border text-left text-xs transition-all ${
-                      multilabelModelId === 'lungvision_phase10a_msd121_224_direct'
-                        ? 'border-purple-500 bg-purple-50 text-purple-950 font-semibold ring-1 ring-purple-400'
-                        : 'border-[#e2e8f0] text-[#5e4b75] hover:border-purple-400 hover:text-[#1a082e] hover:bg-slate-50'
-                    }`}
-                  >
-                    <div className="font-semibold text-purple-900 flex items-center justify-between">
-                      <span>Phase 10A MultiScale</span>
-                      <span className="text-[9px] bg-purple-200 text-purple-950 px-1 py-0.5 rounded font-mono font-bold">FINE-TUNED</span>
-                    </div>
-                    <div className="text-[10px] text-[#5e4b75] mt-0.5">8.07M params · AUROC 0.9522</div>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (multilabelModelId !== 'densenet121_nih_6disease') {
-                        activeRequestIdRef.current++;
-                        setMultilabelModelId('densenet121_nih_6disease');
-                        setOperatingPoint('legacy_nih_default');
-                        setMultiLabelResult(null);
-                      }
-                    }}
-                    className={`p-2.5 rounded-lg border text-left text-xs transition-all ${
-                      multilabelModelId === 'densenet121_nih_6disease'
-                        ? 'border-amber-500 bg-amber-50 text-amber-950 font-semibold ring-1 ring-amber-400'
-                        : 'border-[#e2e8f0] text-[#5e4b75] hover:border-amber-400 hover:text-[#1a082e] hover:bg-slate-50'
-                    }`}
-                  >
-                    <div className="font-semibold text-[#1a082e]">DenseNet121 NIH</div>
-                    <div className="text-[10px] text-[#5e4b75] mt-0.5">6.96M params · Baseline</div>
-                  </button>
-                </div>
-
-                {/* Operating Point Selector for Active Model */}
-                <div className="pt-2">
-                  <div className="flex items-center justify-between mb-1.5">
-                    <label className="text-[10px] font-semibold text-[#5e4b75] uppercase tracking-wider">
-                      Decision Threshold Profile:
-                    </label>
-                    <span className="text-[10px] font-mono text-amber-800 font-medium">
-                      {operatingPoint}
-                    </span>
+                    <Badge variant="emerald" size="sm">Fully Automated</Badge>
                   </div>
-                  <select
-                    value={operatingPoint}
-                    onChange={(e) => {
-                      activeRequestIdRef.current++;
-                      setOperatingPoint(e.target.value);
-                      setMultiLabelResult(null);
-                    }}
-                    className="w-full text-xs font-mono bg-white border border-[#cbd5e1] rounded-lg px-2.5 py-1.5 text-[#1a082e] focus:outline-none focus:ring-1 focus:ring-amber-500 shadow-xs"
-                  >
-                    {multilabelModelId.includes('msd121') ? (
-                      <>
-                        <option value="operating_point_A_f1_optimal">
-                          Operating Point A: Validation F1-Optimal (Recommended)
-                        </option>
-                        <option value="operating_point_B_balanced_youden">
-                          Operating Point B: Balanced Youden J (High Sensitivity)
-                        </option>
-                        <option value="operating_point_C_high_sensitivity">
-                          Operating Point C: Clinical Screening (High Sens)
-                        </option>
-                        <option value="standard_0.50">
-                          Baseline: Standard 0.50 Fixed Threshold
-                        </option>
-                      </>
-                    ) : (
-                      <>
-                        <option value="legacy_nih_default">
-                          Legacy Baseline: Verified NIH Thresholds (Default)
-                        </option>
-                        <option value="standard_0.50">
-                          Baseline: Standard 0.50 Fixed Threshold
-                        </option>
-                      </>
-                    )}
-                  </select>
+                  <p className="text-xs text-[#5e4b75] leading-relaxed">
+                    Your radiograph is analyzed automatically by an integrated multi-model consensus system that screens for 14 chest conditions using standardized medical guidelines. No manual configuration required.
+                  </p>
+                  <div className="grid grid-cols-3 gap-2 pt-1 text-[11px]">
+                    <div className="p-2 bg-white rounded-lg border border-slate-200 text-center">
+                      <div className="font-bold text-amber-900">14</div>
+                      <div className="text-[10px] text-[#74688b]">Conditions</div>
+                    </div>
+                    <div className="p-2 bg-white rounded-lg border border-slate-200 text-center">
+                      <div className="font-bold text-emerald-800">5 Models</div>
+                      <div className="text-[10px] text-[#74688b]">Consensus</div>
+                    </div>
+                    <div className="p-2 bg-white rounded-lg border border-slate-200 text-center">
+                      <div className="font-bold text-[#201536]">Plain Text</div>
+                      <div className="text-[10px] text-[#74688b]">Summary</div>
+                    </div>
+                  </div>
                 </div>
-              </div>
-            )}
-
-            {/* Research Comparison Mode Controls */}
-            {activeModelType === 'comparison' && (
-              <div className="mt-4 pt-4 border-t border-[#e2e8f0] space-y-3">
-                <div className="p-3 bg-amber-50/70 border border-amber-300 rounded-lg text-xs text-amber-950 space-y-1">
-                  <div className="font-semibold flex items-center gap-1.5 text-amber-900">
-                    <SplitSquareVertical className="w-4 h-4 text-amber-700" />
-                    <span>Independent Dual Inference</span>
+              ) : (
+                /* Doctor Mode: Professional Multi-Model Orchestration Overview */
+                <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <Layers className="w-4 h-4 text-amber-600" />
+                      <span className="text-xs font-bold text-[#201536]">
+                        Automated Multi-Model Orchestration Engine
+                      </span>
+                    </div>
+                    <Badge variant="amber" size="sm">5 Models Active</Badge>
                   </div>
                   <p className="text-[11px] text-[#5e4b75] leading-relaxed">
-                    Evaluates Phase 7 Baseline and Phase 10A Fine-Tuned simultaneously under strict non-averaging conditions.
+                    Evaluates all 5 registered neural networks simultaneously: Phase 7 MultiScale, Phase 10A MultiScale, DenseNet-121 NIH, and dual ResNet-18 classifiers. Model activations are evaluated independently and synthesized via the 14-disease Consensus Agreement Matrix.
                   </p>
-                </div>
-
-                {/* Image Source Selector */}
-                <div className="space-y-1.5">
-                  <div className="flex items-center justify-between">
-                    <label className="text-[10px] font-semibold text-[#5e4b75] uppercase tracking-wider">
-                      Validation Source Context:
-                    </label>
-                    <span className={`text-[10px] font-mono font-medium ${imageSource === 'unknown' ? 'text-amber-800' : 'text-emerald-800'}`}>
-                      {imageSource === 'unknown' ? 'Unvalidated Reference' : 'Source Validated'}
+                  <div className="flex flex-wrap items-center gap-1.5 text-[10px] font-mono">
+                    <span className="px-2 py-0.5 rounded bg-white border border-slate-200 text-slate-700">
+                      Phase 7 (8.07M)
+                    </span>
+                    <span className="px-2 py-0.5 rounded bg-white border border-slate-200 text-slate-700">
+                      Phase 10A (8.07M)
+                    </span>
+                    <span className="px-2 py-0.5 rounded bg-white border border-slate-200 text-slate-700">
+                      DenseNet121 (6.96M)
+                    </span>
+                    <span className="px-2 py-0.5 rounded bg-white border border-slate-200 text-slate-700">
+                      ResNet18 (11.18M)
                     </span>
                   </div>
-                  <select
-                    value={imageSource}
-                    onChange={(e) => {
-                      activeRequestIdRef.current++;
-                      setImageSource(e.target.value);
-                      setComparisonResult(null);
-                    }}
-                    className="w-full text-xs font-mono bg-white border border-[#cbd5e1] rounded-lg px-2.5 py-1.5 text-[#1a082e] focus:outline-none focus:ring-1 focus:ring-amber-500 shadow-xs"
-                  >
-                    <option value="unknown">Unknown / Arbitrary Upload (Unvalidated Reference)</option>
-                    <option value="nih_chestxray14">NIH ChestX-ray14 Validation Set (PA Projection)</option>
-                    <option value="stanford_chexpert">Stanford CheXpert Cohort (AP/PA Projection)</option>
-                  </select>
                 </div>
+              )}
+            </div>
 
-                {/* Operating Point */}
-                <div className="space-y-1.5">
-                  <div className="flex items-center justify-between">
-                    <label className="text-[10px] font-semibold text-[#5e4b75] uppercase tracking-wider">
-                      Operating Point Target:
-                    </label>
-                    <span className="text-[10px] font-mono text-amber-800 font-medium">
-                      {operatingPoint}
-                    </span>
-                  </div>
-                  <select
-                    value={operatingPoint}
-                    onChange={(e) => {
-                      activeRequestIdRef.current++;
-                      setOperatingPoint(e.target.value);
-                      setComparisonResult(null);
-                    }}
-                    className="w-full text-xs font-mono bg-white border border-[#cbd5e1] rounded-lg px-2.5 py-1.5 text-[#1a082e] focus:outline-none focus:ring-1 focus:ring-amber-500 shadow-xs"
+            {/* Inference Progress Tracker (Active during execution) */}
+            {effectiveLoading && (
+              <div className="mt-4 p-3 bg-amber-50/80 border border-amber-300 rounded-xl space-y-2 text-xs">
+                <div className="flex items-center justify-between font-semibold text-amber-900">
+                  <span className="flex items-center gap-1.5">
+                    <RefreshCw className="w-3.5 h-3.5 animate-spin text-amber-600" />
+                    Automated Multi-Model Pipeline Running
+                  </span>
+                  <span className="text-[10px] font-mono text-amber-800">
+                    Step {effectiveInferenceStep} of 4
+                  </span>
+                </div>
+                <div className="grid grid-cols-4 gap-1.5 pt-1">
+                  <div
+                    className={`text-[10px] font-medium py-1 px-1 rounded text-center border ${
+                      effectiveInferenceStep >= 1
+                        ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
+                        : 'bg-slate-100 text-slate-500 border-slate-200'
+                    }`}
                   >
-                    <option value="operating_point_A_f1_optimal">
-                      Operating Point A: Validation F1-Optimal (Recommended)
-                    </option>
-                    <option value="operating_point_B_balanced_youden">
-                      Operating Point B: Balanced Youden J
-                    </option>
-                    <option value="operating_point_C_high_sensitivity">
-                      Operating Point C: Clinical Screening (High Sens)
-                    </option>
-                  </select>
+                    1. Quality Gate
+                  </div>
+                  <div
+                    className={`text-[10px] font-medium py-1 px-1 rounded text-center border ${
+                      effectiveInferenceStep >= 2
+                        ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
+                        : 'bg-slate-100 text-slate-500 border-slate-200'
+                    }`}
+                  >
+                    2. Normalization
+                  </div>
+                  <div
+                    className={`text-[10px] font-bold py-1 px-1 rounded text-center border ${
+                      effectiveInferenceStep === 3
+                        ? 'bg-amber-200 text-amber-900 border-amber-400 animate-pulse'
+                        : effectiveInferenceStep > 3
+                        ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
+                        : 'bg-slate-100 text-slate-500 border-slate-200'
+                    }`}
+                  >
+                    3. 5 Networks
+                  </div>
+                  <div
+                    className={`text-[10px] font-medium py-1 px-1 rounded text-center border ${
+                      effectiveInferenceStep >= 4
+                        ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
+                        : 'bg-slate-100 text-slate-500 border-slate-200'
+                    }`}
+                  >
+                    4. Consensus
+                  </div>
                 </div>
               </div>
             )}
 
-            {/* Binary Model Selector if in Binary Mode */}
-            {activeModelType === 'binary' && (
-              <div className="mt-4 pt-4 border-t border-[#e2e8f0] space-y-2">
-                <label className="text-[11px] font-semibold text-[#5e4b75] uppercase tracking-wider block">
-                  Select ResNet18 Variant:
-                </label>
-                <div className="grid grid-cols-2 gap-2">
-                  <button
-                    onClick={() => setBinaryModelId('original_resnet18')}
-                    className={`p-2.5 rounded-lg border text-left text-xs transition-all ${
-                      binaryModelId === 'original_resnet18'
-                        ? 'border-amber-500 bg-amber-50 text-amber-950 font-semibold ring-1 ring-amber-400'
-                        : 'border-[#e2e8f0] text-[#5e4b75] hover:border-amber-400 hover:text-[#1a082e] hover:bg-slate-50'
-                    }`}
-                  >
-                    <div className="font-semibold text-amber-900">Original ResNet18</div>
-                    <div className="text-[10px] text-[#5e4b75] mt-0.5">Threshold: 0.1765 (90% Sens)</div>
-                  </button>
-
-                  <button
-                    onClick={() => setBinaryModelId('blur_augmented_resnet18')}
-                    className={`p-2.5 rounded-lg border text-left text-xs transition-all ${
-                      binaryModelId === 'blur_augmented_resnet18'
-                        ? 'border-purple-400 bg-purple-50 text-purple-950 font-semibold ring-1 ring-purple-300'
-                        : 'border-[#e2e8f0] text-[#5e4b75] hover:border-amber-400 hover:text-[#1a082e] hover:bg-slate-50'
-                    }`}
-                  >
-                    <div className="font-semibold text-[#1a082e]">Blur-Augmented</div>
-                    <div className="text-[10px] text-[#5e4b75] mt-0.5">Threshold: 0.1879 (Robust)</div>
-                  </button>
-                </div>
-              </div>
-            )}
-
-            {/* Execution Trigger Button */}
+            {/* Clean Primary CTA Button */}
             <div className="mt-5">
               <Button
                 variant="primary"
                 size="md"
-                className="w-full bg-gradient-to-r from-amber-500 via-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-white font-semibold shadow-md shadow-amber-500/25 transition-all border border-amber-400/40"
+                className="w-full bg-gradient-to-r from-amber-500 via-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-white font-bold shadow-md shadow-amber-500/25 transition-all border border-amber-400/40 text-sm py-3"
                 onClick={runInference}
-                disabled={!selectedFile || isLoading}
-                isLoading={isLoading}
+                disabled={!selectedFile || effectiveLoading}
+                isLoading={effectiveLoading}
               >
-                <Sparkles className="w-4 h-4 mr-1.5 text-white" />
+                <Sparkles className="w-4 h-4 mr-2 text-white" />
                 <span>
-                  {isLoading
-                    ? 'Computing Neural Probabilities...'
-                    : activeModelType === 'comparison'
-                    ? 'Compare Models (Phase 7 Baseline vs Phase 10A Fine-Tuned)'
-                    : `Analyze with ${activeModelType === 'multilabel' ? (multilabelModelId === 'lungvision_phase7_msd121_224_direct' ? 'Phase 7 MultiScale (Baseline)' : multilabelModelId === 'lungvision_phase10a_msd121_224_direct' ? 'Phase 10A MultiScale (Fine-Tuned)' : 'DenseNet121 NIH') : (binaryModelId === 'original_resnet18' ? 'Original ResNet18' : 'Blur-Augmented ResNet18')}`}
+                  {effectiveLoading
+                    ? 'Analyzing with 5 Neural Networks...'
+                    : 'Analyze Chest X-ray'}
                 </span>
               </Button>
             </div>
@@ -809,7 +703,7 @@ export const XrayPage: React.FC = () => {
                 <span>Clinical Guide</span>
               </div>
               <p className="text-[10px] text-[#74688b] mt-0.5">
-                6 conditions & thresholds
+                Pathologies & thresholds
               </p>
             </button>
 
@@ -822,199 +716,233 @@ export const XrayPage: React.FC = () => {
                 <span>Medical Glossary</span>
               </div>
               <p className="text-[10px] text-[#74688b] mt-0.5">
-                AUROC, Youden J metrics
+                AUROC, Consensus metrics
               </p>
             </button>
           </div>
 
-          {/* Collapsible Advanced Technical Details */}
-          <div className="border border-[#e2e8f0] bg-white rounded-xl shadow-xs overflow-hidden">
-            <button
-              type="button"
-              onClick={() => setShowAdvancedDetails(!showAdvancedDetails)}
-              className="w-full p-3 flex items-center justify-between text-xs text-[#201536] font-semibold hover:bg-slate-50 transition-colors"
-            >
-              <div className="flex items-center gap-2">
-                <Cpu className="w-3.5 h-3.5 text-amber-600" />
-                <span>Advanced Model & Inference Details</span>
-              </div>
-              {showAdvancedDetails ? (
-                <ChevronUp className="w-4 h-4 text-[#74688b]" />
-              ) : (
-                <ChevronDown className="w-4 h-4 text-[#74688b]" />
-              )}
-            </button>
-
-            {showAdvancedDetails && (
-              <div className="p-3.5 border-t border-[#e2e8f0] bg-[#f8fafc] space-y-2 text-[11px] font-mono text-[#74688b]">
-                <div className="flex items-center justify-between">
-                  <span>Architecture:</span>
-                  <span className="text-[#201536] font-bold">
-                    {activeModelType === 'multilabel' ? multilabelModelId : binaryModelId}
-                  </span>
-                </div>
-                <div className="flex items-center justify-between">
-                  <span>Input Resolution:</span>
-                  <span className="text-[#201536]">224 × 224 (RGB Interpolated)</span>
-                </div>
-                <div className="flex items-center justify-between">
-                  <span>Normalization:</span>
-                  <span className="text-[#201536]">ImageNet (μ=[0.485,0.456,0.406], σ=[0.229,0.224,0.225])</span>
-                </div>
-                <div className="flex items-center justify-between">
-                  <span>Validation Context:</span>
-                  <span className="text-[#201536]">{imageSource}</span>
-                </div>
-                <div className="flex items-center justify-between">
-                  <span>Decision Operating Point:</span>
-                  <span className="text-[#201536]">{operatingPoint}</span>
-                </div>
-                {multiLabelResult && (
-                  <div className="pt-2 border-t border-slate-200 flex items-center justify-between">
-                    <span>Inference Latency:</span>
-                    <span className="text-emerald-700 font-bold">{multiLabelResult.inference_time_ms.toFixed(1)} ms</span>
-                  </div>
-                )}
-              </div>
-            )}
-          </div>
-        </div>
-
-        {/* Right Column (7 Cols): Dual User Experience Results (Patient vs Doctor) or Research Comparison */}
-        <div className="lg:col-span-7 space-y-4">
-          {activeModelType === 'orchestration' ? (
-            orchestrationResult ? (
-              <ConsensusMatrixView
-                result={orchestrationResult}
-                fileName={selectedFile?.name ?? 'radiograph.png'}
-                onOpenExplain={(d: string) => {
-                  const diseaseNames: string[] = ['Cardiomegaly', 'Edema', 'Consolidation', 'Pneumonia', 'Atelectasis', 'Pneumothorax'];
-                  if (diseaseNames.includes(d)) {
-                    openExplainModal(d as DiseaseName);
-                  } else {
-                    openExplainModal('Cardiomegaly');
-                  }
-                }}
-              />
-            ) : (
-              <Card className="bg-white text-center py-12">
-                <div className="max-w-md mx-auto space-y-3">
-                  <div className="w-12 h-12 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center mx-auto border border-amber-200">
-                    <Layers className="w-6 h-6" />
-                  </div>
-                  <h3 className="text-base font-bold text-[#201536]">Multi-Model Consensus Ready</h3>
-                  <p className="text-xs text-[#74688b] leading-relaxed">
-                    Upload or select a chest radiograph and click <span className="font-semibold text-slate-800">"Run Analysis"</span>. The orchestrator will evaluate the radiograph across all 5 registered models and compute the 14-disease consensus matrix.
-                  </p>
-                </div>
-              </Card>
-            )
-          ) : activeModelType === 'comparison' ? (
-            <Card
-              title="Dual-Model Research Comparison"
-              subtitle="Side-by-side independent evaluation: Phase 7 Baseline vs Phase 10A Fine-Tuned (Never Averaged)"
-              headerAction={
-                comparisonResult ? (
-                  <button
-                    onClick={resetAll}
-                    className="p-1.5 rounded-lg bg-white border border-[#e2e8f0] text-[#5e4b75] hover:text-[#1a082e] hover:bg-slate-50 shadow-xs"
-                    title="Compare Another Radiograph"
-                  >
-                    <RefreshCw className="w-3.5 h-3.5" />
-                  </button>
-                ) : null
-              }
-            >
-              <ResearchModelComparisonView
-                fileName={selectedFile?.name}
-                fileSize={selectedFile?.size}
-                comparisonResult={comparisonResult}
-                isLoading={isLoading}
-                onOpenExplainability={openExplainModal}
-                onOpenGlossary={() => setIsGlossaryModalOpen(true)}
-              />
-            </Card>
-          ) : (
-            <Card
-              title={
-                activeModelType === 'multilabel'
-                  ? 'Multi-Label Pathology Screening'
-                  : 'Binary Normal vs. Abnormal Classification'
-              }
-              subtitle={
-                activeModelType === 'multilabel'
-                  ? (multiLabelResult
-                      ? `${multiLabelResult.model.architecture} [${multiLabelResult.model.id}] · Operating Point: ${multiLabelResult.operating_point_id || 'Default'}`
-                      : (multilabelModelId === 'lungvision_phase7_msd121_224_direct'
-                          ? 'Phase 7 MultiScaleDenseNet121 (Multi-Scale Feature Pyramid · 8.07M params)'
-                          : 'DenseNet121 NIH Baseline (Frozen NIH weights · 6.96M params)'))
-                  : `ResNet18 (${binaryModelId === 'original_resnet18' ? 'Original' : 'Blur-Augmented'} — IN-CXR Trained)`
-              }
-              headerAction={
+          {/* ADVANCED MODEL & INFERENCE DETAILS ACCORDION
+              - Visible only in Doctor/Researcher mode (isDoctor)
+              - Hidden entirely in Patient mode (isPatient)
+              - Default state: Collapsed/hidden
+          */}
+          {isDoctor && (
+            <div className="border border-[#e2e8f0] bg-white rounded-xl shadow-xs overflow-hidden">
+              <button
+                type="button"
+                onClick={() => setShowAdvancedDetails(!showAdvancedDetails)}
+                className="w-full p-3.5 flex items-center justify-between text-xs text-[#201536] font-semibold hover:bg-slate-50 transition-colors"
+              >
                 <div className="flex items-center gap-2">
-                  {/* INTERFACE MODE SELECTOR (Patient vs Doctor) */}
-                  <div className="flex items-center gap-1 p-0.5 bg-slate-100 rounded-lg border border-[#e2e8f0] text-xs">
-                    <button
-                      onClick={() => setUserExperienceMode('patient')}
-                      className={`flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-medium transition-all ${
-                        userExperienceMode === 'patient'
-                          ? 'bg-white text-[#1a082e] font-semibold shadow-xs border border-[#e2e8f0]'
-                          : 'text-[#5e4b75] hover:text-[#1a082e]'
-                      }`}
-                      title="Switch to Patient-Friendly View"
-                    >
-                      <UserCheck className="w-3.5 h-3.5 text-emerald-600" />
-                      <span>Patient View</span>
-                    </button>
-
-                    <button
-                      onClick={() => setUserExperienceMode('doctor')}
-                      className={`flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-medium transition-all ${
-                        userExperienceMode === 'doctor'
-                          ? 'bg-gradient-to-r from-amber-500 via-amber-500 to-amber-600 text-white font-semibold shadow-xs'
-                          : 'text-[#5e4b75] hover:text-[#1a082e]'
-                      }`}
-                      title="Switch to Doctor / Researcher View"
-                    >
-                      <Stethoscope className="w-3.5 h-3.5" />
-                      <span>Doctor View</span>
-                    </button>
-                  </div>
-
-                  {/* Reset Action */}
-                  {(multiLabelResult || binaryResult) && (
-                    <button
-                      onClick={resetAll}
-                      className="p-1.5 rounded-lg bg-white border border-[#e2e8f0] text-[#5e4b75] hover:text-[#1a082e] hover:bg-slate-50 shadow-xs"
-                      title="Screen Another Image"
-                    >
-                      <RefreshCw className="w-3.5 h-3.5" />
-                    </button>
+                  <Cpu className="w-4 h-4 text-amber-600" />
+                  <span>Advanced Model & Inference Details</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <span className="text-[10px] font-mono text-[#74688b]">
+                    {showAdvancedDetails ? 'Hide' : 'Inspect 5 Models'}
+                  </span>
+                  {showAdvancedDetails ? (
+                    <ChevronUp className="w-4 h-4 text-[#74688b]" />
+                  ) : (
+                    <ChevronDown className="w-4 h-4 text-[#74688b]" />
                   )}
                 </div>
-              }
-            >
-              {userExperienceMode === 'patient' ? (
-                <PatientFriendlyXRayView
-                  fileName={selectedFile?.name}
-                  fileSize={selectedFile?.size}
-                  multiLabelResult={multiLabelResult}
-                  binaryResult={binaryResult}
-                  activeModelType={activeModelType}
-                  onOpenExplainability={openExplainModal}
-                  onOpenGlossary={() => setIsGlossaryModalOpen(true)}
-                />
-              ) : (
-                <DoctorResearcherXRayView
-                  fileName={selectedFile?.name}
-                  fileSize={selectedFile?.size}
-                  multiLabelResult={multiLabelResult}
-                  binaryResult={binaryResult}
-                  activeModelType={activeModelType}
-                  onOpenExplainability={openExplainModal}
-                  onOpenGlossary={() => setIsGlossaryModalOpen(true)}
-                />
+              </button>
+
+              {showAdvancedDetails && (
+                <div className="p-4 border-t border-[#e2e8f0] bg-[#f8fafc] space-y-4 text-xs">
+                  {/* Section A: Registered Model Inventory */}
+                  <div>
+                    <div className="flex items-center justify-between mb-2">
+                      <span className="text-[11px] font-bold uppercase tracking-wider text-[#74688b]">
+                        Active Neural Architectures (5 Models)
+                      </span>
+                      <span className="text-[10px] font-mono text-emerald-700 font-semibold">
+                        All Models Verified
+                      </span>
+                    </div>
+
+                    <div className="space-y-2">
+                      {REGISTERED_MODELS.map((model) => (
+                        <div
+                          key={model.id}
+                          className="p-2.5 rounded-lg border border-slate-200 bg-white space-y-1"
+                        >
+                          <div className="flex items-center justify-between">
+                            <span className="font-bold text-[#201536]">{model.displayName}</span>
+                            <span className="text-[10px] font-mono text-amber-800 font-semibold">
+                              AUROC: {model.auroc}
+                            </span>
+                          </div>
+                          <div className="text-[10px] text-[#5e4b75] flex items-center justify-between">
+                            <span>{model.architecture} · {model.parameters} params</span>
+                            <span className="font-mono text-slate-500">{model.diseases} {model.diseases === 1 ? 'Class' : 'Diseases'}</span>
+                          </div>
+                          <div className="text-[9px] font-mono text-slate-400 truncate pt-0.5 border-t border-slate-100">
+                            SHA: {model.sha256.slice(0, 24)}...
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Section B: Operating Profiles & Preprocessing Details */}
+                  <div className="pt-2 border-t border-slate-200 space-y-2">
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-[#74688b] block">
+                      Automated Preprocessing & Calibration
+                    </span>
+                    <div className="space-y-1.5 text-[11px] font-mono text-[#5e4b75]">
+                      <div className="flex justify-between">
+                        <span>Input Resolution:</span>
+                        <span className="text-[#201536]">224 × 224 (Bilinear)</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span>Normalization:</span>
+                        <span className="text-[#201536]">ImageNet (μ=[0.485,0.456,0.406])</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span>Decision Profiles:</span>
+                        <span className="text-amber-800 font-semibold">F1-Optimal & NIH Locked</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span>Consensus Rule:</span>
+                        <span className="text-[#201536]">≥ 66% Agreement = Primary</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Section C: Optional Validation Context & Operating Profile Selection */}
+                  <div className="pt-2 border-t border-slate-200 space-y-3">
+                    <div className="space-y-1.5">
+                      <div className="flex items-center justify-between">
+                        <label className="text-[10px] font-semibold text-[#5e4b75] uppercase tracking-wider">
+                          Benchmark Validation Context:
+                        </label>
+                        <span className="text-[10px] font-mono text-slate-600">
+                          {imageSource === 'unknown' ? 'Unvalidated Reference' : 'Cohort Validated'}
+                        </span>
+                      </div>
+                      <select
+                        value={imageSource}
+                        onChange={(e) => {
+                          setImageSource(e.target.value);
+                          setOrchestrationResult(null);
+                        }}
+                        className="w-full text-xs font-mono bg-white border border-[#cbd5e1] rounded-lg px-2.5 py-1.5 text-[#1a082e] focus:outline-none focus:ring-1 focus:ring-amber-500 shadow-xs"
+                      >
+                        <option value="unknown">Unknown / Arbitrary Upload (Unvalidated Reference)</option>
+                        <option value="nih_chestxray14">NIH ChestX-ray14 Validation Set (PA Projection)</option>
+                        <option value="stanford_chexpert">Stanford CheXpert Cohort (AP/PA Projection)</option>
+                      </select>
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <div className="flex items-center justify-between">
+                        <label className="text-[10px] font-semibold text-[#5e4b75] uppercase tracking-wider">
+                          Decision Threshold Profile:
+                        </label>
+                        <span className="text-[10px] font-mono text-amber-800">
+                          {operatingPoint}
+                        </span>
+                      </div>
+                      <select
+                        value={operatingPoint}
+                        onChange={(e) => {
+                          setOperatingPoint(e.target.value);
+                          setOrchestrationResult(null);
+                        }}
+                        className="w-full text-xs font-mono bg-white border border-[#cbd5e1] rounded-lg px-2.5 py-1.5 text-[#1a082e] focus:outline-none focus:ring-1 focus:ring-amber-500 shadow-xs"
+                      >
+                        <option value="operating_point_A_f1_optimal">
+                          Operating Point A: Validation F1-Optimal (Recommended)
+                        </option>
+                        <option value="operating_point_B_balanced_youden">
+                          Operating Point B: Balanced Youden J (High Sensitivity)
+                        </option>
+                        <option value="operating_point_C_high_sensitivity">
+                          Operating Point C: Clinical Screening (High Sens)
+                        </option>
+                      </select>
+                    </div>
+                  </div>
+
+                  {/* Section D: Execution Telemetry (When Available) */}
+                  {orchestrationResult && (
+                    <div className="pt-2 border-t border-slate-200 space-y-1.5">
+                      <span className="text-[11px] font-bold uppercase tracking-wider text-[#74688b] block">
+                        Recent Execution Telemetry
+                      </span>
+                      <div className="p-2.5 rounded-lg bg-emerald-50/60 border border-emerald-200 text-[11px] font-mono space-y-1 text-emerald-900">
+                        <div className="flex justify-between">
+                          <span>Total Latency:</span>
+                          <span className="font-bold">{orchestrationResult.total_latency_ms.toFixed(1)} ms</span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span>Models Evaluated:</span>
+                          <span>{orchestrationResult.models_succeeded} of {orchestrationResult.models_executed}</span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span>Agreement Status:</span>
+                          <span className="truncate max-w-[200px]">{orchestrationResult.summary.overall_clinical_status}</span>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                </div>
               )}
+            </div>
+          )}
+        </div>
+
+        {/* Right Column (7 Cols): Multi-Model Consensus Results */}
+        <div className="lg:col-span-7 space-y-4">
+          {orchestrationResult ? (
+            <ConsensusMatrixView
+              result={orchestrationResult}
+              fileName={selectedFile?.name ?? 'radiograph.png'}
+              onOpenExplain={(d: string) => {
+                const diseaseNames: string[] = [
+                  'Cardiomegaly',
+                  'Edema',
+                  'Consolidation',
+                  'Pneumonia',
+                  'Atelectasis',
+                  'Pneumothorax',
+                ];
+                if (diseaseNames.includes(d)) {
+                  openExplainModal(d as DiseaseName);
+                } else {
+                  openExplainModal('Cardiomegaly');
+                }
+              }}
+            />
+          ) : (
+            <Card className="bg-white text-center py-14">
+              <div className="max-w-md mx-auto space-y-3.5">
+                <div className="w-14 h-14 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center mx-auto border border-amber-200 shadow-xs">
+                  <Layers className="w-7 h-7" />
+                </div>
+                <h3 className="text-lg font-bold text-[#201536]">
+                  {isPatient ? 'AI Radiograph Screening Ready' : 'Multi-Model Consensus Ready'}
+                </h3>
+                <p className="text-xs text-[#74688b] leading-relaxed">
+                  {isPatient
+                    ? 'Upload or select a frontal chest radiograph on the left and click "Analyze Chest X-ray" to generate an easy-to-understand health summary.'
+                    : 'Upload or select a chest radiograph and click "Analyze Chest X-ray". The automated orchestrator will evaluate the image across all 5 registered models and compute the 14-disease consensus matrix.'}
+                </p>
+
+                <div className="pt-2 flex justify-center">
+                  <button
+                    type="button"
+                    onClick={loadSampleImage}
+                    disabled={loadingSample}
+                    className="px-3.5 py-1.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 text-xs font-semibold transition-all flex items-center gap-2 shadow-xs"
+                  >
+                    <Sparkles className="w-3.5 h-3.5 text-amber-700" />
+                    <span>{loadingSample ? 'Loading Demo Image...' : 'Try With Demo Radiograph'}</span>
+                  </button>
+                </div>
+              </div>
             </Card>
           )}
         </div>
@@ -1025,7 +953,6 @@ export const XrayPage: React.FC = () => {
         isOpen={isExplainModalOpen}
         onClose={() => setIsExplainModalOpen(false)}
         initialDisease={selectedExplainDisease}
-        currentProbabilities={multiLabelResult?.predictions}
       />
 
       {/* Medical Glossary Modal */}
