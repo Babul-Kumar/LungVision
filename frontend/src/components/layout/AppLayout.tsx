@@ -7,9 +7,9 @@ import { RouteLoadingSkeleton } from '../common/RouteLoadingSkeleton';
 import {
   LayoutDashboard,
   Scan,
+  SplitSquareVertical,
   Box,
-  LineChart,
-  Cpu,
+  BookOpen,
 } from 'lucide-react';
 
 export const AppLayout: React.FC = () => {
@@ -67,6 +67,17 @@ export const AppLayout: React.FC = () => {
           <span>X-Ray</span>
         </NavLink>
         <NavLink
+          to="/dual-view"
+          className={({ isActive }) =>
+            `flex flex-col items-center gap-1 text-[10px] ${
+              isActive ? 'text-amber-800 font-semibold' : 'text-[#5e4b75]'
+            }`
+          }
+        >
+          <SplitSquareVertical className="w-4 h-4" />
+          <span>Dual-View</span>
+        </NavLink>
+        <NavLink
           to="/ct-explorer"
           className={({ isActive }) =>
             `flex flex-col items-center gap-1 text-[10px] ${
@@ -78,26 +89,15 @@ export const AppLayout: React.FC = () => {
           <span>CT 3D</span>
         </NavLink>
         <NavLink
-          to="/research"
+          to="/research-docs"
           className={({ isActive }) =>
             `flex flex-col items-center gap-1 text-[10px] ${
               isActive ? 'text-amber-800 font-semibold' : 'text-[#5e4b75]'
             }`
           }
         >
-          <LineChart className="w-4 h-4" />
+          <BookOpen className="w-4 h-4" />
           <span>Research</span>
-        </NavLink>
-        <NavLink
-          to="/models"
-          className={({ isActive }) =>
-            `flex flex-col items-center gap-1 text-[10px] ${
-              isActive ? 'text-amber-800 font-semibold' : 'text-[#5e4b75]'
-            }`
-          }
-        >
-          <Cpu className="w-4 h-4" />
-          <span>Models</span>
         </NavLink>
       </div>
     </div>

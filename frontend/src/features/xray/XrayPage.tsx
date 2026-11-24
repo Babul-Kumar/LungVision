@@ -164,7 +164,8 @@ export const XrayPage: React.FC = () => {
   // Visual simulation for verification of in-progress orchestration state
   const isSimulatedLoading = searchParams.get('loading') === 'true';
   const effectiveLoading = isLoading || isSimulatedLoading;
-  const effectiveInferenceStep = inferenceStep > 0 ? inferenceStep : (isSimulatedLoading ? 3 : 0);
+  const paramStep = searchParams.get('step') ? parseInt(searchParams.get('step')!, 10) : 0;
+  const effectiveInferenceStep = inferenceStep > 0 ? inferenceStep : (paramStep > 0 ? paramStep : (isSimulatedLoading ? 3 : 0));
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const addHistoryItem = useHistoryStore((state) => state.addHistoryItem);

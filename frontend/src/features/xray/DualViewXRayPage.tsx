@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { useLocation } from 'react-router-dom';
+import { useLocation, useSearchParams } from 'react-router-dom';
 import {
   UploadCloud,
   AlertCircle,
@@ -32,6 +32,7 @@ import {
 } from '@/types/reconstruction';
 import { ProbabilityBar } from '@/components/common/ProbabilityBar';
 import { SSM3DReconstructionViewer } from './SSM3DReconstructionViewer';
+import { ProcessingStatusPanel, StageDefinition } from '@/components/common/ProcessingStatusPanel';
 import { useHistoryStore } from '@/store/useHistoryStore';
 
 interface ViewImageState {
@@ -42,6 +43,14 @@ interface ViewImageState {
   isDragOver: boolean;
   error: string | null;
 }
+
+
+const SSM_STAGES: StageDefinition[] = [
+  { id: 'validation', label: 'Dual-Image Validation', description: 'Verifying orthogonal PA/AP and Lateral radiograph dimensions & format' },
+  { id: 'preprocessing', label: 'Joint Preprocessing', description: 'Dual-channel intensity normalization & anatomical alignment' },
+  { id: 'projection', label: 'Shape Predictor (PCA)', description: 'Projecting onto 20 statistical shape modes via neural predictor' },
+  { id: 'reconstruction', label: '3D Surface Synthesis', description: 'Generating watertight bilateral lung boundary mesh' },
+];
 
 const initialViewState: ViewImageState = {
   file: null,
@@ -72,6 +81,9 @@ export const DualViewXRayPage: React.FC = () => {
 
   // 3D SSM Reconstruction state
   const [isReconstructing, setIsReconstructing] = useState<boolean>(false);
+  const [autoReconstructed, setAutoReconstructed] = useState<boolean>(false);
+  const [ssmStageIndex, setSsmStageIndex] = useState<number>(0);
+  const [ssmStartTime, setSsmStartTime] = useState<number | null>(null);
   const [reconstructionResult, setReconstructionResult] = useState<SSMReconstructionResponse | null>(null);
   const [patientReconstructionResult, setPatientReconstructionResult] = useState<DualViewReconstructionResponse | null>(null);
   const [patientId, setPatientId] = useState<string>('LIDC-IDRI-0002');
@@ -95,6 +107,27 @@ export const DualViewXRayPage: React.FC = () => {
   const frontalInputRef = useRef<HTMLInputElement>(null);
   const lateralInputRef = useRef<HTMLInputElement>(null);
   const location = useLocation();
+  const [searchParams] = useSearchParams();
+
+  useEffect(() => {
+    const viewParam = searchParams.get('view');
+    if (viewParam === 'frontal' && !frontal.file && !loadingSampleSlot) {
+      loadSampleSlot('frontal');
+    } else if (viewParam === 'lateral' && !lateral.file && !loadingSampleSlot) {
+      loadSampleSlot('lateral');
+    }
+    if (searchParams.get('reconstructing') === 'true') {
+      setIsReconstructing(true);
+      setSsmStartTime(Date.now());
+      setSsmStageIndex(2);
+    }
+    if (searchParams.get('advanced') === 'true') {
+      setShowAdvancedSSM(true);
+    }
+    if (searchParams.get('sample') === 'true' && !frontal.file && !lateral.file && !loadingSamplePair) {
+      loadSamplePair();
+    }
+  }, [searchParams]);
   const [loadingSamplePair, setLoadingSamplePair] = useState(false);
   const [loadingSampleSlot, setLoadingSampleSlot] = useState<'frontal' | 'lateral' | null>(null);
 
@@ -339,11 +372,28 @@ export const DualViewXRayPage: React.FC = () => {
     });
   };
 
+  // Automated 3D SSM Reconstruction Trigger when both orthogonal views are present and validated
+  useEffect(() => {
+    if (
+      frontal.file &&
+      lateral.file &&
+      !frontal.error &&
+      !lateral.error &&
+      !isReconstructing &&
+      !reconstructionResult
+    ) {
+      setAutoReconstructed(true);
+      executeReconstruction();
+    }
+  }, [frontal.file, lateral.file, frontal.error, lateral.error]);
+
   // Execute 3D SSM Reconstruction
   const executeReconstruction = async () => {
     setIsReconstructing(true);
     setReconstructionError(null);
     setActiveTab('reconstruction');
+    setSsmStartTime(Date.now());
+    setSsmStageIndex(0);
 
     try {
       // 1. Execute Patient-Specific Neural Shape Reconstruction if radiographs exist
@@ -940,6 +990,32 @@ export const DualViewXRayPage: React.FC = () => {
       {/* TAB 1: 3D SSM RECONSTRUCTION */}
       {activeTab === 'reconstruction' && (
         <div className="space-y-6">
+          {isReconstructing && (
+            <ProcessingStatusPanel
+              state="PROCESSING"
+              currentStageIndex={ssmStageIndex}
+              stages={SSM_STAGES}
+              startTime={ssmStartTime}
+              onCancel={() => setIsReconstructing(false)}
+            />
+          )}
+
+          {autoReconstructed && !isReconstructing && (reconstructionResult || patientReconstructionResult) && (
+            <div className="p-3 bg-amber-50/90 border border-amber-300 rounded-xl text-xs text-amber-950 flex items-center justify-between shadow-xs">
+              <div className="flex items-center gap-2.5">
+                <Sparkles className="w-4 h-4 text-amber-600 shrink-0" />
+                <span>
+                  <strong>Auto-Reconstructed from Dual Views:</strong> Frontal PA and Lateral orthogonal radiographs automatically projected onto 20 PCA statistical shape modes without manual trigger.
+                </span>
+              </div>
+              <button
+                onClick={() => setAutoReconstructed(false)}
+                className="text-[11px] text-amber-800 hover:text-amber-950 font-semibold"
+              >
+                Dismiss
+              </button>
+            </div>
+          )}
           {reconstructionError && (
             <div className="p-3 bg-rose-50 border border-rose-200 rounded-xl text-xs text-rose-800 flex items-center gap-2">
               <AlertCircle className="w-4 h-4 shrink-0 text-rose-600" />

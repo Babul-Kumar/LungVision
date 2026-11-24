@@ -154,6 +154,7 @@ export const ThreeMeshCanvas: React.FC<ThreeMeshCanvasProps> = ({
             if (hMesh.geometry?.attributes?.position) {
               setVertexCount(hMesh.geometry.attributes.position.count);
             }
+            reframeCameraToStructure('heart');
           }
         });
       }).catch((e) => console.warn('Could not lazy-load heart mesh:', e));
@@ -175,6 +176,74 @@ export const ThreeMeshCanvas: React.FC<ThreeMeshCanvasProps> = ({
 
     setVertexCount(count);
   }, [scanId, showAnnotations]);
+
+  // Reframes the Three.js camera to tightly and accurately frame the active anatomical structure
+  const reframeCameraToStructure = useCallback((currentStructure: string) => {
+    if (!cameraRef.current || !controlsRef.current) return;
+    const camera = cameraRef.current;
+    const controls = controlsRef.current;
+
+    const isBilateral = currentStructure === 'lungs' || currentStructure === 'both_lungs' || currentStructure === 'bilateral';
+    const isHeart = currentStructure === 'heart' || currentStructure === 'cardiac';
+    const isAirway = currentStructure === 'airways' || currentStructure === 'trachea';
+    const isLeft = currentStructure === 'left_lung' || currentStructure === 'lung_3';
+    const isRight = currentStructure === 'right_lung' || currentStructure === 'lung_4';
+
+    const targetBox = new THREE.Box3();
+    let hasTarget = false;
+
+    if (isHeart && heartRef.current && heartRef.current.visible) {
+      targetBox.setFromObject(heartRef.current);
+      hasTarget = true;
+    } else if (isAirway && airwayRef.current && airwayRef.current.visible) {
+      targetBox.setFromObject(airwayRef.current);
+      hasTarget = true;
+    } else if (isLeft && leftLungRef.current && leftLungRef.current.visible) {
+      targetBox.setFromObject(leftLungRef.current);
+      hasTarget = true;
+    } else if (isRight && rightLungRef.current && rightLungRef.current.visible) {
+      targetBox.setFromObject(rightLungRef.current);
+      hasTarget = true;
+    } else if (loadedMeshRef.current) {
+      if (isBilateral) {
+        if (leftLungRef.current && rightLungRef.current) {
+          const b1 = new THREE.Box3().setFromObject(leftLungRef.current);
+          const b2 = new THREE.Box3().setFromObject(rightLungRef.current);
+          targetBox.union(b1);
+          targetBox.union(b2);
+          hasTarget = true;
+        } else {
+          targetBox.setFromObject(loadedMeshRef.current);
+          hasTarget = true;
+        }
+      } else {
+        targetBox.setFromObject(loadedMeshRef.current);
+        hasTarget = true;
+      }
+    }
+
+    if (!hasTarget || targetBox.isEmpty()) return;
+
+    const center = targetBox.getCenter(new THREE.Vector3());
+    const size = targetBox.getSize(new THREE.Vector3());
+    const maxDim = Math.max(size.x, size.y, size.z, 20);
+    const fov = camera.fov * (Math.PI / 180);
+    // Perfect clinical camera distance ratio (fills ~70% of viewport without clipping)
+    const targetDist = Math.max(Math.abs(maxDim / (2 * Math.tan(fov / 2))) * 1.35, 35);
+    cameraDistRef.current = targetDist;
+
+    controls.target.copy(center);
+    controls.minDistance = 10;
+    controls.maxDistance = Math.max(6000, targetDist * 5);
+
+    camera.near = 1;
+    camera.far = Math.max(12000, targetDist * 10);
+    camera.position.set(center.x, center.y - targetDist, center.z + targetDist * 0.42);
+    camera.up.set(0, 0, 1);
+    camera.updateProjectionMatrix();
+    controls.update();
+    updateViewLabel();
+  }, [updateViewLabel]);
 
   // 1. Initialize Scene, Camera, Renderer, Controls
   useEffect(() => {
@@ -568,6 +637,7 @@ export const ThreeMeshCanvas: React.FC<ThreeMeshCanvasProps> = ({
   // 3. Instant Structure Visibility Update when `structure` prop changes
   useEffect(() => {
     updateVisibilityAndCounts(structure);
+    reframeCameraToStructure(structure);
 
     if (structure === 'heart' && !heartRef.current && anatomicalLayerRef.current) {
       setIsLoading(true);
@@ -593,6 +663,7 @@ export const ThreeMeshCanvas: React.FC<ThreeMeshCanvasProps> = ({
             m.visible = true;
             anatomicalLayerRef.current?.add(m);
             setVertexCount(m.geometry.attributes.position.count);
+            reframeCameraToStructure('heart');
           }
         });
       }).catch((e) => console.warn('Could not load heart mesh dynamically:', e))
@@ -621,12 +692,13 @@ export const ThreeMeshCanvas: React.FC<ThreeMeshCanvasProps> = ({
             m.visible = true;
             anatomicalLayerRef.current?.add(m);
             setVertexCount(m.geometry.attributes.position.count);
+            reframeCameraToStructure('airways');
           }
         });
       }).catch((e) => console.warn('Could not load airway mesh dynamically:', e))
       .finally(() => setIsLoading(false));
     }
-  }, [structure, scanId, updateVisibilityAndCounts, showWireframeOverlay, surfaceOpacity]);
+  }, [structure, scanId, updateVisibilityAndCounts, reframeCameraToStructure, showWireframeOverlay, surfaceOpacity]);
 
   // 4. Update Material Shading when Wireframe Overlay or Opacity changes
   useEffect(() => {

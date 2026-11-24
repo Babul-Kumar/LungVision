@@ -75,7 +75,7 @@ export const DashboardPage: React.FC = () => {
               Clinical Research Edition
             </span>
             <span className="text-slate-300">·</span>
-            <span className="text-xs text-[#74688b]">Workstation v2.0</span>
+            <span className="text-xs text-[#74688b]">Workstation v3.1</span>
           </div>
           <h2 className="text-2xl font-bold tracking-tight text-[#201536]">
             Thoracic Intelligence Station
@@ -237,7 +237,7 @@ export const DashboardPage: React.FC = () => {
               </div>
             </div>
             <div className="pt-5 mt-auto">
-              <Link to="/research">
+              <Link to="/research-docs?tab=benchmarks">
                 <Button
                   variant="outline"
                   size="sm"
@@ -384,7 +384,7 @@ export const DashboardPage: React.FC = () => {
               subtitle="PyTorch frozen weights in memory"
               className="border-[#e2e8f0] bg-white shadow-xs p-4"
               headerAction={
-                <Link to="/models">
+                <Link to="/research-docs?tab=models">
                   <span className="text-xs text-amber-700 hover:text-amber-900 font-medium">
                     Registry
                   </span>

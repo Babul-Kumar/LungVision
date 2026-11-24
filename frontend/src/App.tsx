@@ -7,11 +7,9 @@ const DashboardPage = lazy(() => import('@/features/dashboard/DashboardPage').th
 const XrayPage = lazy(() => import('@/features/xray/XrayPage').then(m => ({ default: m.XrayPage })));
 const DualViewXRayPage = lazy(() => import('@/features/xray/DualViewXRayPage').then(m => ({ default: m.DualViewXRayPage })));
 const CTExplorerPage = lazy(() => import('@/features/ct/CTExplorerPage').then(m => ({ default: m.CTExplorerPage })));
-const ResearchPage = lazy(() => import('@/features/research/ResearchPage').then(m => ({ default: m.ResearchPage })));
-const ModelsPage = lazy(() => import('@/features/models/ModelsPage').then(m => ({ default: m.ModelsPage })));
+const ResearchDocsPage = lazy(() => import('@/features/research/ResearchDocsPage').then(m => ({ default: m.ResearchDocsPage })));
 const HistoryPage = lazy(() => import('@/features/history/HistoryPage').then(m => ({ default: m.HistoryPage })));
 const SettingsPage = lazy(() => import('@/features/settings/SettingsPage').then(m => ({ default: m.SettingsPage })));
-const DocumentationPage = lazy(() => import('@/features/documentation/DocumentationPage').then(m => ({ default: m.DocumentationPage })));
 
 export const App: React.FC = () => {
   const { fetchHealth } = useAppStore();
@@ -43,11 +41,12 @@ export const App: React.FC = () => {
           <Route path="/dual-view" element={<DualViewXRayPage />} />
           <Route path="/ct-explorer" element={<CTExplorerPage />} />
           <Route path="/ct" element={<CTExplorerPage />} />
-          <Route path="/research" element={<ResearchPage />} />
-          <Route path="/models" element={<ModelsPage />} />
+          <Route path="/research-docs" element={<ResearchDocsPage />} />
+          <Route path="/research" element={<Navigate to="/research-docs?tab=benchmarks" replace />} />
+          <Route path="/models" element={<Navigate to="/research-docs?tab=models" replace />} />
+          <Route path="/docs" element={<Navigate to="/research-docs?tab=docs" replace />} />
           <Route path="/history" element={<HistoryPage />} />
           <Route path="/settings" element={<SettingsPage />} />
-          <Route path="/docs" element={<DocumentationPage />} />
           <Route path="*" element={<Navigate to="/dashboard" replace />} />
         </Route>
       </Routes>
