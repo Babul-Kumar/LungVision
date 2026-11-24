@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { HealthResponse, ReadinessResponse } from '@/types/api';
+import { ExaminationProvenance } from '@/types/examination';
 import { healthApi } from '@/services/api/healthApi';
 
 interface Notification {
@@ -12,12 +13,13 @@ interface AppState {
   health: HealthResponse | null;
   readiness: ReadinessResponse | null;
   isBackendOnline: boolean;
-  activeScanId: string;
+  activeScanId: string | null;
+  activeScanProvenance: ExaminationProvenance | null;
   userExperienceMode: 'patient' | 'doctor';
   sidebarCollapsed: boolean;
   notifications: Notification[];
   fetchHealth: () => Promise<void>;
-  setActiveScanId: (id: string) => void;
+  setActiveScanId: (id: string | null, provenance?: ExaminationProvenance) => void;
   setUserExperienceMode: (mode: 'patient' | 'doctor') => void;
   toggleSidebarCollapsed: () => void;
   setSidebarCollapsed: (collapsed: boolean) => void;
@@ -49,7 +51,8 @@ export const useAppStore = create<AppState>((set, get) => ({
   health: null,
   readiness: null,
   isBackendOnline: false,
-  activeScanId: 'demo_thoracic_scan',
+  activeScanId: null,
+  activeScanProvenance: null,
   userExperienceMode: getInitialModeState(),
   sidebarCollapsed: getInitialSidebarState(),
   notifications: [],
@@ -93,7 +96,8 @@ export const useAppStore = create<AppState>((set, get) => ({
     }
   },
 
-  setActiveScanId: (id: string) => set({ activeScanId: id }),
+  setActiveScanId: (id: string | null, provenance: ExaminationProvenance = 'NEW_EXAMINATION') =>
+    set({ activeScanId: id, activeScanProvenance: id ? provenance : null }),
 
   setUserExperienceMode: (mode: 'patient' | 'doctor') => {
     try {

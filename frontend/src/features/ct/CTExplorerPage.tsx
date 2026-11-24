@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useRef, useCallback, ChangeEvent } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams, useLocation } from 'react-router-dom';
 import {
   Box,
   Layers,
@@ -21,6 +21,8 @@ import {
   ZoomOut,
   Maximize2,
   Sun,
+  Sparkles,
+  X,
 } from 'lucide-react';
 import { Card } from '@/components/common/Card';
 import { Button } from '@/components/common/Button';
@@ -42,17 +44,27 @@ import {
   SSMDeformResponse,
   SSMModelInfo,
 } from '@/types/reconstruction';
-import { useHistoryStore } from '@/store/useHistoryStore';
+import { useHistoryStore, HistoryItem } from '@/store/useHistoryStore';
+import { ExaminationProvenance } from '@/types/examination';
 
 export const CTExplorerPage: React.FC = () => {
   const navigate = useNavigate();
+  const location = useLocation();
   const [searchParams] = useSearchParams();
   const initialTab = (searchParams.get('tab') as '3d' | 'mpr' | 'annotations' | 'drr' | 'ssm') || '3d';
   const initialView = (searchParams.get('view') as 'axial' | 'coronal' | 'sagittal') || 'axial';
   const initialStructure = searchParams.get('structure') || 'lungs';
   const initialAudit = searchParams.get('audit') === 'true' || searchParams.get('tab') === 'verification';
+  const isDemoParam = searchParams.get('demo') === 'true';
 
-  const [activeScanId, setActiveScanId] = useState<string>('demo_thoracic_scan');
+  const restoredState = location.state?.restoredItem as HistoryItem | undefined;
+
+  const [activeScanId, setActiveScanId] = useState<string | null>(
+    restoredState?.data?.scanId || (isDemoParam ? 'demo_thoracic_scan' : null)
+  );
+  const [provenance, setProvenance] = useState<ExaminationProvenance | null>(
+    restoredState ? 'RESTORED_EXAMINATION' : (isDemoParam ? 'DEMO_EXAMINATION' : null)
+  );
   const [activeTab, setActiveTab] = useState<'3d' | 'mpr' | 'annotations' | 'drr' | 'ssm'>(initialTab);
   
   // Data States
@@ -82,6 +94,24 @@ export const CTExplorerPage: React.FC = () => {
   const [uploadError, setUploadError] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
+  // Explicit Demo & Reset Handlers
+  const handleLoadDemo = () => {
+    setActiveScanId('demo_thoracic_scan');
+    setProvenance('DEMO_EXAMINATION');
+    setSelectedStructure('lungs');
+    setUploadError(null);
+  };
+
+  const handleExitDemo = () => {
+    setActiveScanId(null);
+    setProvenance(null);
+    setMetadata(null);
+    setAnnotations([]);
+    setMeasurements(null);
+    setMeshQuality(null);
+    setCurrentSlice(null);
+  };
+
   // DRR Radiographic Bridge States
   const [drrView, setDrrView] = useState<'frontal' | 'lateral'>('frontal');
   const [drrSdd, setDrrSdd] = useState<number>(1800.0);
@@ -108,6 +138,14 @@ export const CTExplorerPage: React.FC = () => {
 
   // 1. Load Scan Metadata, Annotations, Measurements
   useEffect(() => {
+    if (!activeScanId) {
+      setMetadata(null);
+      setAnnotations([]);
+      setMeasurements(null);
+      setMeshQuality(null);
+      return;
+    }
+
     let isCancelled = false;
 
     const loadScanData = async () => {
@@ -124,13 +162,14 @@ export const CTExplorerPage: React.FC = () => {
           setMeasurements(meas);
           setSliceIndex(Math.floor((meta.dimensions.z || 64) / 2));
 
-          if (lastLoggedScanRef.current !== activeScanId) {
+          if (lastLoggedScanRef.current !== activeScanId && provenance !== 'DEMO_EXAMINATION') {
             lastLoggedScanRef.current = activeScanId;
             const tlVolume = meas?.lungs?.total_lung_volume_ml != null ? `${meas.lungs.total_lung_volume_ml.toFixed(1)} mL` : 'Computed';
             addHistoryItem({
               type: 'ct_session',
               filename: `CT Vol: ${activeScanId}`,
               resultSummary: `SimpleITK Segmentation: ${tlVolume} (L: ${meas?.lungs?.left_lung_ml?.toFixed(1) || '0.0'} mL, R: ${meas?.lungs?.right_lung_ml?.toFixed(1) || '0.0'} mL)`,
+              provenance: provenance || 'NEW_EXAMINATION',
               data: {
                 scanId: activeScanId,
                 dimensions: meta.dimensions,
@@ -154,11 +193,6 @@ export const CTExplorerPage: React.FC = () => {
         }
       } catch (err: any) {
         if (!isCancelled) {
-          if (activeScanId !== 'demo_thoracic_scan' && (err.statusCode === 404 || err.code === 'RESOURCE_NOT_FOUND')) {
-            console.warn(`Scan '${activeScanId}' not found or session expired; safely falling back to verified reference scan.`);
-            setActiveScanId('demo_thoracic_scan');
-            return;
-          }
           setUploadError(err.message || 'Failed to load scan metadata');
         }
       }
@@ -168,10 +202,14 @@ export const CTExplorerPage: React.FC = () => {
     return () => {
       isCancelled = true;
     };
-  }, [activeScanId]);
+  }, [activeScanId, provenance]);
 
   // 1b. Load Mesh Quality on structure change
   useEffect(() => {
+    if (!activeScanId) {
+      setMeshQuality(null);
+      return;
+    }
     let isCancelled = false;
     ctApi.getMeshQuality(activeScanId, selectedStructure)
       .then((qual) => {
@@ -198,7 +236,7 @@ export const CTExplorerPage: React.FC = () => {
 
   // 2. Load 2D Slice on Navigation or Filter Change with instant cache hit & background prefetch
   useEffect(() => {
-    if (activeTab !== 'mpr') return;
+    if (activeTab !== 'mpr' || !activeScanId) return;
 
     const cacheKey = `${activeScanId}:${mprView}:${sliceIndex}:${windowPreset}:${overlayMask}:${showNodules}`;
     if (sliceCacheRef.current.has(cacheKey)) {
@@ -252,7 +290,7 @@ export const CTExplorerPage: React.FC = () => {
 
   // 3. Load DRR on View or Geometry Change
   useEffect(() => {
-    if (activeTab !== 'drr') return;
+    if (activeTab !== 'drr' || !activeScanId) return;
 
     let isCancelled = false;
     setLoadingDRR(true);
@@ -281,6 +319,7 @@ export const CTExplorerPage: React.FC = () => {
 
   // Handle Export to Dual-View 3D Lab
   const handleExportToDualView = async () => {
+    if (!activeScanId) return;
     setIsExportingToDualView(true);
     try {
       const [frontalDRR, lateralDRR] = await Promise.all([
@@ -518,19 +557,29 @@ export const CTExplorerPage: React.FC = () => {
             className="hidden"
           />
 
-          <select
-            value={activeScanId}
-            onChange={(e) => {
-              setActiveScanId(e.target.value);
-              setSelectedNoduleId(null);
-            }}
-            className="bg-white border border-[#cbd5e1] rounded-lg px-2.5 py-1.5 text-xs font-mono text-[#1a082e] focus:outline-none focus:border-amber-500 shadow-xs max-w-[260px] truncate"
-          >
-            <option value="demo_thoracic_scan">Reference Thoracic Scan (LUNA16 12-Nodule Series)</option>
-            {activeScanId !== 'demo_thoracic_scan' && (
-              <option value={activeScanId}>Active Upload ({activeScanId})</option>
-            )}
-          </select>
+          {activeScanId ? (
+            <div className="flex items-center gap-2 bg-slate-100 border border-[#cbd5e1] rounded-lg px-2.5 py-1 text-xs font-mono text-[#1a082e]">
+              <span className="text-[10px] text-[#74688b]">Active:</span>
+              <span className="font-semibold">{activeScanId === 'demo_thoracic_scan' ? 'LUNA16 Demo Series' : activeScanId}</span>
+              <button
+                onClick={handleExitDemo}
+                title="Close active volume"
+                className="ml-1 text-slate-400 hover:text-slate-600"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          ) : (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={handleLoadDemo}
+              className="border-[#e2e8f0] bg-white hover:bg-slate-50 text-[#1a082e] shadow-xs shrink-0"
+            >
+              <Sparkles className="w-3.5 h-3.5 mr-1 text-emerald-600" />
+              <span>Try Demo</span>
+            </Button>
+          )}
 
           <Button
             variant="outline"
@@ -547,6 +596,49 @@ export const CTExplorerPage: React.FC = () => {
       </div>
 
       <DisclaimerBanner compact />
+
+      {/* Provenance Banners */}
+      {provenance === 'DEMO_EXAMINATION' && activeScanId && (
+        <div className="flex items-center justify-between p-2.5 px-3.5 rounded-xl bg-amber-50 border border-amber-300 text-amber-950 text-xs shadow-xs">
+          <div className="flex items-center gap-2">
+            <span className="px-1.5 py-0.5 rounded bg-amber-200 text-amber-900 font-mono text-[10px] font-bold">
+              DEMO DATA
+            </span>
+            <span className="text-amber-900">
+              Precomputed LUNA16 demonstration dataset active. Measurements and surfaces are for demonstration only.
+            </span>
+          </div>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={handleExitDemo}
+            className="text-amber-900 hover:text-amber-950 text-xs font-semibold underline p-0 h-auto"
+          >
+            Exit Demo
+          </Button>
+        </div>
+      )}
+
+      {provenance === 'RESTORED_EXAMINATION' && activeScanId && (
+        <div className="flex items-center justify-between p-2.5 px-3.5 rounded-xl bg-emerald-50 border border-emerald-300 text-emerald-950 text-xs shadow-xs">
+          <div className="flex items-center gap-2">
+            <span className="px-1.5 py-0.5 rounded bg-emerald-200 text-emerald-900 font-mono text-[10px] font-bold">
+              RESTORED
+            </span>
+            <span className="text-emerald-900">
+              Viewing historical CT examination from session archive (read-only mode).
+            </span>
+          </div>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={handleExitDemo}
+            className="text-emerald-900 hover:text-emerald-950 text-xs font-semibold underline p-0 h-auto"
+          >
+            Close Session
+          </Button>
+        </div>
+      )}
 
       {uploadError && (
         <div className="p-3 bg-rose-50 border border-rose-200 rounded-lg text-xs text-rose-800 flex items-center gap-2">
@@ -680,6 +772,53 @@ export const CTExplorerPage: React.FC = () => {
 
       {/* TAB 1: 3D Interactive Mesh & Volumetry */}
       {activeTab === '3d' && (
+        !activeScanId ? (
+          <Card className="border-[#e2e8f0] bg-white shadow-xs p-10 text-center">
+            <div className="max-w-md mx-auto space-y-4">
+              <div className="w-16 h-16 rounded-2xl bg-emerald-50 text-emerald-600 border border-emerald-200 mx-auto flex items-center justify-center">
+                <Box className="w-8 h-8" />
+              </div>
+              <div>
+                <h3 className="text-lg font-bold text-[#201536]">3D CT Explorer</h3>
+                <p className="text-xs text-[#74688b] mt-1 leading-relaxed">
+                  Upload a CT volume to begin exploring its anatomy.
+                </p>
+              </div>
+
+              <div className="pt-2 flex flex-col sm:flex-row items-center justify-center gap-3">
+                <Button
+                  variant="primary"
+                  onClick={() => fileInputRef.current?.click()}
+                  disabled={isUploading}
+                  isLoading={isUploading}
+                  className="w-full sm:w-auto"
+                >
+                  <UploadCloud className="w-4 h-4 mr-2" />
+                  <span>Upload CT (.zip)</span>
+                </Button>
+                <Button
+                  variant="outline"
+                  onClick={handleLoadDemo}
+                  className="w-full sm:w-auto border-[#e2e8f0] hover:border-emerald-400 hover:bg-emerald-50 text-[#201536]"
+                >
+                  <Sparkles className="w-4 h-4 mr-2 text-emerald-600" />
+                  <span>Try Demo</span>
+                </Button>
+              </div>
+
+              <div className="pt-6 border-t border-[#f1f5f9] grid grid-cols-2 gap-3 text-left font-mono text-[11px] text-[#74688b]">
+                <div className="p-2.5 rounded-lg bg-slate-50 border border-[#e2e8f0]">
+                  <strong className="text-[#201536] block font-semibold mb-0.5">Volumetric Segmentations</strong>
+                  Bilateral lungs, lobes & airways
+                </div>
+                <div className="p-2.5 rounded-lg bg-slate-50 border border-[#e2e8f0]">
+                  <strong className="text-[#201536] block font-semibold mb-0.5">Multi-Planar Orthogonal</strong>
+                  Axial, Coronal & Sagittal slicing
+                </div>
+              </div>
+            </div>
+          </Card>
+        ) : (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
           {/* Left: Three.js Canvas (8 Cols) */}
           <div className="lg:col-span-8 space-y-4">
@@ -779,7 +918,7 @@ export const CTExplorerPage: React.FC = () => {
               {viewRendererMode === 'three' ? (
                 <div className="h-[520px]">
                   <ThreeMeshCanvas
-                    scanId={activeScanId}
+                    scanId={activeScanId!}
                     structure={selectedStructure}
                     annotations={annotations}
                     selectedNoduleId={selectedNoduleId}
@@ -789,7 +928,7 @@ export const CTExplorerPage: React.FC = () => {
               ) : (
                 <div className="h-[560px] rounded-lg overflow-hidden border border-slate-200 relative bg-slate-950 shadow-inner">
                   <iframe
-                    src={ctApi.getInteractiveViewerUrl(activeScanId)}
+                    src={ctApi.getInteractiveViewerUrl(activeScanId!)}
                     className="w-full h-full border-0"
                     title="LungVision 3D Thoracic Workstation"
                   />
@@ -1057,10 +1196,36 @@ export const CTExplorerPage: React.FC = () => {
             </div>
           </div>
         </div>
+        )
       )}
 
       {/* TAB 2: Multi-Planar Reconstruction (MPR) */}
       {activeTab === 'mpr' && (
+        !activeScanId ? (
+          <Card className="border-[#e2e8f0] bg-white shadow-xs p-10 text-center">
+            <div className="max-w-md mx-auto space-y-4">
+              <div className="w-16 h-16 rounded-2xl bg-amber-50 text-amber-600 border border-amber-200 mx-auto flex items-center justify-center">
+                <Layers className="w-8 h-8" />
+              </div>
+              <div>
+                <h3 className="text-lg font-bold text-[#201536]">Multi-Planar Reconstruction (MPR)</h3>
+                <p className="text-xs text-[#74688b] mt-1 leading-relaxed">
+                  Upload a CT volume or launch the demo dataset to inspect orthogonal slices.
+                </p>
+              </div>
+              <div className="pt-2 flex items-center justify-center gap-3">
+                <Button variant="primary" onClick={() => fileInputRef.current?.click()}>
+                  <UploadCloud className="w-4 h-4 mr-2" />
+                  <span>Upload CT (.zip)</span>
+                </Button>
+                <Button variant="outline" onClick={handleLoadDemo} className="border-[#e2e8f0]">
+                  <Sparkles className="w-4 h-4 mr-2 text-emerald-600" />
+                  <span>Try Demo</span>
+                </Button>
+              </div>
+            </div>
+          </Card>
+        ) : (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
           {/* Controls Panel (4 Cols) */}
           <div className="lg:col-span-4 space-y-4">
@@ -1371,10 +1536,32 @@ export const CTExplorerPage: React.FC = () => {
             </Card>
           </div>
         </div>
+        )
       )}
 
       {/* TAB 3: LUNA16 Nodule Registry (Ground-truth Coordinates) */}
       {activeTab === 'annotations' && (
+        !activeScanId ? (
+          <Card className="border-[#e2e8f0] bg-white shadow-xs p-10 text-center">
+            <div className="max-w-md mx-auto space-y-4">
+              <div className="w-16 h-16 rounded-2xl bg-blue-50 text-blue-600 border border-blue-200 mx-auto flex items-center justify-center">
+                <Crosshair className="w-8 h-8" />
+              </div>
+              <div>
+                <h3 className="text-lg font-bold text-[#201536]">LUNA16 Nodule Registry</h3>
+                <p className="text-xs text-[#74688b] mt-1 leading-relaxed">
+                  Upload a CT volume or launch the demo series to view mapped pulmonary nodule coordinates.
+                </p>
+              </div>
+              <div className="pt-2 flex items-center justify-center gap-3">
+                <Button variant="outline" onClick={handleLoadDemo} className="border-[#e2e8f0]">
+                  <Sparkles className="w-4 h-4 mr-2 text-emerald-600" />
+                  <span>Try Demo</span>
+                </Button>
+              </div>
+            </div>
+          </Card>
+        ) : (
         <Card title="Mapped LUNA16 Nodule Coordinates" subtitle="Ground-truth spatial annotations mapped to voxel grid">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs font-mono">
@@ -1428,6 +1615,7 @@ export const CTExplorerPage: React.FC = () => {
             </table>
           </div>
         </Card>
+        )
       )}
 
       {/* TAB 4: Digitally Reconstructed Radiographs (DRR) & Dual-View Bridge */}

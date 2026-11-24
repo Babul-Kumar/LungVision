@@ -444,6 +444,24 @@ export const ThreeMeshCanvas: React.FC<ThreeMeshCanvasProps> = ({
   useEffect(() => {
     let isCancelled = false;
 
+    if (!scanId) {
+      setIsLoading(false);
+      setVertexCount(0);
+      if (anatomicalLayerRef.current) {
+        while (anatomicalLayerRef.current.children.length > 0) {
+          const child = anatomicalLayerRef.current.children[0] as THREE.Mesh;
+          anatomicalLayerRef.current.remove(child);
+          if (child.geometry) child.geometry.dispose();
+          if (Array.isArray(child.material)) {
+            child.material.forEach((m) => m.dispose());
+          } else if (child.material) {
+            child.material.dispose();
+          }
+        }
+      }
+      return;
+    }
+
     // If scanId is already loaded and cached, perform instant visibility update
     if (cachedScanIdRef.current === scanId && loadedMeshRef.current) {
       updateVisibilityAndCounts(structure);

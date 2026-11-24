@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect, ChangeEvent, DragEvent } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams, useLocation } from 'react-router-dom';
+import { ExaminationProvenance } from '@/types/examination';
 import {
   UploadCloud,
   RefreshCw,
@@ -138,7 +139,20 @@ export const XrayPage: React.FC = () => {
   // App Store user experience mode
   const { userExperienceMode, setUserExperienceMode } = useAppStore();
   const [loadingSample, setLoadingSample] = useState(false);
+  const [provenance, setProvenance] = useState<ExaminationProvenance | null>(null);
   const [searchParams] = useSearchParams();
+  const location = useLocation();
+
+  // Restore examination from History
+  useEffect(() => {
+    const state = location.state as { restoredItem?: any } | null;
+    if (state?.restoredItem) {
+      setProvenance('RESTORED_EXAMINATION');
+      if (state.restoredItem.data) {
+        setOrchestrationResult(state.restoredItem.data);
+      }
+    }
+  }, [location.state]);
 
   // URL search params sync for reproducible verification and routing
   useEffect(() => {
@@ -149,7 +163,7 @@ export const XrayPage: React.FC = () => {
     if (searchParams.get('advanced') === 'true') {
       setShowAdvancedDetails(true);
     }
-    if ((searchParams.get('sample') === 'true' || searchParams.get('analyze') === 'true') && !selectedFile && !loadingSample) {
+    if ((searchParams.get('sample') === 'true' || searchParams.get('demo') === 'true' || searchParams.get('analyze') === 'true') && !selectedFile && !loadingSample) {
       loadSampleImage();
     }
   }, [searchParams]);
@@ -176,15 +190,21 @@ export const XrayPage: React.FC = () => {
   const loadSampleImage = async () => {
     try {
       setLoadingSample(true);
+      setProvenance('DEMO_EXAMINATION');
       const res = await fetch('/samples/sample_frontal.png');
       const blob = await res.blob();
       const file = new File([blob], 'demo_frontal_chest_xray.png', { type: 'image/png' });
-      handleFileSelection(file);
+      handleFileSelection(file, true);
     } catch (err) {
       console.error('Failed to load sample X-ray:', err);
     } finally {
       setLoadingSample(false);
     }
+  };
+
+  const handleExitDemo = () => {
+    resetAll();
+    setProvenance(null);
   };
 
   // Revoke object URL on unmount to prevent memory leaks
@@ -196,7 +216,7 @@ export const XrayPage: React.FC = () => {
     };
   }, [previewUrl]);
 
-  const handleFileSelection = (file: File) => {
+  const handleFileSelection = (file: File, isDemo = false) => {
     // Client-side file validation
     const validTypes = ['image/png', 'image/jpeg', 'image/webp'];
     if (!validTypes.includes(file.type)) {
@@ -206,6 +226,10 @@ export const XrayPage: React.FC = () => {
     if (file.size > 20 * 1024 * 1024) {
       setErrorMessage('File exceeds maximum size limit of 20 MB.');
       return;
+    }
+
+    if (!isDemo) {
+      setProvenance('NEW_EXAMINATION');
     }
 
     activeRequestIdRef.current++;
@@ -268,12 +292,17 @@ export const XrayPage: React.FC = () => {
       }
       setInferenceStep(4);
       setOrchestrationResult(result);
-      addHistoryItem({
-        type: 'xray_multilabel',
-        filename: selectedFile.name,
-        resultSummary: `Consensus Engine (${result.models_succeeded} models): ${result.summary.overall_clinical_status}`,
-        data: result,
-      });
+      if (provenance !== 'DEMO_EXAMINATION') {
+        addHistoryItem({
+          type: 'xray_multilabel',
+          filename: selectedFile.name,
+          patientId: 'ANONYMOUS',
+          provenance: provenance || 'NEW_EXAMINATION',
+          status: 'COMPLETED',
+          resultSummary: `Consensus Engine (${result.models_succeeded} models): ${result.summary.overall_clinical_status}`,
+          data: result,
+        });
+      }
     } catch (err: any) {
       if (activeRequestIdRef.current === currentRequestId) {
         setErrorMessage(
@@ -296,6 +325,7 @@ export const XrayPage: React.FC = () => {
     setPreviewUrl(null);
     setOrchestrationResult(null);
     setErrorMessage(null);
+    setProvenance(null);
     setZoomScale(1.0);
     if (fileInputRef.current) fileInputRef.current.value = '';
   };
@@ -381,6 +411,45 @@ export const XrayPage: React.FC = () => {
       </div>
 
       <DisclaimerBanner compact />
+
+      {/* Persistent Provenance Banners */}
+      {provenance === 'DEMO_EXAMINATION' && (
+        <div className="p-3 bg-amber-50 border border-amber-300 rounded-xl flex items-center justify-between text-xs text-amber-950 shadow-xs">
+          <div className="flex items-center gap-2.5">
+            <span className="px-2 py-0.5 rounded font-mono font-bold bg-amber-200 text-amber-900 border border-amber-400 text-[10px]">
+              DEMO DATA
+            </span>
+            <span>
+              This examination is using sample radiograph data. Inference outputs will not be saved to your session history.
+            </span>
+          </div>
+          <button
+            onClick={handleExitDemo}
+            className="px-2.5 py-1 rounded bg-amber-200 hover:bg-amber-300 text-amber-950 font-semibold text-xs border border-amber-400 transition-colors"
+          >
+            Exit Demo
+          </button>
+        </div>
+      )}
+
+      {provenance === 'RESTORED_EXAMINATION' && (
+        <div className="p-3 bg-indigo-50 border border-indigo-200 rounded-xl flex items-center justify-between text-xs text-indigo-900 shadow-xs">
+          <div className="flex items-center gap-2.5">
+            <span className="px-2 py-0.5 rounded font-mono font-bold bg-indigo-100 text-indigo-800 border border-indigo-300 text-[10px]">
+              RESTORED SESSION
+            </span>
+            <span>
+              Viewing previously analyzed examination restored from history.
+            </span>
+          </div>
+          <button
+            onClick={handleExitDemo}
+            className="px-2.5 py-1 rounded bg-white hover:bg-slate-100 text-slate-700 font-semibold text-xs border border-slate-300 transition-colors"
+          >
+            Close Session
+          </button>
+        </div>
+      )}
 
       {/* Main Grid: Upload & Controls (5 Cols) + Results (7 Cols) */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">

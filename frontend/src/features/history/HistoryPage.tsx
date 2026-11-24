@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
   History,
   Trash2,
@@ -8,24 +9,46 @@ import {
   Clock,
   ShieldCheck,
   Download,
+  Search,
+  ArrowRight,
 } from 'lucide-react';
 import { Card } from '@/components/common/Card';
 import { Badge } from '@/components/common/Badge';
 import { Button } from '@/components/common/Button';
 import { DisclaimerBanner } from '@/components/common/DisclaimerBanner';
-import { useHistoryStore } from '@/store/useHistoryStore';
+import { useHistoryStore, HistoryItem } from '@/store/useHistoryStore';
 
 export const HistoryPage: React.FC = () => {
-  const { history, isPersistent, setPersistence, clearHistory } = useHistoryStore();
+  const { history, isPersistent, setPersistence, clearHistory, setRestoredItem } = useHistoryStore();
+  const navigate = useNavigate();
   const [filter, setFilter] = useState<'all' | 'xray' | 'ct' | 'ssm'>('all');
+  const [searchQuery, setSearchQuery] = useState('');
   const [showClearConfirm, setShowClearConfirm] = useState(false);
 
   const filteredItems = history.filter((item) => {
-    if (filter === 'xray') return item.type === 'xray_multilabel' || item.type === 'xray_binary';
-    if (filter === 'ct') return item.type === 'ct_session';
-    if (filter === 'ssm') return item.type === 'dual_view_ssm';
+    if (filter === 'xray' && !item.type.startsWith('xray')) return false;
+    if (filter === 'ct' && item.type !== 'ct_session') return false;
+    if (filter === 'ssm' && item.type !== 'dual_view_ssm') return false;
+    if (searchQuery.trim()) {
+      const q = searchQuery.toLowerCase();
+      const matchName = item.filename?.toLowerCase().includes(q);
+      const matchSummary = item.resultSummary?.toLowerCase().includes(q);
+      const matchPatient = item.patientId?.toLowerCase().includes(q);
+      return Boolean(matchName || matchSummary || matchPatient);
+    }
     return true;
   });
+
+  const handleReopen = (item: HistoryItem) => {
+    setRestoredItem(item);
+    if (item.type.startsWith('xray')) {
+      navigate('/xray', { state: { restoredItem: item } });
+    } else if (item.type === 'ct_session') {
+      navigate('/ct-explorer', { state: { restoredItem: item } });
+    } else if (item.type === 'dual_view_ssm') {
+      navigate('/dual-view', { state: { restoredItem: item } });
+    }
+  };
 
   const xrayCount = history.filter((i) => i.type.startsWith('xray')).length;
   const ctCount = history.filter((i) => i.type === 'ct_session').length;
@@ -162,36 +185,53 @@ export const HistoryPage: React.FC = () => {
         </Card>
       </div>
 
-      {/* Filter Tabs & History List */}
+      {/* Filter Tabs, Search & History List */}
       <div className="space-y-4">
-        <div className="flex items-center gap-2">
-          {(['all', 'xray', 'ct', 'ssm'] as const).map((tab) => (
-            <button
-              key={tab}
-              onClick={() => setFilter(tab)}
-              className={`px-3 py-1.5 rounded-lg text-xs font-medium capitalize transition-all ${
-                filter === tab
-                  ? 'bg-gradient-to-r from-amber-500 via-amber-500 to-amber-600 text-white font-semibold shadow-xs'
-                  : 'bg-white text-[#5e4b75] border border-[#e2e8f0] hover:text-[#1a082e] hover:bg-slate-50 shadow-xs'
-              }`}
-            >
-              {tab === 'all'
-                ? 'All Activity'
-                : tab === 'xray'
-                ? '2D X-Ray Inferences'
-                : tab === 'ct'
-                ? '3D CT Sessions'
-                : 'Dual-View SSM'}
-            </button>
-          ))}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-center gap-2 overflow-x-auto pb-1 sm:pb-0">
+            {(['all', 'xray', 'ct', 'ssm'] as const).map((tab) => (
+              <button
+                key={tab}
+                onClick={() => setFilter(tab)}
+                className={`px-3 py-1.5 rounded-lg text-xs font-medium capitalize transition-all whitespace-nowrap ${
+                  filter === tab
+                    ? 'bg-gradient-to-r from-amber-500 via-amber-500 to-amber-600 text-white font-semibold shadow-xs'
+                    : 'bg-white text-[#5e4b75] border border-[#e2e8f0] hover:text-[#1a082e] hover:bg-slate-50 shadow-xs'
+                }`}
+              >
+                {tab === 'all'
+                  ? 'All Activity'
+                  : tab === 'xray'
+                  ? '2D X-Ray Inferences'
+                  : tab === 'ct'
+                  ? '3D CT Sessions'
+                  : 'Dual-View SSM'}
+              </button>
+            ))}
+          </div>
+
+          <div className="relative w-full sm:w-64">
+            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search by scan, ID, finding..."
+              className="w-full pl-9 pr-3 py-1.5 rounded-lg border border-[#e2e8f0] text-xs focus:ring-1 focus:ring-amber-500 bg-white"
+            />
+          </div>
         </div>
 
         {filteredItems.length === 0 ? (
           <div className="h-64 flex flex-col items-center justify-center border border-dashed border-[#e2e8f0] rounded-xl text-center p-6 text-[#5e4b75] bg-white shadow-xs">
             <History className="w-10 h-10 text-[#5e4b75] mb-2" />
-            <p className="text-sm font-semibold text-[#1a082e]">No Activity Logged Yet</p>
+            <p className="text-sm font-semibold text-[#1a082e]">
+              {searchQuery.trim() ? 'No Matching Examinations Found' : 'No Activity Logged Yet'}
+            </p>
             <p className="text-xs text-[#5e4b75] max-w-sm mt-1">
-              Screen chest radiographs, reconstruct 3D lung surfaces, or explore 3D CT volumes to generate an ephemeral audit trail.
+              {searchQuery.trim()
+                ? `No sessions match "${searchQuery}". Clear your search query to view all records.`
+                : 'Screen chest radiographs, reconstruct 3D lung surfaces, or explore 3D CT volumes to generate an ephemeral audit trail.'}
             </p>
           </div>
         ) : (
@@ -212,7 +252,7 @@ export const HistoryPage: React.FC = () => {
                     )}
                   </div>
                   <div>
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
                       <span className="font-semibold text-[#1a082e] font-mono text-sm">{item.filename}</span>
                       <Badge
                         variant={
@@ -232,17 +272,43 @@ export const HistoryPage: React.FC = () => {
                           ? '3D SSM Lab'
                           : '3D CT Volume'}
                       </Badge>
+                      {item.provenance === 'DEMO_EXAMINATION' && (
+                        <span className="px-1.5 py-0.5 rounded text-[10px] font-mono font-semibold bg-amber-100 text-amber-900 border border-amber-300">
+                          DEMO
+                        </span>
+                      )}
+                      {item.provenance === 'RESTORED_EXAMINATION' && (
+                        <span className="px-1.5 py-0.5 rounded text-[10px] font-mono font-semibold bg-indigo-100 text-indigo-900 border border-indigo-200">
+                          RESTORED
+                        </span>
+                      )}
+                      {item.patientId && (
+                        <span className="text-[10px] font-mono text-slate-500">
+                          ID: {item.patientId}
+                        </span>
+                      )}
                     </div>
                     <p className="text-[#5e4b75] mt-1 text-[11px] font-mono">{item.resultSummary}</p>
                   </div>
                 </div>
 
                 <div className="flex items-center gap-4 text-[#5e4b75] font-mono text-[11px] self-end sm:self-center font-medium">
-                  <span className="flex items-center gap-1">
-                    <Clock className="w-3.5 h-3.5" />
-                    {new Date(item.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
-                  </span>
-                  <span>{new Date(item.timestamp).toLocaleDateString()}</span>
+                  <div className="text-right text-[#5e4b75] font-mono text-[11px] hidden sm:block">
+                    <span className="flex items-center gap-1 justify-end">
+                      <Clock className="w-3.5 h-3.5" />
+                      {new Date(item.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                    </span>
+                    <span>{new Date(item.timestamp).toLocaleDateString()}</span>
+                  </div>
+
+                  <button
+                    onClick={() => handleReopen(item)}
+                    className="px-3 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-900 font-semibold border border-amber-300 transition-colors flex items-center gap-1 text-xs shadow-xs"
+                    title="Reopen examination in workspace"
+                  >
+                    <span>Reopen</span>
+                    <ArrowRight className="w-3.5 h-3.5 text-amber-700" />
+                  </button>
                 </div>
               </div>
             ))}

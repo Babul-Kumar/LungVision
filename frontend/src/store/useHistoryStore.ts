@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { XRayBinaryResponse, XRayPredictionResponse } from '@/types/xray';
+import { ExaminationProvenance } from '@/types/examination';
 
 export interface HistoryItem {
   id: string;
@@ -8,14 +9,20 @@ export interface HistoryItem {
   filename: string;
   resultSummary: string;
   data: XRayPredictionResponse | XRayBinaryResponse | any;
+  provenance?: ExaminationProvenance;
+  status?: string;
+  patientId?: string;
 }
 
 interface HistoryState {
   history: HistoryItem[];
   isPersistent: boolean;
+  restoredItem: HistoryItem | null;
   addHistoryItem: (item: Omit<HistoryItem, 'id' | 'timestamp'>) => void;
   clearHistory: () => void;
   setPersistence: (enabled: boolean) => void;
+  setRestoredItem: (item: HistoryItem | null) => void;
+  clearRestoredItem: () => void;
 }
 
 const STORAGE_KEY = 'lungvision_session_history';
@@ -76,6 +83,10 @@ const loadSavedHistory = (): HistoryItem[] => {
 export const useHistoryStore = create<HistoryState>((set, get) => ({
   history: loadSavedHistory(),
   isPersistent: getInitialPersistence(),
+  restoredItem: null,
+
+  setRestoredItem: (item: HistoryItem | null) => set({ restoredItem: item }),
+  clearRestoredItem: () => set({ restoredItem: null }),
 
   setPersistence: (enabled: boolean) => {
     try {
@@ -102,6 +113,8 @@ export const useHistoryStore = create<HistoryState>((set, get) => ({
 
     const newItem: HistoryItem = {
       ...item,
+      provenance: item.provenance || 'NEW_EXAMINATION',
+      status: item.status || 'COMPLETED',
       data: sanitizeHistoryData(item.data),
       filename: cleanFilename,
       id: Math.random().toString(36).substring(2, 9),

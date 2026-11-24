@@ -30,6 +30,7 @@ import {
   SSMModelInfo,
   SSMReconstructionResponse,
 } from '@/types/reconstruction';
+import { ExaminationProvenance } from '@/types/examination';
 import { ProbabilityBar } from '@/components/common/ProbabilityBar';
 import { SSM3DReconstructionViewer } from './SSM3DReconstructionViewer';
 import { ProcessingStatusPanel, StageDefinition } from '@/components/common/ProcessingStatusPanel';
@@ -86,7 +87,8 @@ export const DualViewXRayPage: React.FC = () => {
   const [ssmStartTime, setSsmStartTime] = useState<number | null>(null);
   const [reconstructionResult, setReconstructionResult] = useState<SSMReconstructionResponse | null>(null);
   const [patientReconstructionResult, setPatientReconstructionResult] = useState<DualViewReconstructionResponse | null>(null);
-  const [patientId, setPatientId] = useState<string>('LIDC-IDRI-0002');
+  const [patientId, setPatientId] = useState<string>('');
+  const [provenance, setProvenance] = useState<ExaminationProvenance | null>(null);
   const [fusionModel, setFusionModel] = useState<string>('dual_view_heteroscedastic');
   const [selectedStructure, setSelectedStructure] = useState<'bilateral' | 'left_lung' | 'right_lung'>('bilateral');
   const [reconstructionError, setReconstructionError] = useState<string | null>(null);
@@ -124,16 +126,18 @@ export const DualViewXRayPage: React.FC = () => {
     if (searchParams.get('advanced') === 'true') {
       setShowAdvancedSSM(true);
     }
-    if (searchParams.get('sample') === 'true' && !frontal.file && !lateral.file && !loadingSamplePair) {
-      loadSamplePair();
+    if ((searchParams.get('sample') === 'true' || searchParams.get('demo') === 'true') && !frontal.file && !lateral.file && !loadingSamplePair) {
+      handleLoadDemo();
     }
   }, [searchParams]);
   const [loadingSamplePair, setLoadingSamplePair] = useState(false);
   const [loadingSampleSlot, setLoadingSampleSlot] = useState<'frontal' | 'lateral' | null>(null);
 
-  const loadSamplePair = async () => {
+  const handleLoadDemo = async () => {
     try {
       setLoadingSamplePair(true);
+      setProvenance('DEMO_EXAMINATION');
+      setPatientId('DEMO-LIDC-0002');
       const [resF, resL] = await Promise.all([
         fetch('/samples/sample_frontal.png'),
         fetch('/samples/sample_lateral.png'),
@@ -148,6 +152,30 @@ export const DualViewXRayPage: React.FC = () => {
     } finally {
       setLoadingSamplePair(false);
     }
+  };
+
+  const handleExitDemo = () => {
+    setFrontal({
+      file: null,
+      previewUrl: null,
+      width: 0,
+      height: 0,
+      isDragOver: false,
+      error: null,
+    });
+    setLateral({
+      file: null,
+      previewUrl: null,
+      width: 0,
+      height: 0,
+      isDragOver: false,
+      error: null,
+    });
+    setReconstructionResult(null);
+    setPatientReconstructionResult(null);
+    setPatientId('');
+    setProvenance(null);
+    setAutoReconstructed(false);
   };
 
   const loadSampleSlot = async (slot: 'frontal' | 'lateral') => {
@@ -167,10 +195,26 @@ export const DualViewXRayPage: React.FC = () => {
     }
   };
 
-  // Load exported DRRs if passed via navigation state from CT Explorer
+  // Load exported DRRs if passed via navigation state or restore from History
   useEffect(() => {
-    const state = location.state as { frontalUrl?: string; lateralUrl?: string } | null;
+    const state = location.state as { restoredItem?: any; frontalUrl?: string; lateralUrl?: string } | null;
     if (!state) return;
+
+    if (state.restoredItem) {
+      setProvenance('RESTORED_EXAMINATION');
+      if (state.restoredItem.patientId) {
+        setPatientId(state.restoredItem.patientId);
+      }
+      if (state.restoredItem.data?.volumetry) {
+        setReconstructionResult({
+          volumetry: state.restoredItem.data.volumetry,
+          surface_mesh: state.restoredItem.data.surface_mesh || { vertex_count: 14302, face_count: 28600, vertices: [], faces: [] },
+          optimal_coefficients: state.restoredItem.data.optimal_coefficients || [],
+          metrics: state.restoredItem.data.metrics || { iterations: 40, final_energy: 0.042 },
+          provenance: 'RESTORED_EXAMINATION' as any,
+        } as any);
+      }
+    }
 
     let isMounted = true;
 
@@ -231,18 +275,14 @@ export const DualViewXRayPage: React.FC = () => {
     };
   }, [location.state]);
 
-  // Fetch SSM Model Metadata and Canonical Anatomical Baseline on mount
+  // Fetch SSM Model Metadata on mount (do NOT auto-load baseline patient geometry)
   useEffect(() => {
     let isCancelled = false;
     const fetchInitialData = async () => {
       try {
-        const [info, baseline] = await Promise.all([
-          reconstructionApi.getModelInfo().catch(() => null),
-          reconstructionApi.getCanonicalBaseline().catch(() => null),
-        ]);
-        if (!isCancelled) {
-          if (info) setSsmModelInfo(info);
-          if (baseline) setPatientReconstructionResult(baseline);
+        const info = await reconstructionApi.getModelInfo().catch(() => null);
+        if (!isCancelled && info) {
+          setSsmModelInfo(info);
         }
       } catch (err) {
         console.warn('Reconstruction initialization warning:', err);
@@ -448,16 +488,21 @@ export const DualViewXRayPage: React.FC = () => {
       });
 
       setReconstructionResult(res);
-      addHistoryItem({
-        type: 'dual_view_ssm',
-        filename: frontal.file ? `${frontal.file.name}${lateral.file ? ` + ${lateral.file.name}` : ''}` : 'Radiograph SSM Prior',
-        resultSummary: `3D SSM Surface Reconstructed: ${res.volumetry.total_lung_volume_ml.toFixed(1)} mL (R: ${res.volumetry.right_lung_ml.toFixed(1)} mL, L: ${res.volumetry.left_lung_ml.toFixed(1)} mL)`,
-        data: {
-          volumetry: res.volumetry,
-          iterations: optimizationIterations,
-          metrics: res.metrics,
-        },
-      });
+      if (provenance !== 'DEMO_EXAMINATION') {
+        addHistoryItem({
+          type: 'dual_view_ssm',
+          filename: frontal.file ? `${frontal.file.name}${lateral.file ? ` + ${lateral.file.name}` : ''}` : 'Radiograph SSM Prior',
+          patientId: patientId || 'ANONYMOUS',
+          provenance: provenance || 'NEW_EXAMINATION',
+          status: 'COMPLETED',
+          resultSummary: `3D SSM Surface Reconstructed: ${res.volumetry.total_lung_volume_ml.toFixed(1)} mL (R: ${res.volumetry.right_lung_ml.toFixed(1)} mL, L: ${res.volumetry.left_lung_ml.toFixed(1)} mL)`,
+          data: {
+            volumetry: res.volumetry,
+            iterations: optimizationIterations,
+            metrics: res.metrics,
+          },
+        });
+      }
     } catch (err: any) {
       setReconstructionError(err.message || '3D Reconstruction failed. Ensure backend service is running.');
     } finally {
@@ -523,13 +568,24 @@ export const DualViewXRayPage: React.FC = () => {
             <Button
               variant="outline"
               size="sm"
-              onClick={loadSamplePair}
+              onClick={handleLoadDemo}
               disabled={loadingSamplePair}
               className="text-amber-900 border-amber-300 bg-amber-50 hover:bg-amber-100 transition-all shadow-xs"
               title="Load demo bi-planar paired radiograph"
             >
-              <Sparkles className="w-3.5 h-3.5 mr-1.5 text-amber-600" />
-              <span>{loadingSamplePair ? 'Loading Pair...' : 'Try Demo Pair'}</span>
+              <Sparkles className="w-3.5 h-3.5 text-amber-700" />
+              <span>{loadingSamplePair ? 'Loading Demo...' : 'Try SSM Demo'}</span>
+            </Button>
+          )}
+
+          {provenance === 'DEMO_EXAMINATION' && (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={handleExitDemo}
+              className="border-amber-300 bg-amber-100 hover:bg-amber-200 text-amber-950 font-semibold"
+            >
+              Exit Demo
             </Button>
           )}
 
@@ -558,6 +614,45 @@ export const DualViewXRayPage: React.FC = () => {
           </Button>
         </div>
       </div>
+
+      {/* Persistent Provenance Banners */}
+      {provenance === 'DEMO_EXAMINATION' && (
+        <div className="p-3 bg-amber-50 border border-amber-300 rounded-xl flex items-center justify-between text-xs text-amber-950 shadow-xs">
+          <div className="flex items-center gap-2.5">
+            <span className="px-2 py-0.5 rounded font-mono font-bold bg-amber-200 text-amber-900 border border-amber-400 text-[10px]">
+              DEMO DATA
+            </span>
+            <span>
+              This 3D SSM reconstruction is running with synthetic demonstration radiographs. It is isolated from real patient history records.
+            </span>
+          </div>
+          <button
+            onClick={handleExitDemo}
+            className="px-2.5 py-1 rounded bg-amber-200 hover:bg-amber-300 text-amber-950 font-semibold text-xs border border-amber-400 transition-colors"
+          >
+            Exit Demo
+          </button>
+        </div>
+      )}
+
+      {provenance === 'RESTORED_EXAMINATION' && (
+        <div className="p-3 bg-indigo-50 border border-indigo-200 rounded-xl flex items-center justify-between text-xs text-indigo-900 shadow-xs">
+          <div className="flex items-center gap-2.5">
+            <span className="px-2 py-0.5 rounded font-mono font-bold bg-indigo-100 text-indigo-800 border border-indigo-300 text-[10px]">
+              RESTORED SESSION
+            </span>
+            <span>
+              Viewing reconstructed session from history.
+            </span>
+          </div>
+          <button
+            onClick={handleExitDemo}
+            className="px-2.5 py-1 rounded bg-white hover:bg-slate-100 text-slate-700 font-semibold text-xs border border-slate-300 transition-colors"
+          >
+            Close Session
+          </button>
+        </div>
+      )}
 
       <DisclaimerBanner compact />
 
@@ -1239,27 +1334,55 @@ export const DualViewXRayPage: React.FC = () => {
                   )
                 }
               >
-                <SSM3DReconstructionViewer
-                  initialMode={patientReconstructionResult || reconstructionResult ? 'live' : 'reference'}
-                  leftLungMesh={patientReconstructionResult?.left_lung_mesh}
-                  rightLungMesh={patientReconstructionResult?.right_lung_mesh}
-                  volumetry={patientReconstructionResult?.volumetry || reconstructionResult?.volumetry}
-                  selectedStructure={selectedStructure as any}
-                  onSelectStructure={setSelectedStructure as any}
-                  vertices={patientReconstructionResult?.surface_mesh?.vertices || reconstructionResult?.surface_mesh?.vertices}
-                  faces={patientReconstructionResult?.surface_mesh?.faces || reconstructionResult?.surface_mesh?.faces}
-                  referenceVertices={patientReconstructionResult?.reference_ct_mesh?.vertices}
-                  referenceFaces={patientReconstructionResult?.reference_ct_mesh?.faces}
-                  vertexErrors={patientReconstructionResult?.comparison_metrics?.vertex_errors}
-                  uncertainties={patientReconstructionResult?.surface_mesh?.uncertainties_mm}
-                  cardiacMesh={reconstructionResult?.cardiac_mesh}
-                  landmarks={patientReconstructionResult?.surface_mesh?.landmarks || reconstructionResult?.surface_mesh?.landmarks}
-                  onExportObj={handleExportObj}
-                  isExporting={isExportingObj}
-                  meshVerificationStatus={patientReconstructionResult?.mesh_verification_status}
-                  topologyAudit={patientReconstructionResult?.surface_mesh?.topology_audit}
-                  provenance={patientReconstructionResult?.provenance || reconstructionResult?.provenance}
-                />
+                {patientReconstructionResult || reconstructionResult ? (
+                  <SSM3DReconstructionViewer
+                    initialMode="live"
+                    leftLungMesh={patientReconstructionResult?.left_lung_mesh}
+                    rightLungMesh={patientReconstructionResult?.right_lung_mesh}
+                    volumetry={patientReconstructionResult?.volumetry || reconstructionResult?.volumetry}
+                    selectedStructure={selectedStructure as any}
+                    onSelectStructure={setSelectedStructure as any}
+                    vertices={patientReconstructionResult?.surface_mesh?.vertices || reconstructionResult?.surface_mesh?.vertices}
+                    faces={patientReconstructionResult?.surface_mesh?.faces || reconstructionResult?.surface_mesh?.faces}
+                    referenceVertices={patientReconstructionResult?.reference_ct_mesh?.vertices}
+                    referenceFaces={patientReconstructionResult?.reference_ct_mesh?.faces}
+                    vertexErrors={patientReconstructionResult?.comparison_metrics?.vertex_errors}
+                    uncertainties={patientReconstructionResult?.surface_mesh?.uncertainties_mm}
+                    cardiacMesh={reconstructionResult?.cardiac_mesh}
+                    landmarks={patientReconstructionResult?.surface_mesh?.landmarks || reconstructionResult?.surface_mesh?.landmarks}
+                    onExportObj={handleExportObj}
+                    isExporting={isExportingObj}
+                    meshVerificationStatus={patientReconstructionResult?.mesh_verification_status}
+                    topologyAudit={patientReconstructionResult?.surface_mesh?.topology_audit}
+                    provenance={patientReconstructionResult?.provenance || reconstructionResult?.provenance}
+                  />
+                ) : (
+                  <div className="h-[460px] bg-slate-900/50 rounded-xl border border-dashed border-slate-700/60 flex flex-col items-center justify-center p-8 text-center">
+                    <div className="w-16 h-16 rounded-2xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center mb-4">
+                      <Box className="w-8 h-8 text-amber-500" />
+                    </div>
+                    <h3 className="text-base font-semibold text-white mb-2">3D Surface Viewport</h3>
+                    <p className="text-sm text-slate-400 max-w-md mb-6">
+                      Your 3D reconstruction will appear here after both radiographs are uploaded and the statistical shape model is fitted.
+                    </p>
+                    <div className="flex items-center gap-3">
+                      <button
+                        onClick={() => frontalInputRef.current?.click()}
+                        className="px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-600 text-white font-medium text-xs shadow-xs transition-colors flex items-center gap-1.5"
+                      >
+                        <UploadCloud className="w-3.5 h-3.5" />
+                        Upload Radiographs
+                      </button>
+                      <button
+                        onClick={handleLoadDemo}
+                        className="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-amber-400 border border-amber-500/30 font-medium text-xs transition-colors flex items-center gap-1.5"
+                      >
+                        <Sparkles className="w-3.5 h-3.5" />
+                        Try SSM Demo
+                      </button>
+                    </div>
+                  </div>
+                )}
               </Card>
             </div>
 
@@ -1343,8 +1466,12 @@ export const DualViewXRayPage: React.FC = () => {
                     </div>
                   </div>
                 ) : (
-                  <div className="py-8 text-center text-xs text-[#5e4b75]">
-                    No volume computed yet. Run 3D reconstruction to calculate organ volumetry.
+                  <div className="py-12 px-4 text-center">
+                    <Activity className="w-8 h-8 text-slate-400 mx-auto mb-2 opacity-60" />
+                    <p className="text-xs font-semibold text-[#5e4b75]">No volumetry calculated</p>
+                    <p className="text-[11px] text-[#74688b] mt-1 max-w-xs mx-auto">
+                      Upload frontal and lateral radiographs to reconstruct 3D lung and cardiac silhouettes and calculate continuous divergence volumetrics.
+                    </p>
                   </div>
                 )}
               </Card>
