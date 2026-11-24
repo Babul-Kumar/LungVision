@@ -1,6 +1,6 @@
 import os
 from pathlib import Path
-from typing import List
+from typing import List, Optional
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -179,6 +179,25 @@ class Settings(BaseSettings):
     
     # Model Image Configuration
     IMAGE_SIZE: int = 224
+
+    # Clinical Secondary AI Integration (Backend-only secrets; disabled until provider approval)
+    CLINICAL_AI_ENABLED: bool = False
+    CLINICAL_AI_PROVIDER: str = "disabled"
+    CLINICAL_AI_APPROVED: bool = False
+    CLINICAL_AI_ALLOW_MOCK: bool = False
+    CLINICAL_AI_API_URL: Optional[str] = None
+    CLINICAL_AI_API_KEY: Optional[str] = None
+    CLINICAL_AI_MODEL_VERSION: str = "external_configured"
+    CLINICAL_AI_DATA_RESIDENCY: str = "UNCONFIGURED"
+    CLINICAL_AI_TIMEOUT_SECONDS: float = 8.0
+    CLINICAL_AI_MAX_RETRIES: int = 2
+
+    # Workstation Security, Audit Encryption & Retention
+    HYBRID_AUTH_SECRET: str = "lungvision-local-dev-auth-secret-override-in-env"
+    HYBRID_PHI_HMAC_SALT: str = "lungvision-local-phi-salt-override-in-env"
+    HYBRID_AUDIT_DB_PATH: Path = BASE_DIR / "backend" / "data" / "hybrid_audit.db"
+    HYBRID_AUDIT_ENCRYPTION_KEY: Optional[str] = None
+    HYBRID_AUDIT_RETENTION_DAYS: int = 30
     
     model_config = SettingsConfigDict(
         env_file=".env",

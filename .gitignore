@@ -70,6 +70,7 @@ backend/data/uploads/*
 !backend/data/uploads/.gitkeep
 backend/data/cache/*
 !backend/data/cache/.gitkeep
+backend/data/*.db
 
 # Large Archives & Benchmark Raw Bundles
 *.zip

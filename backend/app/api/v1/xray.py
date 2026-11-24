@@ -22,6 +22,9 @@ from backend.app.schemas.xray import (
 )
 from backend.app.services.xray_service import xray_service
 from backend.app.services.model_orchestrator import model_orchestrator
+from backend.app.services.hybrid_orchestrator import _extract_image_provenance_and_sanitized_bytes
+from backend.services.clinical_ai.schemas import ClinicalAIAnalysisResult
+from backend.services.hybrid_evidence.engine import hybrid_evidence_engine
 
 
 router = APIRouter(prefix="/xray", tags=["2D Chest X-Ray Inference"])
@@ -162,8 +165,9 @@ async def orchestrate_xray_models(
     """
     content = await file.read()
     validate_image_file(file, content, settings.MAX_IMAGE_SIZE_BYTES)
+    filename = file.filename or "chest_xray.png"
 
-    return await run_in_threadpool(
+    resp = await run_in_threadpool(
         model_orchestrator.orchestrate,
         content,
         image_source=image_source,
@@ -171,6 +175,39 @@ async def orchestrate_xray_models(
         generate_cam=generate_cam,
         cam_target_disease=cam_target_disease
     )
+    prov = _extract_image_provenance_and_sanitized_bytes(
+        content,
+        filename=filename,
+        examination_id=resp.request_id,
+    )
+    prov.pop("_sanitized_external_bytes", None)
+    prov["secondary_ai_input_provenance"] = {
+        "provider_id": settings.CLINICAL_AI_PROVIDER,
+        "transmitted": False,
+        "is_simulated": False,
+        "reason": "Secondary clinical AI provider disabled pending provider approval.",
+    }
+    disabled_ai = ClinicalAIAnalysisResult(
+        examination_id=resp.request_id,
+        assessment_id=f"disabled_{resp.request_id[:8]}",
+        provider_id=settings.CLINICAL_AI_PROVIDER,
+        provider_type="DISABLED",
+        model_version="none",
+        status="DISABLED",
+        is_simulated=False,
+        uncertainty="UNAVAILABLE",
+        error_code="PROVIDER_DISABLED",
+        error_message="Secondary clinical AI provider is disabled by policy pending approval and credentials.",
+        provenance={"transmitted": False},
+    )
+    hybrid = hybrid_evidence_engine.evaluate(
+        examination_id=resp.request_id,
+        ml_response=resp,
+        ai_result=disabled_ai,
+    )
+    resp.image_provenance = prov
+    resp.hybrid_evidence = hybrid.model_dump()
+    return resp
 
 
 @router.post(

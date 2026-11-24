@@ -167,6 +167,28 @@ export const ScreeningResultHeader: React.FC<ScreeningResultHeaderProps> = ({
                   {result.models_succeeded} of {result.models_executed} models succeeded
                 </span>
               )}
+              {result.hybrid_evidence && (
+                <span
+                  data-testid="hybrid-provider-status-pill"
+                  className={`text-[11px] font-medium px-2.5 py-0.5 rounded-full border ${
+                    result.hybrid_evidence.provider_status?.is_simulated
+                      ? 'bg-rose-50 text-rose-800 border-rose-300'
+                      : result.hybrid_evidence.provider_status?.status === 'SUCCESS'
+                      ? 'bg-sky-50 text-sky-900 border-sky-200'
+                      : result.hybrid_evidence.provider_status?.status === 'DISABLED'
+                      ? 'bg-slate-50 text-slate-700 border-slate-300'
+                      : 'bg-amber-50 text-amber-900 border-amber-300'
+                  }`}
+                >
+                  {result.hybrid_evidence.provider_status?.is_simulated
+                    ? 'Simulated Sandbox Secondary AI (Non-Clinical Test Only)'
+                    : result.hybrid_evidence.provider_status?.status === 'SUCCESS'
+                    ? 'Hybrid Evidence Compared · Not Confirmed Diagnosis'
+                    : result.hybrid_evidence.provider_status?.status === 'DISABLED'
+                    ? 'ML Screening Only · Secondary Clinical AI Disabled'
+                    : 'ML Screening Preserved · Secondary AI Unavailable'}
+                </span>
+              )}
             </div>
 
             <h4 className="text-xl sm:text-2xl font-bold text-[#201536] leading-snug">

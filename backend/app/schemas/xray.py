@@ -274,6 +274,14 @@ class XRayOrchestrationResponse(StandardResponse):
         default=None,
         description="Lightweight preview of the analyzed image for side-by-side Grad-CAM and report consistency"
     )
+    image_provenance: Optional[Dict[str, Any]] = Field(
+        default=None,
+        description="Traceable input image SHA-256, dimensions, orientation, and preprocessing metadata"
+    )
+    hybrid_evidence: Optional[Dict[str, Any]] = Field(
+        default=None,
+        description="Hybrid Evidence & Verification synthesis combining ML pipeline with secondary clinical AI policy status"
+    )
     summary: StudyConsensusSummary
     image_quality: Optional[Dict[str, Any]] = None
     disclaimer: str = (

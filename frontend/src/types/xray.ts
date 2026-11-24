@@ -321,6 +321,116 @@ export interface ModelExecutionSummary {
   excluded_pathologies_count: number;
 }
 
+export type HybridComparisonOutcome =
+  | 'AGREEMENT'
+  | 'AGREEMENT_NEGATIVE'
+  | 'DISAGREEMENT_ML_POSITIVE'
+  | 'DISAGREEMENT_AI_POSITIVE'
+  | 'ML_POSITIVE_AI_UNCERTAIN'
+  | 'ML_NEGATIVE_AI_UNCERTAIN'
+  | 'SECONDARY_AI_UNAVAILABLE_FOR_FINDING'
+  | 'ML_EVIDENCE_INCOMPLETE'
+  | 'BOTH_UNAVAILABLE'
+  | 'UNMAPPED_FINDING';
+
+export interface HybridComparisonItem {
+  examination_id: string;
+  finding: string;
+  display_name: string;
+  taxonomy?: {
+    finding_id: string;
+    display_name: string;
+    ml_support_status: string;
+    secondary_ai_support_status: string;
+    mapping_provenance: string;
+    evidence_availability: string;
+    uncertainty_status: string;
+  };
+  ml_evidence: {
+    finding: string;
+    display_name: string;
+    status: 'POSITIVE' | 'NEGATIVE' | 'INCOMPLETE';
+    eligible_models: string[];
+    positive_models: string[];
+    negative_models: string[];
+    excluded_models: Record<string, string>;
+    raw_probabilities: Record<string, number>;
+    applied_thresholds: Record<string, number>;
+    threshold_profile_ids?: Record<string, string>;
+    checkpoint_hashes?: Record<string, string>;
+    calibration_status?: Record<string, string>;
+  };
+  secondary_ai_evidence: {
+    finding: string;
+    display_name: string;
+    status:
+      | 'SUPPORTS'
+      | 'DOES_NOT_SUPPORT'
+      | 'UNCERTAIN'
+      | 'NOT_MENTIONED'
+      | 'UNABLE_TO_ASSESS'
+      | 'UNAVAILABLE';
+    provider_id: string;
+    provider_type: 'APPROVED_CLINICAL_SAMD' | 'SIMULATED_MOCK' | 'DISABLED';
+    model_version: string;
+    assessment_id?: string | null;
+    uncertainty: string;
+    is_simulated: boolean;
+    provenance?: Record<string, any>;
+  };
+  comparison: HybridComparisonOutcome;
+  clinical_status: 'NOT_CONFIRMED';
+  review_status: 'PENDING' | 'COMPLETED';
+  interpretation_summary: string;
+  policy_version: string;
+}
+
+export interface SecondaryExternalObservation {
+  examination_id: string;
+  finding_id: string;
+  display_name: string;
+  raw_label: string;
+  status: string;
+  provider_id: string;
+  provider_type: 'APPROVED_CLINICAL_SAMD' | 'SIMULATED_MOCK' | 'DISABLED';
+  model_version: string;
+  uncertainty: string;
+  is_simulated: boolean;
+  anatomical_location?: string | null;
+  comparison: 'UNMAPPED_FINDING';
+  clinical_status: 'NOT_CONFIRMED';
+  note: string;
+}
+
+export interface HybridEvidenceSynthesis {
+  examination_id: string;
+  policy_version: string;
+  execution_status:
+    | 'ML_COMPLETE_AI_COMPLETE'
+    | 'ML_COMPLETE_AI_FAILED'
+    | 'ML_FAILED_AI_COMPLETE'
+    | 'BOTH_FAILED';
+  comparison_status: 'COMPARISON_COMPLETE' | 'COMPARISON_INCOMPLETE';
+  review_status: 'REVIEW_PENDING' | 'REVIEW_COMPLETED';
+  clinical_status: 'NOT_CONFIRMED';
+  provider_status: {
+    provider_id: string;
+    provider_type: 'APPROVED_CLINICAL_SAMD' | 'SIMULATED_MOCK' | 'DISABLED' | string;
+    status: string;
+    is_simulated?: boolean;
+    error_code?: string | null;
+    error_message?: string | null;
+  };
+  overall_screening_status: ScreeningStatus;
+  overall_screening_headline: string;
+  overall_screening_basis: string;
+  ml_binary_screening?: Record<string, any>;
+  comparisons: Record<string, HybridComparisonItem>;
+  external_observations: SecondaryExternalObservation[];
+  capability_audit?: Record<string, any>;
+  non_negotiable_invariants_enforced?: string[];
+}
+
 export interface XRayOrchestrationResponse {
   success: boolean;
   request_id: string;
@@ -345,6 +455,8 @@ export interface XRayOrchestrationResponse {
   explanation_catalog?: Record<string, any>;
   provenance?: Record<string, any>;
   source_image_preview_base64?: string | null;
+  image_provenance?: Record<string, any> | null;
+  hybrid_evidence?: HybridEvidenceSynthesis | null;
   summary: StudyConsensusSummary;
   image_quality?: Record<string, any>;
   disclaimer: string;

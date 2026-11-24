@@ -588,6 +588,89 @@ export const AdvancedModelAnalysis: React.FC<AdvancedModelAnalysisProps> = ({
               </p>
             </div>
           </section>
+
+          {/* 5. Hybrid Evidence Comparison & Traceable Provenance */}
+          {result.hybrid_evidence && (
+            <section className="space-y-2.5" data-testid="hybrid-evidence-audit-section">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h5 className="text-xs font-bold uppercase tracking-wider text-[#201536]">
+                  5. Hybrid Evidence & Provenance Audit
+                </h5>
+                <span className="text-[11px] font-mono text-[#74688b]">
+                  {result.hybrid_evidence.execution_status} · {result.hybrid_evidence.comparison_status} · Policy{' '}
+                  {result.hybrid_evidence.policy_version}
+                </span>
+              </div>
+
+              <div className="bg-white rounded-xl border border-[#e2e8f0] p-4 space-y-3">
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5 text-[11px]">
+                  <div className="p-2.5 rounded-lg bg-slate-50 border border-[#e2e8f0]">
+                    <div className="text-[#74688b]">Examination ID</div>
+                    <div className="font-mono text-[#201536] mt-0.5 truncate">
+                      {result.hybrid_evidence.examination_id}
+                    </div>
+                  </div>
+                  <div className="p-2.5 rounded-lg bg-slate-50 border border-[#e2e8f0]">
+                    <div className="text-[#74688b]">Secondary Clinical Provider</div>
+                    <div className="font-semibold text-[#201536] mt-0.5">
+                      {result.hybrid_evidence.provider_status?.provider_id} (
+                      {result.hybrid_evidence.provider_status?.status})
+                    </div>
+                  </div>
+                  <div className="p-2.5 rounded-lg bg-slate-50 border border-[#e2e8f0]">
+                    <div className="text-[#74688b]">Image SHA-256 & Clinical Status</div>
+                    <div className="font-mono text-[#201536] mt-0.5 truncate">
+                      {result.image_provenance?.original_image_hash
+                        ? `${String(result.image_provenance.original_image_hash).slice(0, 16)}…`
+                        : 'recorded'}{' '}
+                      · {result.hybrid_evidence.clinical_status}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="overflow-x-auto rounded-lg border border-[#e2e8f0]">
+                  <table className="w-full text-left border-collapse text-[11px]">
+                    <thead>
+                      <tr className="border-b border-[#e2e8f0] bg-slate-50 text-[10px] font-semibold uppercase tracking-wider text-[#74688b]">
+                        <th className="py-2 px-2.5">Finding</th>
+                        <th className="py-2 px-2.5">ML Evidence</th>
+                        <th className="py-2 px-2.5">Secondary AI</th>
+                        <th className="py-2 px-2.5">Comparison Outcome</th>
+                        <th className="py-2 px-2.5">Review</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[#e2e8f0]">
+                      {Object.values(result.hybrid_evidence.comparisons || {}).map((item) => (
+                        <tr key={`hyb-${item.finding}`} className="hover:bg-slate-50/50">
+                          <td className="py-2 px-2.5 font-semibold text-[#201536]">{item.display_name}</td>
+                          <td className="py-2 px-2.5 font-mono text-[#201536] whitespace-nowrap">
+                            {item.ml_evidence.status} ({item.ml_evidence.positive_models.length}/
+                            {item.ml_evidence.eligible_models.length})
+                          </td>
+                          <td className="py-2 px-2.5 font-mono text-[#74688b] whitespace-nowrap">
+                            {item.secondary_ai_evidence.status}
+                          </td>
+                          <td className="py-2 px-2.5">
+                            <span className="inline-block px-2 py-0.5 rounded-full text-[10px] font-mono border border-[#e2e8f0] bg-slate-50 text-[#201536] break-all">
+                              {item.comparison}
+                            </span>
+                          </td>
+                          <td className="py-2 px-2.5 font-mono text-[10px] text-[#74688b] whitespace-nowrap">
+                            {item.clinical_status} / {item.review_status}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+
+                <p className="text-[11px] text-[#74688b]">
+                  Binary Normal/Abnormal ResNet-18 models are audited independently and excluded from individual
+                  pathology voting denominators. AI agreement or secondary flags never constitute a confirmed medical diagnosis.
+                </p>
+              </div>
+            </section>
+          )}
         </div>
       )}
     </div>

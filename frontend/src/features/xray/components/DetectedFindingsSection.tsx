@@ -32,6 +32,62 @@ export const DetectedFindingsSection: React.FC<DetectedFindingsSectionProps> = (
 
   const state = deriveScreeningState(result);
   const findings: EvaluatedFindingItem[] = state.evaluatedFindings;
+  const hybrid = result.hybrid_evidence ?? null;
+  const hybridComparisons = hybrid?.comparisons ?? {};
+
+  // Highlight secondary-AI disagreements / independent findings that ML scored negative or incomplete
+  const secondaryOnlyAlerts = Object.values(hybridComparisons).filter(
+    (item) =>
+      item.comparison === 'DISAGREEMENT_AI_POSITIVE' ||
+      item.comparison === 'ML_EVIDENCE_INCOMPLETE'
+  );
+  const externalObservations = hybrid?.external_observations ?? [];
+
+  const getHybridBadgeInfo = (disease: string) => {
+    const key = disease.toLowerCase();
+    const comp = hybridComparisons[key];
+    if (!comp) return null;
+    switch (comp.comparison) {
+      case 'AGREEMENT':
+        return {
+          label: 'Agreement',
+          cls: 'bg-emerald-50 text-emerald-900 border-emerald-300',
+          desc: 'Both AI systems support this screening finding.',
+          item: comp,
+        };
+      case 'DISAGREEMENT_ML_POSITIVE':
+        return {
+          label: 'Disagreement',
+          cls: 'bg-amber-50 text-amber-900 border-amber-300',
+          desc: 'The ML pipeline identifies a positive screening signal, while the secondary AI system does not support it. The original ML finding is preserved for review.',
+          item: comp,
+        };
+      case 'ML_POSITIVE_AI_UNCERTAIN':
+        return {
+          label: 'AI Uncertain',
+          cls: 'bg-slate-100 text-slate-800 border-slate-300',
+          desc: 'ML models flagged this pattern while the secondary AI reported uncertainty. Original ML finding is preserved.',
+          item: comp,
+        };
+      case 'SECONDARY_AI_UNAVAILABLE_FOR_FINDING':
+        return {
+          label: 'ML Evidence Only',
+          cls: 'bg-slate-50 text-slate-700 border-slate-200',
+          desc:
+            comp.secondary_ai_evidence.provider_type === 'DISABLED'
+              ? 'ML screening active; secondary clinical AI is disabled pending provider approval.'
+              : 'Secondary clinical AI unavailable or incomplete for this finding; ML result preserved.',
+          item: comp,
+        };
+      default:
+        return {
+          label: comp.comparison.replace(/_/g, ' '),
+          cls: 'bg-slate-50 text-slate-700 border-slate-200',
+          desc: comp.interpretation_summary,
+          item: comp,
+        };
+    }
+  };
 
   const toggleCard = (disease: string) => {
     setExpandedCards((prev) => ({
@@ -93,12 +149,38 @@ export const DetectedFindingsSection: React.FC<DetectedFindingsSectionProps> = (
                           ({expl.patient_friendly_name})
                         </span>
                       )}
+                      {(() => {
+                        const hb = getHybridBadgeInfo(finding.disease);
+                        if (!hb) return null;
+                        return (
+                          <span
+                            data-testid={`hybrid-badge-${finding.disease}`}
+                            className={`text-[11px] font-semibold px-2 py-0.5 rounded-full border ${hb.cls}`}
+                          >
+                            {finding.disease} — {hb.label}
+                          </span>
+                        );
+                      })()}
                     </div>
 
                     {/* Concise one-sentence explanation */}
                     <p className="text-sm text-[#4c3a63] leading-relaxed">
                       {expl.short_explanation}
                     </p>
+
+                    {(() => {
+                      const hb = getHybridBadgeInfo(finding.disease);
+                      if (!hb) return null;
+                      return (
+                        <p className="text-xs text-[#4c3a63] bg-slate-50 border border-[#e2e8f0] rounded-lg px-2.5 py-1.5">
+                          <span className="font-semibold text-[#201536]">Hybrid verification:</span>{' '}
+                          {hb.desc}{' '}
+                          <span className="text-[#74688b]">
+                            (Not a confirmed diagnosis; pending clinical review.)
+                          </span>
+                        </p>
+                      );
+                    })()}
 
                     {/* Agreement Summary with authentic denominator */}
                     <p className="text-xs font-medium text-[#74688b] pt-0.5">
@@ -194,6 +276,60 @@ export const DetectedFindingsSection: React.FC<DetectedFindingsSectionProps> = (
                 : `None of the ${state.evaluatedDiseases.length} evaluated screening categories crossed their configured decision thresholds.`}
             </p>
           </div>
+        </div>
+      )}
+
+      {/* Secondary AI Disagreement / Incomplete Comparison / External Unmapped Observations */}
+      {(secondaryOnlyAlerts.length > 0 || externalObservations.length > 0) && (
+        <div className="space-y-2.5 pt-1" data-testid="hybrid-secondary-observations">
+          {secondaryOnlyAlerts.map((item) => (
+            <div
+              key={`sec-alert-${item.finding}`}
+              className="rounded-xl border border-amber-200 bg-amber-50/45 p-3.5 text-xs space-y-1"
+              data-testid={`hybrid-secondary-alert-${item.finding}`}
+            >
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="font-bold text-[#201536]">
+                  {item.display_name} —{' '}
+                  {item.comparison === 'ML_EVIDENCE_INCOMPLETE'
+                    ? 'Incomplete comparison'
+                    : 'Disagreement (Secondary AI signal)'}
+                </span>
+                {item.secondary_ai_evidence.is_simulated && (
+                  <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-rose-100 text-rose-900 border border-rose-300">
+                    Simulated Sandbox Only
+                  </span>
+                )}
+              </div>
+              <p className="text-[#4c3a63] leading-relaxed">{item.interpretation_summary}</p>
+            </div>
+          ))}
+
+          {externalObservations.map((obs, idx) => (
+            <div
+              key={`ext-obs-${obs.finding_id}-${idx}`}
+              className="rounded-xl border border-sky-200 bg-sky-50/45 p-3.5 text-xs space-y-1"
+              data-testid={`external-observation-${obs.finding_id}`}
+            >
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="font-bold text-[#201536]">
+                  {obs.display_name} — Independent observation
+                </span>
+                <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-white text-sky-900 border border-sky-200">
+                  {obs.status} · {obs.comparison}
+                </span>
+                {obs.is_simulated && (
+                  <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-rose-100 text-rose-900 border border-rose-300">
+                    Simulated Sandbox Only
+                  </span>
+                )}
+              </div>
+              <p className="text-[#4c3a63] leading-relaxed">
+                The secondary AI identifies a possible finding that is not established by the eligible ML models.
+                This remains an unverified observation.
+              </p>
+            </div>
+          ))}
         </div>
       )}
 

@@ -202,4 +202,48 @@ export const xrayApi = {
     const res = await apiClient.get('/api/v1/model/info');
     return res.data;
   },
+
+  authenticateWorkstation: async (userId: string, role: 'patient' | 'clinician' | 'researcher' | 'admin') => {
+    const res = await apiClient.post('/api/v1/auth/session', { user_id: userId, role });
+    return res.data as {
+      access_token: string;
+      token_type: string;
+      user: { user_id: string; role: string; issued_at: string; expires_at: string };
+    };
+  },
+
+  listHybridProviders: async (accessToken: string) => {
+    const res = await apiClient.get('/api/v1/hybrid/providers', {
+      headers: { Authorization: `Bearer ${accessToken}` },
+    });
+    return res.data;
+  },
+
+  createHybridExamination: async (
+    file: File,
+    accessToken: string,
+    options?: {
+      imageSource?: string;
+      idempotencyKey?: string;
+      generateCam?: boolean;
+      patientIdentifier?: string;
+    }
+  ) => {
+    const formData = new FormData();
+    formData.append('file', file);
+    formData.append('image_source', options?.imageSource || 'unknown');
+    formData.append('generate_cam', String(options?.generateCam ?? true));
+    if (options?.patientIdentifier) {
+      formData.append('patient_identifier', options.patientIdentifier);
+    }
+    const headers: Record<string, string> = {
+      'Content-Type': 'multipart/form-data',
+      Authorization: `Bearer ${accessToken}`,
+    };
+    if (options?.idempotencyKey) {
+      headers['Idempotency-Key'] = options.idempotencyKey;
+    }
+    const res = await apiClient.post('/api/v1/hybrid/examinations', formData, { headers });
+    return res.data;
+  },
 };
