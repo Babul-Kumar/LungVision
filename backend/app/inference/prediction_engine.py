@@ -345,13 +345,17 @@ class PredictionEngine:
                 model=active_model,
                 input_tensor=input_tensor,
                 target_idx=target_idx,
-                original_image=pil_img
+                original_image=pil_img,
+                model_id=canonical_id,
             )
             cam_data = {
                 "disease": cam_result["disease"],
                 "target_idx": cam_result["target_idx"],
+                "model_id": cam_result.get("model_id", canonical_id),
+                "target_layer": cam_result.get("target_layer", "fuse"),
+                "limitation_notice": cam_result.get("limitation_notice"),
                 "overlay_base64": cam_result["overlay_base64"],
-                "heatmap_base64": cam_result["heatmap_base64"]
+                "heatmap_base64": cam_result["heatmap_base64"],
             }
             cam_ms = (time.perf_counter() - t_cam_start) * 1000.0
 

@@ -1,26 +1,34 @@
 """
-LungVision AI 3.0 — Multi-Model Consensus Engine.
+LungVision AI 3.1.2 — Multi-Model Consensus Engine & Screening Decision Synthesis.
 
-Synthesizes predictions across multiple independent neural network architectures
-to compute mathematically grounded consensus agreement, isolate split decisions,
-and present transparent 14-disease thoracic risk stratification.
+Synthesizes predictions across independent neural network architectures to compute
+mathematically grounded consensus agreement, isolate split decisions, enforce
+strict capability filtering, and determine an honest, validated screening state:
+- abnormal ("Abnormal pattern detected")
+- no_abnormal_pattern ("No high-confidence abnormal pattern detected")
+- inconclusive ("Screening result inconclusive")
 
 Guarantees:
-1. Multi-model independence: Predictions are never averaged into a single fake score.
-2. Full 14-disease panel: Maps all 14 canonical NIH ChestX-ray14 disease categories.
-3. Transparent agreement metrics: Agreement = Positive Votes / Eligible Models.
-4. Dual presentation generation: Patient-friendly plain English + Doctor technical summary.
+1. Multi-model independence: Predictions are never averaged into a fake diagnostic score.
+2. Capability-driven evaluation: Only genuinely supported diseases are evaluated.
+3. Transparent agreement metrics: Agreement = Positive Votes / Eligible Successful Models.
+4. Binary Normal/Abnormal respect: Preserves 90%-sensitivity ResNet-18 screening signals
+   without inventing specific diseases or false "Normal" assurances.
+5. Safe failure & missing-data handling: Failed or missing model outputs never count as negative.
 """
 
+import math
 from typing import Any, Dict, List, Optional, Tuple
 import numpy as np
 
+from backend.app.core.disease_catalog import get_disease_explanation
 from backend.app.core.model_registry import EXPECTED_6_DISEASES
 from backend.app.schemas.xray import (
+    BinaryScreeningSummary,
     DiseaseConsensusItem,
-    DiseasePrediction,
+    EvaluatedFindingItem,
     OrchestratedModelResult,
-    StudyConsensusSummary
+    StudyConsensusSummary,
 )
 
 
@@ -39,7 +47,7 @@ CANONICAL_14_DISEASES: List[str] = [
     "Emphysema",
     "Fibrosis",
     "Pleural_Thickening",
-    "Hernia"
+    "Hernia",
 ]
 
 # Diseases supported by registered multi-label classifiers in LungVision AI
@@ -49,86 +57,104 @@ DISEASE_METADATA: Dict[str, Dict[str, str]] = {
     "Cardiomegaly": {
         "description": "Enlargement of the cardiac silhouette (cardiothoracic ratio > 0.50).",
         "system": "Cardiovascular / Thoracic Mediastinum",
-        "severity": "HIGH"
+        "severity": "HIGH",
     },
     "Edema": {
         "description": "Fluid accumulation in pulmonary interstitial and alveolar spaces.",
         "system": "Pulmonary Parenchyma / Vascular",
-        "severity": "HIGH"
+        "severity": "HIGH",
     },
     "Consolidation": {
         "description": "Alveolar airspace opacification, typically due to exudate or fluid.",
         "system": "Pulmonary Parenchyma",
-        "severity": "HIGH"
+        "severity": "HIGH",
     },
     "Pneumonia": {
         "description": "Infectious inflammatory consolidation of lung tissue.",
         "system": "Infectious Pulmonary",
-        "severity": "HIGH"
+        "severity": "HIGH",
     },
     "Atelectasis": {
         "description": "Partial or complete collapse of pulmonary lung segments.",
         "system": "Pulmonary Bronchial / Volume Loss",
-        "severity": "MODERATE"
+        "severity": "MODERATE",
     },
     "Pneumothorax": {
         "description": "Abnormal accumulation of air in the pleural space with lung collapse risk.",
         "system": "Pleural Cavity / Critical",
-        "severity": "HIGH"
+        "severity": "HIGH",
     },
     "Infiltration": {
         "description": "Ill-defined pulmonary parenchymal opacity of varying etiology.",
         "system": "Pulmonary Parenchyma",
-        "severity": "MODERATE"
+        "severity": "MODERATE",
     },
     "Effusion": {
         "description": "Fluid collection blunting costophrenic angles within pleural spaces.",
         "system": "Pleural Cavity",
-        "severity": "MODERATE"
+        "severity": "MODERATE",
     },
     "Nodule": {
         "description": "Discrete, well-circumscribed focal pulmonary opacity <= 30 mm.",
         "system": "Pulmonary Parenchyma / Oncology",
-        "severity": "MODERATE"
+        "severity": "MODERATE",
     },
     "Mass": {
         "description": "Circumscribed pulmonary or mediastinal lesion > 30 mm.",
         "system": "Pulmonary Parenchyma / Oncology",
-        "severity": "HIGH"
+        "severity": "HIGH",
     },
     "Emphysema": {
         "description": "Permanent enlargement of airspaces distal to terminal bronchioles.",
         "system": "Obstructive Airway",
-        "severity": "LOW"
+        "severity": "LOW",
     },
     "Fibrosis": {
         "description": "Architectural distortion and chronic reticular parenchymal scarring.",
         "system": "Interstitial Lung Disease",
-        "severity": "LOW"
+        "severity": "LOW",
     },
     "Pleural_Thickening": {
         "description": "Fibrotic apical or lateral thickening of pleural membranes.",
         "system": "Pleural Cavity / Chronic",
-        "severity": "LOW"
+        "severity": "LOW",
     },
     "Hernia": {
         "description": "Protrusion of abdominal viscera into thoracic cavity through diaphragm.",
         "system": "Diaphragm / Thoracoabdominal",
-        "severity": "MODERATE"
-    }
+        "severity": "MODERATE",
+    },
 }
 
 
+def _short_model_label(display_name: str, model_id: str) -> str:
+    """Produces a clean, unambiguous short model name avoiding 'Phase' collision."""
+    lower_id = (model_id or "").lower()
+    lower_name = (display_name or "").lower()
+    if "phase7" in lower_id or "phase 7" in lower_name:
+        return "Phase 7 MultiScale"
+    if "phase10a" in lower_id or "phase 10a" in lower_name:
+        return "Phase 10A MultiScale"
+    if "densenet121" in lower_id or "densenet121" in lower_name:
+        return "DenseNet121 NIH"
+    if "blur_augmented" in lower_id or "blur-augmented" in lower_name:
+        return "Blur-Aug ResNet18"
+    if "original_resnet18" in lower_id or "original resnet" in lower_name:
+        return "Original ResNet18"
+    return display_name or model_id
+
+
 class ConsensusEngine:
-    """Computes transparent cross-model agreement and clinical summaries."""
+    """Computes transparent cross-model agreement and validated screening state."""
 
     def compute_consensus(
         self,
-        model_results: Dict[str, OrchestratedModelResult]
+        model_results: Dict[str, OrchestratedModelResult],
+        quality_report: Optional[Dict[str, Any]] = None,
     ) -> Tuple[Dict[str, DiseaseConsensusItem], StudyConsensusSummary]:
         """
-        Evaluates all 14 disease classes across succeeded models.
-        Returns the consensus matrix and overall study synthesis.
+        Evaluates all genuinely supported disease classes across succeeded eligible models,
+        tracks binary Normal/Abnormal screening results, and determines an honest screening outcome.
         """
         consensus_matrix: Dict[str, DiseaseConsensusItem] = {}
         primary_findings: List[str] = []
@@ -136,29 +162,30 @@ class ConsensusEngine:
         disagreements: List[str] = []
         concurrence_negatives: List[str] = []
 
-        # Find active multi-label models with valid predictions (exclude binary screeners from disease consensus)
+        # Active multi-label models with valid predictions (exclude failed & binary screeners)
         active_multilabel_models = {
-            m_id: res for m_id, res in model_results.items()
+            m_id: res
+            for m_id, res in model_results.items()
             if res.status == "SUCCESS"
             and res.predictions
             and getattr(res, "is_consensus_eligible", True)
-            and getattr(res, "model_type", "MULTILABEL_DISEASE_CLASSIFIER") == "MULTILABEL_DISEASE_CLASSIFIER"
+            and getattr(res, "model_type", "MULTILABEL_DISEASE_CLASSIFIER")
+            == "MULTILABEL_DISEASE_CLASSIFIER"
         }
 
-        # Find all active models for study-level synthesis
         active_all_models = {
-            m_id: res for m_id, res in model_results.items()
-            if res.status == "SUCCESS"
+            m_id: res for m_id, res in model_results.items() if res.status == "SUCCESS"
         }
 
-        max_prob_overall = 0.0
-
-        # Only evaluate diseases that are genuinely supported by eligible active models
-        # Exclude all unsupported categories (zero synthetic NOT_EVALUATED rows)
+        # Discover only diseases actually supported by active eligible multi-label models
         if active_multilabel_models:
             diseases_to_evaluate = [
-                d for d in SUPPORTED_DISEASES
-                if any(d in res.predictions for res in active_multilabel_models.values())
+                d
+                for d in SUPPORTED_DISEASES
+                if any(
+                    d in res.predictions and res.predictions[d] is not None
+                    for res in active_multilabel_models.values()
+                )
             ]
         else:
             diseases_to_evaluate = []
@@ -171,76 +198,102 @@ class ConsensusEngine:
             contributing: Dict[str, Dict[str, Any]] = {}
 
             for m_id, res in active_multilabel_models.items():
-                if disease in res.predictions:
-                    pred = res.predictions[disease]
-                    eligible_models.append(m_id)
+                if disease not in res.predictions or res.predictions[disease] is None:
+                    # Missing predictions must never be counted as negative
+                    continue
+
+                pred = res.predictions[disease]
+                try:
                     prob = float(pred.probability)
                     thresh = float(pred.threshold)
-                    is_pos = bool(pred.is_above_threshold if pred.is_above_threshold is not None else (prob >= thresh))
-                    probs.append(prob)
-                    if prob > max_prob_overall:
-                        max_prob_overall = prob
+                except (TypeError, ValueError):
+                    continue
 
-                    if is_pos:
-                        positive_models.append(m_id)
+                if not (
+                    math.isfinite(prob)
+                    and math.isfinite(thresh)
+                    and 0.0 <= prob <= 1.0
+                    and 0.0 <= thresh <= 1.0
+                ):
+                    continue
 
-                    contributing[m_id] = {
-                        "model_name": res.display_name,
-                        "architecture": res.architecture,
-                        "probability": round(prob, 4),
-                        "threshold": round(thresh, 4),
-                        "is_positive": is_pos,
-                        "margin": round(prob - thresh, 4)
-                    }
+                eligible_models.append(m_id)
+                is_pos = bool(
+                    pred.is_above_threshold
+                    if pred.is_above_threshold is not None
+                    else (prob >= thresh)
+                )
+                probs.append(prob)
+
+                if is_pos:
+                    positive_models.append(m_id)
+
+                short_label = _short_model_label(res.display_name, m_id)
+                contributing[m_id] = {
+                    "model_id": m_id,
+                    "model_name": res.display_name,
+                    "short_name": short_label,
+                    "architecture": res.architecture,
+                    "probability": round(prob, 4),
+                    "threshold": round(thresh, 4),
+                    "is_positive": is_pos,
+                    "margin": round(prob - thresh, 4),
+                    "validation_status": res.validation_status,
+                    "is_source_validated": res.is_source_validated,
+                    "threshold_profile_id": res.threshold_profile_id,
+                }
 
             n_eligible = len(eligible_models)
             n_positive = len(positive_models)
 
-            # If no eligible model evaluated this disease, do not manufacture a row
+            # Never manufacture a row when 0 eligible models had valid output
             if n_eligible == 0:
                 continue
 
             agreement = round(n_positive / n_eligible, 4)
             mean_p = round(float(np.mean(probs)), 4)
 
-            # Determine Consensus Category
             if agreement >= 0.66:
                 status = "PRIMARY_CONSENSUS"
                 primary_findings.append(disease)
                 sig = meta["severity"]
-                names = ", ".join(contributing[m]["model_name"].split(" ")[0] for m in positive_models)
+                names = ", ".join(contributing[m]["short_name"] for m in positive_models)
                 summary_text = (
-                    f"Consensus Positive ({n_positive}/{n_eligible} models agree): "
-                    f"{disease} detected above operating threshold ({names}). Mean probability: {round(mean_p * 100, 1)}%."
+                    f"Multi-Model Finding ({n_positive} of {n_eligible} eligible models): "
+                    f"{disease} crossed operating thresholds ({names})."
                 )
             elif agreement == 0.0:
                 status = "CONCURRENCE_NEGATIVE"
                 concurrence_negatives.append(disease)
                 sig = "NONE"
                 summary_text = (
-                    f"Unanimous Negative (0/{n_eligible} models): "
-                    f"No evidence of {disease} detected. Mean probability: {round(mean_p * 100, 1)}%."
+                    f"Below configured thresholds (0 of {n_eligible} eligible models positive for {disease})."
                 )
             else:
-                # Split decision
-                if n_positive >= 1 and any(contributing[m]["probability"] >= 0.60 for m in positive_models):
+                if n_positive >= 1 and any(
+                    contributing[m]["probability"] >= 0.60 for m in positive_models
+                ):
                     status = "ADDITIONAL_FINDINGS"
                     additional_findings.append(disease)
                     sig = "MODERATE"
-                    pos_names = ", ".join(contributing[m]["model_name"].split(" ")[0] for m in positive_models)
+                    pos_names = ", ".join(contributing[m]["short_name"] for m in positive_models)
                     summary_text = (
-                        f"Isolated Finding ({n_positive}/{n_eligible} models): "
-                        f"{disease} flagged above threshold by {pos_names}. Requires clinical review."
+                        f"Model-Positive Finding ({n_positive} of {n_eligible} eligible models): "
+                        f"{disease} crossed operating threshold in {pos_names}."
                     )
                 else:
                     status = "DISAGREEMENT"
                     disagreements.append(disease)
                     sig = "LOW"
-                    pos_names = ", ".join(contributing[m]["model_name"].split(" ")[0] for m in positive_models)
-                    neg_names = ", ".join(contributing[m]["model_name"].split(" ")[0] for m in eligible_models if m not in positive_models)
+                    pos_names = ", ".join(contributing[m]["short_name"] for m in positive_models)
+                    neg_names = ", ".join(
+                        contributing[m]["short_name"]
+                        for m in eligible_models
+                        if m not in positive_models
+                    )
                     summary_text = (
-                        f"Model Disagreement ({n_positive}/{n_eligible} models): "
-                        f"Flagged by {pos_names}; cleared by {neg_names}."
+                        f"Split Model Finding ({n_positive} of {n_eligible} eligible models): "
+                        f"{disease} flagged by {pos_names}; below threshold in {neg_names}."
                     )
 
             consensus_matrix[disease] = DiseaseConsensusItem(
@@ -252,77 +305,265 @@ class ConsensusEngine:
                 consensus_status=status,
                 contributing_models=contributing,
                 clinical_significance=sig,
-                narrative_summary=summary_text
+                narrative_summary=summary_text,
             )
 
-        # Check binary models (ResNet-18)
+        # Evaluate Binary Screening Classifiers (ResNet-18 90%-sensitivity rule)
+        binary_executed = 0
+        binary_succeeded = 0
+        binary_failed = 0
         binary_abnormal_votes = 0
-        binary_total_votes = 0
-        for m_id, res in active_all_models.items():
-            if res.binary_classification:
-                binary_total_votes += 1
-                if res.binary_classification.lower() == "abnormal":
+        binary_normal_votes = 0
+        binary_decisions: Dict[str, Dict[str, Any]] = {}
+
+        for m_id, res in model_results.items():
+            is_binary = (
+                getattr(res, "model_type", "") == "BINARY_NORMAL_ABNORMAL_CLASSIFIER"
+                or m_id in ("original_resnet18", "blur_augmented_resnet18")
+            )
+            if not is_binary:
+                continue
+
+            binary_executed += 1
+            if res.status == "SUCCESS" and res.binary_classification:
+                cls_val = res.binary_classification.strip().lower()
+                if cls_val not in ("normal", "abnormal"):
+                    binary_failed += 1
+                    binary_decisions[m_id] = {
+                        "model_id": m_id,
+                        "display_name": res.display_name,
+                        "short_name": _short_model_label(res.display_name, m_id),
+                        "status": "FAILED",
+                        "error": f"Invalid binary classification value: {res.binary_classification}",
+                    }
+                    continue
+
+                binary_succeeded += 1
+                is_abn = cls_val == "abnormal"
+                if is_abn:
                     binary_abnormal_votes += 1
+                else:
+                    binary_normal_votes += 1
 
-        # Calculate normal study probability
-        if primary_findings:
-            normal_prob = max(0.02, round(1.0 - max_prob_overall, 3))
-            overall_status = f"ALERT: {len(primary_findings)} Primary Consensus Pathology Detected"
-        elif additional_findings or disagreements:
-            normal_prob = max(0.15, round(1.0 - max_prob_overall, 3))
-            overall_status = f"REVIEW: {len(additional_findings) + len(disagreements)} Borderline / Split Finding(s)"
-        else:
-            normal_prob = min(0.98, round(1.0 - max_prob_overall, 3))
-            overall_status = "NORMAL: Unanimous Multi-Model Negative Concurrence"
+                binary_decisions[m_id] = {
+                    "model_id": m_id,
+                    "display_name": res.display_name,
+                    "short_name": _short_model_label(res.display_name, m_id),
+                    "architecture": res.architecture,
+                    "status": "SUCCESS",
+                    "classification": "Abnormal" if is_abn else "Normal",
+                    "abnormal_probability": res.binary_probability,
+                    "threshold": (res.thresholds or {}).get("Abnormal"),
+                    "validation_context": "IN-CXR (90% Sensitivity ROC Operating Point)",
+                }
+            else:
+                binary_failed += 1
+                binary_decisions[m_id] = {
+                    "model_id": m_id,
+                    "display_name": res.display_name,
+                    "short_name": _short_model_label(res.display_name, m_id),
+                    "status": "FAILED",
+                    "error": res.error or "Binary classifier did not return a valid prediction.",
+                }
 
-        # Generate Patient-Friendly Narrative
-        if primary_findings:
-            patient_narrative = (
-                f"The AI analysis identified {len(primary_findings)} condition(s) that multiple independent screening models agreed on: "
-                f"{', '.join(primary_findings)}. "
-                "This means there are noticeable radiographic patterns suggesting these conditions. "
-                "Please review these results with your treating physician for formal diagnosis and personalized clinical management."
+        binary_summary = BinaryScreeningSummary(
+            models_executed=binary_executed,
+            models_succeeded=binary_succeeded,
+            models_failed=binary_failed,
+            abnormal_votes=binary_abnormal_votes,
+            normal_votes=binary_normal_votes,
+            has_abnormal_signal=(binary_abnormal_votes > 0),
+            model_decisions=binary_decisions,
+        )
+
+        positive_disease_names = primary_findings + additional_findings + disagreements
+        quality_blocked = bool(quality_report and quality_report.get("can_proceed") is False)
+
+        # Documented & validated overall screening decision logic (States A, B, C)
+        binary_abnormal_without_disease_match = False
+        findings_notice: Optional[str] = None
+
+        if quality_blocked:
+            screening_status = "inconclusive"
+            screening_headline = "Screening result inconclusive"
+            screening_supporting_text = (
+                "The available model outputs were insufficient to produce a reliable screening summary."
             )
-        elif additional_findings or disagreements:
-            patient_narrative = (
-                f"The AI models showed mixed or borderline signals for: {', '.join(additional_findings + disagreements)}. "
-                "One model noted possible findings while others did not find sufficient evidence. "
-                "No definitive primary abnormality was confirmed by multi-model consensus, but your physician should correlate this with your symptoms."
+            decision_source = "image_quality_gate_rejection"
+            decision_basis = quality_report.get("rejection_reason") or (
+                "Image failed pre-inference quality criteria."
             )
+            overall_status = "INCONCLUSIVE: Image Quality Insufficient"
+        elif len(consensus_matrix) == 0 and binary_abnormal_votes == 0:
+            screening_status = "inconclusive"
+            screening_headline = "Screening result inconclusive"
+            screening_supporting_text = (
+                "The available model outputs were insufficient to produce a reliable screening summary."
+            )
+            decision_source = "insufficient_model_outputs"
+            decision_basis = (
+                "No consensus-eligible pathology model returned valid evaluated predictions."
+            )
+            overall_status = "INCONCLUSIVE: Insufficient Model Outputs"
+        elif len(positive_disease_names) > 0 or binary_abnormal_votes > 0:
+            screening_status = "abnormal"
+            screening_headline = "Abnormal pattern detected"
+            screening_supporting_text = (
+                "The AI screening system identified one or more abnormal patterns that require further interpretation."
+            )
+            if len(positive_disease_names) > 0 and binary_abnormal_votes > 0:
+                decision_source = "validated_multilabel_and_binary_thresholds"
+                decision_basis = (
+                    f"{len(positive_disease_names)} supported condition(s) and "
+                    f"{binary_abnormal_votes}/{binary_succeeded} binary screener(s) crossed configured thresholds."
+                )
+            elif len(positive_disease_names) > 0:
+                decision_source = "validated_multilabel_disease_thresholds"
+                decision_basis = (
+                    f"{len(positive_disease_names)} supported condition(s) crossed configured operating thresholds."
+                )
+            else:
+                decision_source = "validated_binary_normal_abnormal_threshold"
+                decision_basis = (
+                    f"{binary_abnormal_votes}/{binary_succeeded} binary Normal/Abnormal screener(s) crossed "
+                    f"calibrated 90%-sensitivity thresholds without a specific supported disease match."
+                )
+                binary_abnormal_without_disease_match = True
+                findings_notice = (
+                    "Abnormal screening signal detected, but no specific supported disease finding crossed its configured threshold."
+                )
+
+            if primary_findings:
+                overall_status = f"ABNORMAL: {len(primary_findings)} Multi-Model Finding(s) Detected"
+            elif positive_disease_names:
+                overall_status = f"ABNORMAL: {len(positive_disease_names)} Threshold-Positive Finding(s) Detected"
+            else:
+                overall_status = "ABNORMAL: Binary Screening Signal Without Specific Supported Disease Match"
+        else:
+            screening_status = "no_abnormal_pattern"
+            screening_headline = "No high-confidence abnormal pattern detected"
+            screening_supporting_text = (
+                "The evaluated screening models did not identify a supported finding above their configured decision thresholds."
+            )
+            decision_source = (
+                "validated_multilabel_and_binary_thresholds"
+                if binary_succeeded > 0
+                else "validated_multilabel_disease_thresholds"
+            )
+            decision_basis = (
+                f"0 of {len(consensus_matrix)} evaluated disease(s) and 0 of {binary_succeeded} binary screener(s) "
+                f"crossed configured thresholds."
+            )
+            findings_notice = "No high-confidence supported disease finding detected"
+            overall_status = "NO_HIGH_CONFIDENCE_ABNORMAL_PATTERN"
+
+        # Generate clear Patient-Friendly Summary (never claims radiographic normalcy)
+        if screening_status == "inconclusive":
+            patient_narrative = (
+                "The automated screening system could not produce a reliable summary because model outputs "
+                "or image quality requirements were incomplete. Please consult your physician or retry with a clear frontal radiograph."
+            )
+        elif screening_status == "abnormal":
+            if positive_disease_names:
+                patient_narrative = (
+                    f"The AI screening system flagged patterns consistent with {', '.join(positive_disease_names)}. "
+                    "These screening signals are not a medical diagnosis and should be reviewed promptly with a qualified clinician."
+                )
+            else:
+                patient_narrative = (
+                    "The general abnormality screening models flagged an atypical visual pattern, though none of the "
+                    "six individually modeled lung conditions crossed their specific threshold. A qualified physician "
+                    "should review the complete chest X-ray."
+                )
         else:
             patient_narrative = (
-                "All independent AI models concurred that no significant thoracic abnormalities were detected in this radiograph. "
-                "The heart size, lung fields, and pleural spaces appear normal within standard screening parameters."
+                "The evaluated AI screening models did not flag any of the six supported conditions above their "
+                "configured thresholds. This does not rule out conditions outside the system's scope or guarantee "
+                "a normal examination; follow up with a licensed clinician as appropriate."
             )
 
         # Generate Doctor / Researcher Technical Narrative
         eval_count = len(consensus_matrix)
         cleared_text = (
-            f"{len(concurrence_negatives)}/{eval_count} evaluated pathologies cleared"
-            if eval_count > 0 else "0 evaluated pathologies"
+            f"{len(concurrence_negatives)}/{eval_count} evaluated pathologies below threshold"
+            if eval_count > 0
+            else "0 evaluated pathologies"
         )
         doctor_narrative = (
-            f"MULTI-MODEL SYNTHESIS REPORT\n"
-            f"Evaluated Models: {len(active_all_models)} ({', '.join(res.architecture for res in active_all_models.values())})\n"
-            f"Primary Consensus Pathologies: {', '.join(primary_findings) if primary_findings else 'None'}\n"
-            f"Isolated / Split Findings: {', '.join(additional_findings + disagreements) if (additional_findings or disagreements) else 'None'}\n"
-            f"Unanimous Negatives: {cleared_text}\n"
-            f"Binary ResNet-18 Normal/Abnormal Agreement: {binary_abnormal_votes}/{binary_total_votes} Abnormal votes\n"
-            f"Study Risk Classification: {overall_status} (Est. Normal Probability: {round(normal_prob * 100, 1)}%)"
+            f"MULTI-MODEL SCREENING SUMMARY\n"
+            f"Screening Status: {screening_headline} ({screening_status})\n"
+            f"Decision Policy Source: {decision_source}\n"
+            f"Active Models Succeeded: {len(active_all_models)} | Multi-Label Evaluated Conditions: {eval_count}\n"
+            f"Multi-Model Consensus Positives: {', '.join(primary_findings) if primary_findings else 'None'}\n"
+            f"Single-Model / Split Positives: {', '.join(additional_findings + disagreements) if (additional_findings or disagreements) else 'None'}\n"
+            f"Below Configured Thresholds: {cleared_text}\n"
+            f"Binary ResNet-18 Normal/Abnormal: {binary_abnormal_votes}/{binary_succeeded} Abnormal"
         )
 
         summary = StudyConsensusSummary(
+            screening_status=screening_status,
+            screening_headline=screening_headline,
+            screening_supporting_text=screening_supporting_text,
+            screening_decision_source=decision_source,
+            screening_decision_basis=decision_basis,
+            findings_notice=findings_notice,
+            binary_abnormal_without_disease_match=binary_abnormal_without_disease_match,
+            binary_screening_summary=binary_summary,
             primary_consensus_findings=primary_findings,
             additional_findings=additional_findings,
             disagreements=disagreements,
             concurrence_negatives=concurrence_negatives,
-            normal_study_probability=normal_prob,
+            normal_study_probability=None,
             overall_clinical_status=overall_status,
             patient_friendly_summary=patient_narrative,
-            doctor_technical_summary=doctor_narrative
+            doctor_technical_summary=doctor_narrative,
         )
 
         return consensus_matrix, summary
+
+    def build_evaluated_findings(
+        self,
+        consensus_matrix: Dict[str, DiseaseConsensusItem],
+    ) -> List[EvaluatedFindingItem]:
+        """
+        Builds ordered positive detected screening findings ONLY for diseases that
+        crossed their configured operating thresholds in >= 1 eligible successful model.
+        """
+        positive_items = [
+            item
+            for item in consensus_matrix.values()
+            if item.positive_models_count >= 1
+        ]
+        # Order: highest agreement ratio, then highest positive count, then canonical order
+        positive_items.sort(
+            key=lambda it: (
+                -it.agreement_score,
+                -it.positive_models_count,
+                SUPPORTED_DISEASES.index(it.disease)
+                if it.disease in SUPPORTED_DISEASES
+                else 99,
+            )
+        )
+
+        findings: List[EvaluatedFindingItem] = []
+        for item in positive_items:
+            expl = get_disease_explanation(item.disease)
+            is_multi = item.positive_models_count >= 2
+            findings.append(
+                EvaluatedFindingItem(
+                    disease=item.disease,
+                    decision="positive",
+                    finding_tier="multi_model_agreement" if is_multi else "single_model_flag",
+                    status_label="AI Finding" if is_multi else "Model-positive",
+                    positive_votes=item.positive_models_count,
+                    eligible_successful_models=item.eligible_models_count,
+                    agreement_ratio=item.agreement_score,
+                    agreement_text=f"{item.positive_models_count} of {item.eligible_models_count} eligible models",
+                    explanation_key=expl["explanation_key"],
+                    contributing_models=item.contributing_models,
+                )
+            )
+        return findings
 
 
 consensus_engine = ConsensusEngine()

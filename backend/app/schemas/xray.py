@@ -147,6 +147,17 @@ class OrchestratedModelResult(BaseModel):
     model_type: str = Field(default="MULTILABEL_DISEASE_CLASSIFIER", description="'MULTILABEL_DISEASE_CLASSIFIER' or 'BINARY_NORMAL_ABNORMAL_CLASSIFIER'")
     is_consensus_eligible: bool = Field(default=True, description="True if eligible for disease-level consensus denominator")
     supported_diseases: List[str] = Field(default_factory=list, description="List of pathologies genuinely evaluated by this model")
+    operating_point_id: Optional[str] = None
+    threshold_profile_id: Optional[str] = None
+    dataset_validation_context: Optional[str] = None
+    validation_status: Optional[str] = None
+    is_source_validated: Optional[bool] = None
+    threshold_notice: Optional[str] = None
+    calibration_id: Optional[str] = None
+    calibration_status: Optional[str] = None
+    calibrated_probabilities: Optional[Dict[str, float]] = None
+    validation_metrics: Optional[Dict[str, Any]] = None
+    model_limitations: Optional[str] = None
     predictions: Dict[str, DiseasePrediction] = Field(default_factory=dict)
     raw_probabilities: Dict[str, float] = Field(default_factory=dict)
     thresholds: Dict[str, float] = Field(default_factory=dict)
@@ -154,6 +165,31 @@ class OrchestratedModelResult(BaseModel):
     binary_probability: Optional[float] = None
     error: Optional[str] = None
     gradcam: Optional[Dict[str, Any]] = None
+
+
+class EvaluatedFindingItem(BaseModel):
+    """Positive evaluated pathology item for the clinical screening findings section."""
+    disease: str
+    decision: str = Field(default="positive", description="Threshold classification decision")
+    finding_tier: str = Field(..., description="'multi_model_agreement' or 'single_model_flag'")
+    status_label: str = Field(..., description="UI status tag ('AI Finding' or 'Model-positive')")
+    positive_votes: int
+    eligible_successful_models: int
+    agreement_ratio: float = Field(..., ge=0.0, le=1.0)
+    agreement_text: str
+    explanation_key: str
+    contributing_models: Dict[str, Dict[str, Any]] = Field(default_factory=dict)
+
+
+class BinaryScreeningSummary(BaseModel):
+    """Summary of independent binary Normal/Abnormal screening classifiers."""
+    models_executed: int = 0
+    models_succeeded: int = 0
+    models_failed: int = 0
+    abnormal_votes: int = 0
+    normal_votes: int = 0
+    has_abnormal_signal: bool = False
+    model_decisions: Dict[str, Dict[str, Any]] = Field(default_factory=dict)
 
 
 class DiseaseConsensusItem(BaseModel):
@@ -165,7 +201,7 @@ class DiseaseConsensusItem(BaseModel):
     mean_probability: float = Field(..., ge=0.0, le=1.0)
     consensus_status: str = Field(
         ...,
-        description="'PRIMARY_CONSENSUS', 'ADDITIONAL_FINDINGS', 'DISAGREEMENT', 'CONCURRENCE_NEGATIVE', or 'NOT_EVALUATED'"
+        description="'PRIMARY_CONSENSUS', 'ADDITIONAL_FINDINGS', 'DISAGREEMENT', or 'CONCURRENCE_NEGATIVE'"
     )
     contributing_models: Dict[str, Dict[str, Any]] = Field(default_factory=dict)
     clinical_significance: str = Field(..., description="'HIGH', 'MODERATE', 'LOW', or 'NONE'")
@@ -173,12 +209,28 @@ class DiseaseConsensusItem(BaseModel):
 
 
 class StudyConsensusSummary(BaseModel):
-    """High-level summary of multi-model consensus across all evaluated pathologies."""
+    """High-level summary of multi-model consensus and overall screening state across evaluated pathologies."""
+    screening_status: str = Field(
+        default="inconclusive",
+        description="'abnormal', 'no_abnormal_pattern', or 'inconclusive'"
+    )
+    screening_headline: str = "Screening result inconclusive"
+    screening_supporting_text: str = (
+        "The available model outputs were insufficient to produce a reliable screening summary."
+    )
+    screening_decision_source: str = "insufficient_model_outputs"
+    screening_decision_basis: str = ""
+    findings_notice: Optional[str] = None
+    binary_abnormal_without_disease_match: bool = False
+    binary_screening_summary: Optional[BinaryScreeningSummary] = None
     primary_consensus_findings: List[str]
     additional_findings: List[str]
     disagreements: List[str]
     concurrence_negatives: List[str]
-    normal_study_probability: float
+    normal_study_probability: Optional[float] = Field(
+        default=None,
+        description="Deprecated arbitrary heuristic omitted from active screening determinations"
+    )
     overall_clinical_status: str
     patient_friendly_summary: str
     doctor_technical_summary: str
@@ -191,11 +243,37 @@ class XRayOrchestrationResponse(StandardResponse):
     models_executed: int
     models_succeeded: int
     models_failed: int
+    screening_status: str = Field(
+        default="inconclusive",
+        description="'abnormal', 'no_abnormal_pattern', or 'inconclusive'"
+    )
+    screening_headline: str = "Screening result inconclusive"
+    screening_supporting_text: str = (
+        "The available model outputs were insufficient to produce a reliable screening summary."
+    )
+    screening_decision_source: str = "insufficient_model_outputs"
+    screening_decision_basis: str = ""
+    findings_notice: Optional[str] = None
+    binary_abnormal_without_disease_match: bool = False
+    evaluated_findings: List[EvaluatedFindingItem] = Field(default_factory=list)
+    binary_screening_summary: Optional[BinaryScreeningSummary] = None
     model_results: Dict[str, OrchestratedModelResult]
     consensus_matrix: Dict[str, DiseaseConsensusItem]
     evaluated_diseases: List[str] = Field(default_factory=list, description="Ordered list of pathologies genuinely evaluated by active eligible models")
     excluded_capabilities: List[Dict[str, str]] = Field(default_factory=list, description="Pathologies excluded from screening due to absence of verified model heads")
     model_summary: Optional[Dict[str, Any]] = Field(None, description="Summary counts of executed, succeeded, and eligible models")
+    explanation_catalog: Dict[str, Dict[str, Any]] = Field(
+        default_factory=dict,
+        description="Centralized medically reviewed explanations keyed by canonical disease name"
+    )
+    provenance: Dict[str, Any] = Field(
+        default_factory=dict,
+        description="Examination, threshold, calibration, and decision-policy provenance"
+    )
+    source_image_preview_base64: Optional[str] = Field(
+        default=None,
+        description="Lightweight preview of the analyzed image for side-by-side Grad-CAM and report consistency"
+    )
     summary: StudyConsensusSummary
     image_quality: Optional[Dict[str, Any]] = None
     disclaimer: str = (

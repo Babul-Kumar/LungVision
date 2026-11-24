@@ -25,6 +25,7 @@ from backend.app.schemas.xray import (
 from backend.app.services.model_loader import model_loader
 from backend.app.services.preprocessing import preprocessor
 from backend.app.inference.threshold_manager import threshold_manager
+from backend.app.inference.gradcam import gradcam_generator
 
 
 # Verified 6-disease output ordering matching densenet121 checkpoint
@@ -301,6 +302,37 @@ class XRayService:
             )
         cal_ms = (time.perf_counter() - t_cal_start) * 1000.0
 
+        cam_data = None
+        cam_ms = 0.0
+        if generate_cam:
+            import io as _io
+            from PIL import Image as _Image
+            t_cam_start = time.perf_counter()
+            target_idx = 0
+            if cam_target_disease and cam_target_disease in config.class_names:
+                target_idx = config.class_names.index(cam_target_disease)
+            elif highest_disease in config.class_names:
+                target_idx = config.class_names.index(highest_disease)
+            with _Image.open(_io.BytesIO(image_bytes)) as _img:
+                pil_img = _img.convert("RGB")
+            cam_res = gradcam_generator.generate(
+                model=model,
+                input_tensor=input_tensor,
+                target_idx=target_idx,
+                original_image=pil_img,
+                model_id=config.canonical_id,
+            )
+            cam_data = {
+                "disease": cam_res["disease"],
+                "target_idx": cam_res["target_idx"],
+                "model_id": cam_res.get("model_id", config.canonical_id),
+                "target_layer": cam_res.get("target_layer", "features.norm5"),
+                "limitation_notice": cam_res.get("limitation_notice"),
+                "overlay_base64": cam_res["overlay_base64"],
+                "heatmap_base64": cam_res["heatmap_base64"],
+            }
+            cam_ms = (time.perf_counter() - t_cam_start) * 1000.0
+
         req_id = str(uuid.uuid4())
         telemetry = {
             "request_id": req_id,
@@ -309,8 +341,8 @@ class XRayService:
             "preprocessing_ms": round(prep_ms, 3),
             "forward_pass_ms": round(fwd_ms, 3),
             "calibration_ms": round(cal_ms, 3),
-            "gradcam_ms": 0.0,
-            "total_inference_ms": round(elapsed_ms, 3),
+            "gradcam_ms": round(cam_ms, 3),
+            "total_inference_ms": round(elapsed_ms + cam_ms, 3),
             "cache_status": "NONE (FRESH_EXECUTION)",
             "prediction_source": "REAL_PYTORCH_FORWARD_PASS",
             "model_id": config.canonical_id,
@@ -348,7 +380,8 @@ class XRayService:
                 highest_probability_disease=highest_disease,
                 highest_probability_value=round(highest_prob, 4)
             ),
-            inference_time_ms=round(elapsed_ms, 2),
+            inference_time_ms=round(elapsed_ms + cam_ms, 2),
+            gradcam=cam_data,
             telemetry=telemetry,
             threshold_profile_id=profile.profile_id,
             dataset_validation_context=profile.dataset_validation_context,

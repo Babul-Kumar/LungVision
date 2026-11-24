@@ -57,7 +57,7 @@ export const Sidebar: React.FC = () => {
 
   return (
     <aside
-      className={`border-r border-[#e2e8f0] bg-white/95 backdrop-blur-xl p-3 flex flex-col justify-between shrink-0 hidden md:flex shadow-xs transition-all duration-300 ease-in-out relative ${
+      className={`border-r border-[#e2e8f0] bg-white/95 backdrop-blur-xl p-3 flex flex-col justify-between shrink-0 hidden md:flex print:hidden shadow-xs transition-all duration-300 ease-in-out relative ${
         effectiveCollapsed ? 'w-20' : 'w-64'
       }`}
       aria-label="Sidebar Navigation"

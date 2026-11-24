@@ -39,7 +39,7 @@ export const Navbar: React.FC = () => {
   };
 
   return (
-    <header className="h-16 border-b border-[#e2e8f0] bg-white/95 backdrop-blur-xl px-6 flex items-center justify-between sticky top-0 z-40 shadow-xs">
+    <header className="h-16 border-b border-[#e2e8f0] bg-white/95 backdrop-blur-xl px-6 flex items-center justify-between sticky top-0 z-40 shadow-xs print:hidden">
       {/* Brand & Logo */}
       <div className="flex items-center gap-3">
         <Link to="/" className="flex items-center gap-2.5 group">

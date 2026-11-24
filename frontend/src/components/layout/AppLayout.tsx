@@ -32,7 +32,7 @@ export const AppLayout: React.FC = () => {
           </div>
 
           {/* Persistent Clinical Disclaimer Footer */}
-          <footer className="mt-12 pt-6 border-t border-[#e2e8f0] max-w-7xl w-full mx-auto">
+          <footer className="mt-12 pt-6 border-t border-[#e2e8f0] max-w-7xl w-full mx-auto print:hidden">
             <DisclaimerBanner compact />
             <div className="flex flex-col sm:flex-row items-center justify-between mt-3 text-[11px] text-[#74688b] gap-2">
               <span>© 2026 LungVision AI Research Group. All rights reserved.</span>
@@ -43,7 +43,7 @@ export const AppLayout: React.FC = () => {
       </div>
 
       {/* Mobile Bottom Navigation Bar */}
-      <div className="md:hidden border-t border-[#e2e8f0] bg-white/95 backdrop-blur-xl flex items-center justify-around py-2 px-3 sticky bottom-0 z-40 shadow-xs">
+      <div className="md:hidden print:hidden border-t border-[#e2e8f0] bg-white/95 backdrop-blur-xl flex items-center justify-around py-2 px-3 sticky bottom-0 z-40 shadow-xs">
         <NavLink
           to="/dashboard"
           className={({ isActive }) =>

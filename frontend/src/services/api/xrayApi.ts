@@ -134,7 +134,7 @@ export const xrayApi = {
     file: File,
     imageSource: string = 'unknown',
     operatingPoint?: string,
-    generateCam: boolean = false,
+    generateCam: boolean = true,
     camTargetDisease?: string
   ): Promise<XRayOrchestrationResponse> => {
     const formData = new FormData();
@@ -153,6 +153,43 @@ export const xrayApi = {
         'Content-Type': 'multipart/form-data',
       },
     });
+    return res.data;
+  },
+
+  generateModelGradCam: async (
+    file: File,
+    modelId: string,
+    targetDisease: string
+  ): Promise<{
+    success: boolean;
+    model_id: string;
+    architecture: string;
+    target_disease: string;
+    gradcam: {
+      disease: string;
+      target_idx: number;
+      model_id?: string;
+      target_layer?: string;
+      limitation_notice?: string;
+      overlay_base64?: string;
+      heatmap_base64?: string;
+    } | null;
+  }> => {
+    const formData = new FormData();
+    formData.append('file', file);
+    formData.append('model_id', modelId);
+    formData.append('target_disease', targetDisease);
+
+    const res = await apiClient.post('/api/v1/xray/gradcam', formData, {
+      headers: {
+        'Content-Type': 'multipart/form-data',
+      },
+    });
+    return res.data;
+  },
+
+  getDiseaseExplanations: async () => {
+    const res = await apiClient.get('/api/v1/xray/explanations');
     return res.data;
   },
 

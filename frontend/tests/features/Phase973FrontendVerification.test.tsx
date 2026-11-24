@@ -109,8 +109,11 @@ describe('Phase 9.7.3 Frontend Production Verification (LungVision 3.0 Automated
 
     await waitFor(() => {
       expect(xrayApi.orchestrateModels).toHaveBeenCalled();
-      expect(screen.getAllByText(/Atelectasis/i).length).toBeGreaterThan(0);
+      expect(screen.getByText('No high-confidence abnormal pattern detected')).toBeInTheDocument();
     });
+
+    fireEvent.click(screen.getByTestId('load-more-details-btn'));
+    expect(screen.getAllByText(/Atelectasis/i).length).toBeGreaterThan(0);
 
     // Clicking replace image resets state
     const replaceBtn = screen.getByText('Replace Image');

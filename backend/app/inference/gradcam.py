@@ -29,14 +29,19 @@ class GradCAMGenerator:
         model: torch.nn.Module,
         input_tensor: torch.Tensor,
         target_idx: int,
-        original_image: Optional[Image.Image] = None
+        original_image: Optional[Image.Image] = None,
+        model_id: Optional[str] = None,
     ) -> Dict:
         """
-        Computes Grad-CAM for target_idx on input_tensor.
+        Computes model-specific Grad-CAM for target_idx on input_tensor.
+        Supports Phase7MultiScaleDenseNet121 ('.fuse') and torchvision DenseNet121 ('.features.norm5').
         Returns:
             {
                 "disease": str,
                 "target_idx": int,
+                "model_id": Optional[str],
+                "target_layer": str,
+                "limitation_notice": str,
                 "heatmap_normalized": np.ndarray (H, W),
                 "overlay_base64": Optional[str],
                 "heatmap_base64": Optional[str]
@@ -45,35 +50,43 @@ class GradCAMGenerator:
         model.eval()
         target_disease = DISEASE_LABELS[target_idx] if target_idx < len(DISEASE_LABELS) else f"Class_{target_idx}"
 
-        # Target layer for Phase 7 MultiScaleDenseNet121
-        target_layer = getattr(model, self.target_layer_name, None)
-        if target_layer is None:
-            # Fallback for FPN or alternative architectures
-            target_layer = getattr(model, "final_norm", None)
-
-        if target_layer is None:
-            raise ValueError(f"Could not locate target layer '{self.target_layer_name}' in model.")
-
-        # Ensure gradient tracking on input
+        fuse_layer = getattr(model, self.target_layer_name, None)
         x = input_tensor.clone().detach().requires_grad_(True)
 
-        activations = []
-        def forward_hook(module, inp, out):
-            activations.append(out)
+        if fuse_layer is not None:
+            resolved_layer_name = self.target_layer_name
+            activations = []
 
-        hook = target_layer.register_forward_hook(forward_hook)
+            def forward_hook(module, inp, out):
+                activations.append(out)
 
-        # Forward pass with gradients enabled, ensuring hook cleanup
-        try:
+            hook = fuse_layer.register_forward_hook(forward_hook)
+            try:
+                with torch.enable_grad():
+                    logits = model(x)
+                    score = logits[0, target_idx]
+                    grads = torch.autograd.grad(
+                        score, activations[0], retain_graph=False, create_graph=False
+                    )[0]
+            finally:
+                hook.remove()
+            act = activations[0].detach()
+            grads = grads.detach()
+        elif hasattr(model, "features") and hasattr(model, "classifier"):
+            # Torchvision DenseNet121: compute non-inplace ReLU after features.norm5 to avoid autograd mutation errors
+            resolved_layer_name = "features.norm5"
             with torch.enable_grad():
-                logits = model(x)
+                feat_maps = model.features(x)
+                pooled = F.adaptive_avg_pool2d(F.relu(feat_maps, inplace=False), (1, 1)).flatten(1)
+                logits = model.classifier(pooled)
                 score = logits[0, target_idx]
-                grads = torch.autograd.grad(score, activations[0], retain_graph=False, create_graph=False)[0]
-        finally:
-            hook.remove()
-
-        act = activations[0].detach()  # [1, C, H, W]
-        grads = grads.detach()         # [1, C, H, W]
+                grads = torch.autograd.grad(
+                    score, feat_maps, retain_graph=False, create_graph=False
+                )[0]
+            act = feat_maps.detach()
+            grads = grads.detach()
+        else:
+            raise ValueError(f"Could not locate Grad-CAM target layer '{self.target_layer_name}' in model.")
 
         # Global average pool gradients to get channel importance weights
         weights = grads.mean(dim=(2, 3), keepdim=True)  # [1, C, 1, 1]
@@ -126,6 +139,12 @@ class GradCAMGenerator:
         return {
             "disease": target_disease,
             "target_idx": target_idx,
+            "model_id": model_id,
+            "target_layer": resolved_layer_name,
+            "limitation_notice": (
+                "Grad-CAM highlights image regions contributing to this model's activation score for research "
+                "explainability only. It is not a clinically validated lesion segmentation or anatomical localization."
+            ),
             "heatmap_normalized": cam_norm,
             "overlay_base64": overlay_b64,
             "heatmap_base64": heatmap_b64

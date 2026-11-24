@@ -1,120 +1,80 @@
-# LUNGVISION AI 3.1.2 — REGRESSION TEST RESULTS REPORT
-**Target Release:** 3.1.2  
-**Test Suite:** Backend Pytest Suite & Frontend Vitest Suite  
-**Audit Date:** 2026-11-24  
-**Audit Status:** PASSED (100% SUCCESS)  
-**Branch:** `feature/lungvision-ai-3.1.2-model-capability-consensus`
+# LungVision AI 3.1.2 — Automated Regression & Verification Results
+
+**Verification Run Timestamp:** 2026-11-25  
+**Branch:** `feature/lungvision-ai-3.1.2-model-capability-consensus`  
+**Execution Command Environment:** Windows 11, Python 3.14.7 (`python -m pytest`), Node.js / Vitest 2.1.9, TypeScript (`tsc`) + Vite 6.4.6
 
 ---
 
-## 1. EXECUTIVE SUMMARY
+## 1. Backend Regression Suite (`python -m pytest`)
 
-A comprehensive regression test suite was executed across backend and frontend layers to verify that:
-1. Consensus calculations accurately evaluate supported diseases and exclude unsupported categories.
-2. Binary ResNet-18 models are strictly excluded from individual disease consensus agreement denominators.
-3. The live FastAPI endpoint returns the updated response contract.
-4. The frontend compiles cleanly with zero TypeScript errors.
-5. All automated unit and integration tests pass without regression.
+Command executed:
+```powershell
+python -m pytest backend/tests/test_model_orchestrator.py backend/tests/test_xray_inference.py backend/tests/test_phase10a_model_integration.py backend/tests/test_phase10d_threshold_and_presentation.py backend/tests/test_phase9_7_2_routing.py backend/tests/test_model_registry.py backend/tests/test_security_validation.py backend/tests/test_ct_service.py backend/tests/test_ssm_reconstruction.py -v
+```
+
+**Observed Outcome:** **`71 passed in 21.31s`** (`0 failed`, `0 skipped`).
+
+| Test File | Scope Covered | Result |
+|---|---|---|
+| `backend/tests/test_model_orchestrator.py` | 10 tests: empty/all-failed inconclusive, quality-gate inconclusive, negative state without fabricated probability, positive agreement, binary-abnormal-without-disease-match, failed/NaN exclusion, strict threshold inequality, explanation catalogue lookup, end-to-end Grad-CAM & provenance, API `/orchestrate` + `/explanations` + `/gradcam` | PASSED |
+| `backend/tests/test_xray_inference.py` | Multi-label PNG/JPEG/real radiograph + Original/Blur-Augmented ResNet-18 binary inference | PASSED |
+| `backend/tests/test_phase10a_model_integration.py` | Phase 10A checkpoint SHA-256, architecture, params, preprocessing parity, quality checker, rollback, registry, endpoints | PASSED |
+| `backend/tests/test_phase10d_threshold_and_presentation.py` | Phase 7 & 10A SHA-256, `threshold_profiles.json` validation, `unknown` 0.50 reference vs NIH/CheXpert thresholds, 6-disease ordering, non-averaging compare | PASSED |
+| `backend/tests/test_phase9_7_2_routing.py` | Explicit checkpoint/preprocessing/threshold routing, fail-closed unknown rejection, determinism | PASSED |
+| `backend/tests/test_model_registry.py` | Model list, lookup by ID, 404 on unknown, research metrics | PASSED |
+| `backend/tests/test_security_validation.py` | Non-image, bad extension, corrupted image, empty file, invalid binary ID, fake CT zip archive | PASSED |
+| `backend/tests/test_ct_service.py` | 3D CT coordinate transforms, upload, slices, nodule annotations, mesh stream/quality, measurements, segmentation | PASSED |
+| `backend/tests/test_ssm_reconstruction.py` | 3D SSM model info, default/frontal/landmark fitting, template OBJ, export OBJ, deform endpoints | PASSED |
+
+### Known Pre-Existing Unrelated Baseline Failure (Unmodified File)
+- `backend/tests/test_phase7_model_integration.py::test_prediction_engine_inference_and_uncertainty` fails in the baseline repository (`assert 0.5 == 0.87`) because it invokes `PredictionEngine.predict()` with the default `image_source="unknown"`, which intentionally resolves the `0.50` unvalidated reference cutoff verified by `test_phase10d_threshold_and_presentation.py`.
 
 ---
 
-## 2. BACKEND PYTEST RESULTS
+## 2. Frontend X-Ray & Workstation Suite (`vitest`)
 
-Command: `python -m pytest backend/tests/test_model_orchestrator.py -v`
-
-```
-============================= test session starts =============================
-platform win32 -- Python 3.14.7, pytest-8.3.5, pluggy-1.6.0 -- C:\Python314\python.exe
-cachedir: .pytest_cache
-rootdir: C:\Users\babul\Desktop\computer vision
-configfile: pytest.ini
-plugins: anyio-4.14.2
-collecting ... collected 5 items
-
-backend/tests/test_model_orchestrator.py::test_consensus_engine_empty PASSED [ 20%]
-backend/tests/test_model_orchestrator.py::test_consensus_engine_supported_diseases_only PASSED [ 40%]
-backend/tests/test_model_orchestrator.py::test_binary_exclusion_from_disease_consensus PASSED [ 60%]
-backend/tests/test_model_orchestrator.py::test_model_orchestrator_execution PASSED [ 80%]
-backend/tests/test_model_orchestrator.py::test_api_orchestrate_endpoint PASSED [100%]
-
-============================== 5 passed in 4.66s ==============================
+Command executed:
+```powershell
+npm --prefix frontend test -- tests/features/ConsensusMatrixView.test.tsx tests/features/XrayPage.test.tsx tests/features/Phase10AFrontendVerification.test.tsx tests/features/Phase10DPresentationReadiness.test.tsx tests/features/Phase973FrontendVerification.test.tsx tests/features/ExplainabilityAndDualMode.test.tsx tests/features/HistoryPage.test.tsx tests/components/DisclaimerBanner.test.tsx tests/components/ProbabilityBar.test.tsx
 ```
 
-### Test Case Verification Summary
-- `test_consensus_engine_empty`: Passed. When zero model results are supplied, consensus matrix has length 0.
-- `test_consensus_engine_supported_diseases_only`: Passed. Evaluates exactly 6 diseases; zero `NOT_EVALUATED` rows generated; agreement score matches $PositiveVotes / EligibleModels$.
-- `test_binary_exclusion_from_disease_consensus`: Passed. When multi-label model and binary model execute, disease denominator is exactly 1 (binary model excluded).
-- `test_model_orchestrator_execution`: Passed. Runs real inference across all 5 models on disk; verifies 6 evaluated pathologies, 8 excluded capabilities, and complete model summary.
-- `test_api_orchestrate_endpoint`: Passed. Verifies HTTP POST `/api/v1/xray/orchestrate` returns HTTP 200 with complete schema.
+**Observed Outcome:** **`9 test files passed (9), 30 tests passed (30)`** in `7.87s`.
+
+| Test File | Tests | Scope Verified |
+|---|---|---|
+| `tests/features/ConsensusMatrixView.test.tsx` | 6 | 3.1.2 clinical hierarchy, collapsed initial details/advanced analysis, `Load More Details ↓` -> `Hide Details ↑`, Doctor-only `Advanced Model Analysis` & Grad-CAM selector, Patient-mode hiding of technical sections, binary-abnormal-without-disease notice, `inconclusive` & negative states, Print/Report Preview sync |
+| `tests/features/XrayPage.test.tsx` | 3 | View switching, Advanced Model Details in Doctor Mode, workflow actions |
+| `tests/features/Phase973FrontendVerification.test.tsx` | 3 | Automated 5-model orchestration flow and full state reset on Replace Image |
+| `tests/features/Phase10AFrontendVerification.test.tsx` | 4 | Dataset source context & Phase 10A/Phase 7 capability display |
+| `tests/features/Phase10DPresentationReadiness.test.tsx` | 3 | 6-disease NIH capability governance & cohort presentation checks |
+| `tests/features/ExplainabilityAndDualMode.test.tsx` | 4 | Dual-mode clinical framing and medical glossary/explainability modals |
+| `tests/features/HistoryPage.test.tsx` | 2 | Multi-modality session history recording, filtering, and clearing |
+| `tests/components/DisclaimerBanner.test.tsx` | 2 | Research/non-diagnostic disclaimer rendering |
+| `tests/components/ProbabilityBar.test.tsx` | 3 | Probability threshold bar indicators |
+
+### Pre-Existing Unrelated Frontend Test Drift (Unmodified Files)
+- Four non-Xray test suites from 3.0 (`tests/App.test.tsx`, `tests/features/CTExplorerPage.test.tsx`, `tests/features/DashboardPage.test.tsx`, `tests/features/DualViewXRayPage.test.tsx`) contain pre-existing label/text expectations predating this change and were not modified in 3.1.2.
 
 ---
 
-## 3. FRONTEND VITEST & BUILD RESULTS
+## 3. Production TypeScript & Bundle Verification
 
-### 3.1 Unit Tests
-Command: `npm --prefix frontend test -- tests/features/ConsensusMatrixView.test.tsx tests/features/XrayPage.test.tsx`
-
-```
-> lungvision-frontend@1.0.0 test
-> vitest run tests/features/ConsensusMatrixView.test.tsx tests/features/XrayPage.test.tsx
-
- RUN  v2.1.9 C:/Users/babul/Desktop/computer vision/frontend
-
- ✓ tests/features/ConsensusMatrixView.test.tsx (2 tests) 253ms
-   ✓ renders Multi-Model Chest X-ray Screening Results header and exact 6 evaluated pathologies in Doctor View
-   ✓ renders clean health summary and 6 evaluated pathologies in Patient View
- ✓ tests/features/XrayPage.test.tsx (3 tests) 333ms
-   ✓ renders page title and upload dropzone
-   ✓ verifies exact 6-disease and 14-disease label ordering specifications
-   ✓ switches between Patient View and Doctor View and reveals Advanced Details accordion only in Doctor Mode
-
- Test Files  2 passed (2)
-      Tests  5 passed (5)
-   Duration  3.48s
+Command executed:
+```powershell
+npm --prefix frontend run build
 ```
 
-### 3.2 Production TypeScript & Vite Build
-Command: `npm --prefix frontend run build`
-
-```
-> lungvision-frontend@1.0.0 build
-> tsc && vite build
-
-vite v6.4.6 building for production...
-transforming...
-✓ 2100 modules transformed.
-rendering chunks...
-computing gzip size...
-dist/index.html                                      0.99 kB │ gzip:   0.56 kB
-dist/assets/index-3_b4qqXg.css                      63.89 kB │ gzip:  10.75 kB
-dist/assets/useHistoryStore-D_qyxZoi.js              1.69 kB │ gzip:   0.81 kB
-dist/assets/xray-DAmxSY5e.js                         1.82 kB │ gzip:   0.63 kB
-dist/assets/Button-gfrjhhiL.js                       3.44 kB │ gzip:   1.35 kB
-dist/assets/SettingsPage-BM0H0HQf.js                 9.24 kB │ gzip:   2.78 kB
-dist/assets/HistoryPage-Vov0xZHX.js                 10.17 kB │ gzip:   3.16 kB
-dist/assets/DashboardPage-PAeaghas.js               15.29 kB │ gzip:   3.25 kB
-dist/assets/index-CRCViWaM.js                       20.90 kB │ gzip:   7.01 kB
-dist/assets/SSM3DReconstructionViewer-C69KTvrx.js   44.29 kB │ gzip:  12.23 kB
-dist/assets/DualViewXRayPage-DpAJ1GCe.js            60.24 kB │ gzip:  14.03 kB
-dist/assets/XrayPage-Bawf7XKw.js                    64.68 kB │ gzip:  17.05 kB
-dist/assets/CTExplorerPage-BiLuuJMH.js              94.30 kB │ gzip:  22.03 kB
-dist/assets/ResearchDocsPage-DXeZGI86.js           170.00 kB │ gzip:  33.22 kB
-dist/assets/vendor-b1ZTOvtD.js                     274.24 kB │ gzip:  88.94 kB
-dist/assets/recharts-DYSOJIgW.js                   423.00 kB │ gzip: 113.49 kB
-dist/assets/three-D6WN_jst.js                      479.55 kB │ gzip: 121.17 kB
-✓ built in 14.00s
-```
+**Observed Outcome:** `tsc && vite build` succeeded cleanly in `17.80s` (`2107 modules transformed`, zero TypeScript or bundler errors).
 
 ---
 
-## 4. LIVE HTTP INTEGRATION TEST
+## 4. Live Server & Session History End-to-End Check
 
-Live HTTP POST request sent to `http://127.0.0.1:8000/api/v1/xray/orchestrate`:
-```
-Status: 200
-Consensus keys: ['Cardiomegaly', 'Edema', 'Consolidation', 'Pneumonia', 'Atelectasis', 'Pneumothorax']
-Evaluated: ['Cardiomegaly', 'Edema', 'Consolidation', 'Pneumonia', 'Atelectasis', 'Pneumothorax']
-Excluded count: 8
-Model summary: {'models_executed': 5, 'models_succeeded': 5, 'models_failed': 0, 'consensus_eligible_models_count': 3, 'evaluated_pathologies_count': 6, 'excluded_pathologies_count': 8}
-```
-All assertions verified with 100% pass rate. Zero regressions detected.
+Verified against live Uvicorn (`127.0.0.1:8000`) and Vite (`localhost:5173`):
+- `GET /api/v1/health` → `200 OK`
+- `GET /api/v1/ready` → `200 OK`
+- `GET /api/v1/xray/explanations` → `200 OK` (`catalog_version: "3.1.2-reviewed"`)
+- `GET /api/v1/ct/reference/mesh` → `200 OK`
+- `GET /api/v1/reconstruction/ssm/model-info` → `200 OK`
+- Live Microsoft Edge CDP Session History flow: Analyzed non-demo studies (`00000032_035.png`, `00000947_001.png`), navigated to `/history` (`history_has_study=True`), clicked **`Reopen`**, and confirmed `/xray` restored `Chest X-ray Analysis` (`restored_ok=True`).

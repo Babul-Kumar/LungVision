@@ -1,9 +1,15 @@
-from typing import Optional
+from typing import Any, Dict, Optional
 from fastapi import APIRouter, File, Form, HTTPException, Query, UploadFile, status
 from starlette.concurrency import run_in_threadpool
 from backend.app.config import settings
+from backend.app.core.disease_catalog import (
+    CATALOG_VERSION,
+    DISEASE_EXPLANATION_CATALOG,
+    get_disease_explanation,
+)
 from backend.app.core.model_registry import (
     CANONICAL_MULTILABEL_MODELS,
+    EXPECTED_6_DISEASES,
     resolve_model_configuration,
     resolve_operating_point
 )
@@ -165,5 +171,66 @@ async def orchestrate_xray_models(
         generate_cam=generate_cam,
         cam_target_disease=cam_target_disease
     )
+
+
+@router.post(
+    "/gradcam",
+    status_code=status.HTTP_200_OK,
+    summary="Generate Model-Specific Grad-CAM Visual Heatmap"
+)
+async def generate_model_gradcam(
+    file: UploadFile = File(..., description="Frontal chest X-ray image"),
+    model_id: str = Form(..., description="Canonical multi-label model ID"),
+    target_disease: str = Form(..., description="Supported pathology name"),
+) -> Dict[str, Any]:
+    """
+    Computes an authentic Grad-CAM saliency map strictly from the requested model's own weights.
+    Never reuses one model's heatmap for another architecture.
+    """
+    content = await file.read()
+    validate_image_file(file, content, settings.MAX_IMAGE_SIZE_BYTES)
+    config = resolve_model_configuration(model_id)
+    if target_disease not in config.class_names:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"Unsupported pathology '{target_disease}' for model '{config.canonical_id}'. Supported: {config.class_names}",
+        )
+
+    res = await run_in_threadpool(
+        xray_service.predict_multilabel,
+        content,
+        model_id=config.canonical_id,
+        generate_cam=True,
+        cam_target_disease=target_disease,
+    )
+    return {
+        "success": True,
+        "model_id": config.canonical_id,
+        "architecture": config.architecture,
+        "target_disease": target_disease,
+        "gradcam": res.gradcam,
+    }
+
+
+@router.get(
+    "/explanations",
+    status_code=status.HTTP_200_OK,
+    summary="Centralized Medically Reviewed Disease Explanation Catalogue"
+)
+async def get_disease_explanations(
+    disease: Optional[str] = Query(None, description="Optional specific pathology name")
+) -> Dict[str, Any]:
+    """Returns centralized, statically reviewed explanations decoupled from model probabilities."""
+    if disease:
+        return {
+            "catalog_version": CATALOG_VERSION,
+            "disease": disease,
+            "explanation": get_disease_explanation(disease),
+        }
+    return {
+        "catalog_version": CATALOG_VERSION,
+        "supported_diseases": EXPECTED_6_DISEASES,
+        "catalogue": DISEASE_EXPLANATION_CATALOG,
+    }
 
 

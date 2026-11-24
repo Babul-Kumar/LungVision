@@ -91,9 +91,9 @@ const REGISTERED_MODELS: ModelSpec[] = [
     displayName: 'Original ResNet18',
     architecture: 'ResNet-18',
     parameters: '11.18M',
-    auroc: '0.9020',
+    auroc: '0.9332',
     checkpoint: 'original_resnet18.pth',
-    sha256: 'b7a0fba75496a75f8582725fa58097b8979c323f46f4eb272d3e91d8e1c6670a',
+    sha256: 'a293bd9e441b2713e62b7de208611bf7cc97676ea1291ce2818ff3a497528b2f',
     role: 'Normal / Abnormal Binary Screener',
     thresholdProfile: 'calibrated_0.1765 (90% Sens)',
     diseases: 1,
@@ -103,9 +103,9 @@ const REGISTERED_MODELS: ModelSpec[] = [
     displayName: 'Blur-Augmented ResNet18',
     architecture: 'ResNet-18',
     parameters: '11.18M',
-    auroc: '0.8950',
+    auroc: '0.9380',
     checkpoint: 'blur_augmented_resnet18.pth',
-    sha256: '3c31828f729ae5534c5689844f2bb73cbb7b95a8947fcf64ea1525a81ca4daeb',
+    sha256: '7d8634454d1ac0dfa2c2dbc8d0b08155512fb52b65c9db5a9171a5b59c7d3f24',
     role: 'Robust Normal / Abnormal Screener',
     thresholdProfile: 'calibrated_0.1879 (Robust)',
     diseases: 1,
@@ -285,8 +285,8 @@ export const XrayPage: React.FC = () => {
     }, 600);
 
     try {
-      // Execute 5-model orchestration backend pipeline
-      const result = await xrayApi.orchestrateModels(selectedFile, imageSource, operatingPoint);
+      // Execute 5-model orchestration backend pipeline with model-specific Grad-CAM generation
+      const result = await xrayApi.orchestrateModels(selectedFile, imageSource, operatingPoint, true);
       if (activeRequestIdRef.current !== currentRequestId) {
         return;
       }
@@ -299,7 +299,7 @@ export const XrayPage: React.FC = () => {
           patientId: 'ANONYMOUS',
           provenance: provenance || 'NEW_EXAMINATION',
           status: 'COMPLETED',
-          resultSummary: `Consensus Engine (${result.models_succeeded} models): ${result.summary.overall_clinical_status}`,
+          resultSummary: `${result.screening_headline || result.summary?.overall_clinical_status || 'Screening Complete'} (${result.models_succeeded} models)`,
           data: result,
         });
       }
@@ -349,7 +349,7 @@ export const XrayPage: React.FC = () => {
   return (
     <div className="space-y-6">
       {/* Page Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-[#e2e8f0]">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-[#e2e8f0] print:hidden">
         <div>
           <div className="flex items-center gap-2 mb-1">
             <span className="text-[10px] font-mono uppercase tracking-wider text-amber-900 bg-amber-100 px-2 py-0.5 rounded font-semibold border border-amber-300">
@@ -408,11 +408,13 @@ export const XrayPage: React.FC = () => {
         </div>
       </div>
 
-      <DisclaimerBanner compact />
+      <div className="print:hidden">
+        <DisclaimerBanner compact />
+      </div>
 
       {/* Persistent Provenance Banners */}
       {provenance === 'DEMO_EXAMINATION' && (
-        <div className="p-3 bg-amber-50 border border-amber-300 rounded-xl flex items-center justify-between text-xs text-amber-950 shadow-xs">
+        <div className="p-3 bg-amber-50 border border-amber-300 rounded-xl flex items-center justify-between text-xs text-amber-950 shadow-xs print:hidden">
           <div className="flex items-center gap-2.5">
             <span className="px-2 py-0.5 rounded font-mono font-bold bg-amber-200 text-amber-900 border border-amber-400 text-[10px]">
               DEMO DATA
@@ -431,7 +433,7 @@ export const XrayPage: React.FC = () => {
       )}
 
       {provenance === 'RESTORED_EXAMINATION' && (
-        <div className="p-3 bg-indigo-50 border border-indigo-200 rounded-xl flex items-center justify-between text-xs text-indigo-900 shadow-xs">
+        <div className="p-3 bg-indigo-50 border border-indigo-200 rounded-xl flex items-center justify-between text-xs text-indigo-900 shadow-xs print:hidden">
           <div className="flex items-center gap-2.5">
             <span className="px-2 py-0.5 rounded font-mono font-bold bg-indigo-100 text-indigo-800 border border-indigo-300 text-[10px]">
               RESTORED SESSION
@@ -450,9 +452,9 @@ export const XrayPage: React.FC = () => {
       )}
 
       {/* Main Grid: Upload & Controls (5 Cols) + Results (7 Cols) */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 print:block">
         {/* Left Column (5 Cols): Radiograph Ingestion & Automated Inference Control */}
-        <div className="lg:col-span-5 space-y-4">
+        <div className="lg:col-span-5 space-y-4 print:hidden">
           <Card
             title="Radiograph Upload"
             subtitle="Frontal thoracic projection & inspection (DICOM-derived PNG, JPEG, or WebP)"
@@ -963,11 +965,15 @@ export const XrayPage: React.FC = () => {
         </div>
 
         {/* Right Column (7 Cols): Multi-Model Consensus Results */}
-        <div className="lg:col-span-7 space-y-4">
+        <div className="lg:col-span-7 space-y-4 print:w-full">
           {orchestrationResult ? (
             <ConsensusMatrixView
               result={orchestrationResult}
               fileName={selectedFile?.name ?? 'radiograph.png'}
+              sourceFile={selectedFile}
+              sourcePreviewUrl={previewUrl}
+              initialAdvancedExpanded={searchParams.get('advanced') === 'true'}
+              onOpenGlossary={() => setIsGlossaryModalOpen(true)}
               onOpenExplain={(d: string) => {
                 const diseaseNames: string[] = [
                   'Cardiomegaly',

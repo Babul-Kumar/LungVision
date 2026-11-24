@@ -159,6 +159,8 @@ export const CANONICAL_14_DISEASES = [
 
 export type Canonical14DiseaseName = (typeof CANONICAL_14_DISEASES)[number];
 
+export type ScreeningStatus = 'abnormal' | 'no_abnormal_pattern' | 'inconclusive';
+
 export interface OrchestratedModelResult {
   model_id: string;
   display_name: string;
@@ -167,6 +169,20 @@ export interface OrchestratedModelResult {
   checkpoint_sha256?: string;
   status: 'SUCCESS' | 'FAILED';
   latency_ms: number;
+  model_type?: 'MULTILABEL_DISEASE_CLASSIFIER' | 'BINARY_NORMAL_ABNORMAL_CLASSIFIER' | string;
+  is_consensus_eligible?: boolean;
+  supported_diseases?: string[];
+  operating_point_id?: string;
+  threshold_profile_id?: string;
+  dataset_validation_context?: string;
+  validation_status?: string;
+  is_source_validated?: boolean;
+  threshold_notice?: string;
+  calibration_id?: string;
+  calibration_status?: string;
+  calibrated_probabilities?: Record<string, number>;
+  validation_metrics?: Record<string, any>;
+  model_limitations?: string;
   predictions?: Record<string, DiseasePrediction>;
   raw_probabilities?: Record<string, number>;
   thresholds?: Record<string, number>;
@@ -178,7 +194,62 @@ export interface OrchestratedModelResult {
     heatmap_base64?: string;
     target_idx?: number;
     disease?: string;
+    model_id?: string;
+    target_layer?: string;
+    limitation_notice?: string;
   };
+}
+
+export interface EvaluatedFindingItem {
+  disease: string;
+  decision: 'positive' | string;
+  finding_tier: 'multi_model_agreement' | 'single_model_flag' | string;
+  status_label: string;
+  positive_votes: number;
+  eligible_successful_models: number;
+  agreement_ratio: number;
+  agreement_text: string;
+  explanation_key: string;
+  contributing_models: Record<
+    string,
+    {
+      model_id?: string;
+      model_name: string;
+      short_name?: string;
+      architecture: string;
+      probability: number;
+      threshold: number;
+      is_positive: boolean;
+      margin: number;
+      validation_status?: string;
+      is_source_validated?: boolean;
+      threshold_profile_id?: string;
+    }
+  >;
+}
+
+export interface BinaryScreeningSummary {
+  models_executed: number;
+  models_succeeded: number;
+  models_failed: number;
+  abnormal_votes: number;
+  normal_votes: number;
+  has_abnormal_signal: boolean;
+  model_decisions: Record<
+    string,
+    {
+      model_id?: string;
+      display_name?: string;
+      short_name?: string;
+      architecture?: string;
+      status: 'SUCCESS' | 'FAILED' | string;
+      classification?: 'Normal' | 'Abnormal' | string;
+      abnormal_probability?: number | null;
+      threshold?: number | null;
+      validation_context?: string;
+      error?: string;
+    }
+  >;
 }
 
 export interface DiseaseConsensusItem {
@@ -196,12 +267,17 @@ export interface DiseaseConsensusItem {
   contributing_models: Record<
     string,
     {
+      model_id?: string;
       model_name: string;
+      short_name?: string;
       architecture: string;
       probability: number;
       threshold: number;
       is_positive: boolean;
       margin: number;
+      validation_status?: string;
+      is_source_validated?: boolean;
+      threshold_profile_id?: string;
     }
   >;
   clinical_significance: 'HIGH' | 'MODERATE' | 'LOW' | 'NONE';
@@ -209,11 +285,19 @@ export interface DiseaseConsensusItem {
 }
 
 export interface StudyConsensusSummary {
+  screening_status?: ScreeningStatus;
+  screening_headline?: string;
+  screening_supporting_text?: string;
+  screening_decision_source?: string;
+  screening_decision_basis?: string;
+  findings_notice?: string | null;
+  binary_abnormal_without_disease_match?: boolean;
+  binary_screening_summary?: BinaryScreeningSummary | null;
   primary_consensus_findings: string[];
   additional_findings: string[];
   disagreements: string[];
   concurrence_negatives: string[];
-  normal_study_probability: number;
+  normal_study_probability?: number | null;
   overall_clinical_status: string;
   patient_friendly_summary: string;
   doctor_technical_summary: string;
@@ -226,9 +310,12 @@ export interface ExcludedCapability {
 }
 
 export interface ModelExecutionSummary {
+  registered_models?: number;
   models_executed: number;
   models_succeeded: number;
   models_failed: number;
+  successful_models?: number;
+  failed_models?: number;
   consensus_eligible_models_count: number;
   evaluated_pathologies_count: number;
   excluded_pathologies_count: number;
@@ -241,11 +328,23 @@ export interface XRayOrchestrationResponse {
   models_executed: number;
   models_succeeded: number;
   models_failed: number;
+  screening_status?: ScreeningStatus;
+  screening_headline?: string;
+  screening_supporting_text?: string;
+  screening_decision_source?: string;
+  screening_decision_basis?: string;
+  findings_notice?: string | null;
+  binary_abnormal_without_disease_match?: boolean;
+  evaluated_findings?: EvaluatedFindingItem[];
+  binary_screening_summary?: BinaryScreeningSummary | null;
   model_results: Record<string, OrchestratedModelResult>;
   consensus_matrix: Record<string, DiseaseConsensusItem>;
   evaluated_diseases?: string[];
   excluded_capabilities?: ExcludedCapability[];
   model_summary?: ModelExecutionSummary;
+  explanation_catalog?: Record<string, any>;
+  provenance?: Record<string, any>;
+  source_image_preview_base64?: string | null;
   summary: StudyConsensusSummary;
   image_quality?: Record<string, any>;
   disclaimer: string;

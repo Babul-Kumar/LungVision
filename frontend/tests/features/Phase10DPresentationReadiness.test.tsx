@@ -106,7 +106,11 @@ describe('Phase 10D Presentation Readiness & Automated Orchestration Verificatio
 
     await waitFor(() => {
       expect(xrayApi.orchestrateModels).toHaveBeenCalled();
-      expect(screen.getAllByText(/Cardiomegaly/i).length).toBeGreaterThan(0);
+      expect(screen.getByText('No high-confidence abnormal pattern detected')).toBeInTheDocument();
+      expect(screen.getByText('No high-confidence supported disease finding detected')).toBeInTheDocument();
     });
+
+    fireEvent.click(screen.getByTestId('load-more-details-btn'));
+    expect(screen.getAllByText(/Cardiomegaly/i).length).toBeGreaterThan(0);
   });
 });
