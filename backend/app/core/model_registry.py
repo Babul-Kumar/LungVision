@@ -39,7 +39,7 @@ EXPECTED_6_DISEASES: List[str] = [
 
 @dataclass(frozen=True)
 class ModelConfiguration:
-    """Immutable model architecture specification."""
+    """Immutable model architecture specification with capability classification."""
     model_id: str
     canonical_id: str
     architecture: str
@@ -58,6 +58,9 @@ class ModelConfiguration:
     checkpoint_epoch: int
     validation_metric_name: str
     validation_metric_value: float
+    model_type: str = "MULTILABEL_DISEASE_CLASSIFIER"
+    is_consensus_eligible: bool = True
+    supported_diseases: List[str] = field(default_factory=lambda: list(EXPECTED_6_DISEASES))
 
 
 # Phase 10A MultiScaleDenseNet121 Configuration (Primary Production Candidate)
@@ -242,6 +245,34 @@ CANONICAL_MULTILABEL_MODELS: List[str] = [
     "lungvision_phase10a_msd121_224_direct",
     "densenet121_nih_6disease"
 ]
+
+CANONICAL_BINARY_MODELS: List[str] = [
+    "original_resnet18",
+    "blur_augmented_resnet18"
+]
+
+
+def get_supported_diseases() -> List[str]:
+    """
+    Computes the deduplicated list of diseases supported by consensus-eligible multi-label classifiers.
+    Preserves canonical evaluation ordering.
+    """
+    supported: List[str] = []
+    for model_id in CANONICAL_MULTILABEL_MODELS:
+        cfg = MODEL_REGISTRY.get(model_id)
+        if cfg and cfg.is_consensus_eligible:
+            for d in cfg.class_names:
+                if d in EXPECTED_6_DISEASES and d not in supported:
+                    supported.append(d)
+    return supported if supported else list(EXPECTED_6_DISEASES)
+
+
+def get_consensus_eligible_models() -> List[str]:
+    """Returns list of models eligible for multi-model disease consensus."""
+    return [
+        m_id for m_id in CANONICAL_MULTILABEL_MODELS
+        if m_id in MODEL_REGISTRY and MODEL_REGISTRY[m_id].is_consensus_eligible
+    ]
 
 
 def resolve_model_configuration(model_id: str) -> ModelConfiguration:

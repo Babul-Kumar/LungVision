@@ -144,6 +144,9 @@ class OrchestratedModelResult(BaseModel):
     checkpoint_sha256: Optional[str] = None
     status: str = Field(..., description="'SUCCESS' or 'FAILED'")
     latency_ms: float
+    model_type: str = Field(default="MULTILABEL_DISEASE_CLASSIFIER", description="'MULTILABEL_DISEASE_CLASSIFIER' or 'BINARY_NORMAL_ABNORMAL_CLASSIFIER'")
+    is_consensus_eligible: bool = Field(default=True, description="True if eligible for disease-level consensus denominator")
+    supported_diseases: List[str] = Field(default_factory=list, description="List of pathologies genuinely evaluated by this model")
     predictions: Dict[str, DiseasePrediction] = Field(default_factory=dict)
     raw_probabilities: Dict[str, float] = Field(default_factory=dict)
     thresholds: Dict[str, float] = Field(default_factory=dict)
@@ -190,6 +193,9 @@ class XRayOrchestrationResponse(StandardResponse):
     models_failed: int
     model_results: Dict[str, OrchestratedModelResult]
     consensus_matrix: Dict[str, DiseaseConsensusItem]
+    evaluated_diseases: List[str] = Field(default_factory=list, description="Ordered list of pathologies genuinely evaluated by active eligible models")
+    excluded_capabilities: List[Dict[str, str]] = Field(default_factory=list, description="Pathologies excluded from screening due to absence of verified model heads")
+    model_summary: Optional[Dict[str, Any]] = Field(None, description="Summary counts of executed, succeeded, and eligible models")
     summary: StudyConsensusSummary
     image_quality: Optional[Dict[str, Any]] = None
     disclaimer: str = (

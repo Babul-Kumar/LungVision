@@ -15,6 +15,7 @@ Guarantees:
 from typing import Any, Dict, List, Optional, Tuple
 import numpy as np
 
+from backend.app.core.model_registry import EXPECTED_6_DISEASES
 from backend.app.schemas.xray import (
     DiseaseConsensusItem,
     DiseasePrediction,
@@ -23,7 +24,7 @@ from backend.app.schemas.xray import (
 )
 
 
-# Canonical 14 thoracic disease categories from NIH ChestX-ray14 taxonomy
+# Canonical 14 thoracic disease categories from NIH ChestX-ray14 taxonomy (reference catalog)
 CANONICAL_14_DISEASES: List[str] = [
     "Cardiomegaly",
     "Edema",
@@ -40,6 +41,9 @@ CANONICAL_14_DISEASES: List[str] = [
     "Pleural_Thickening",
     "Hernia"
 ]
+
+# Diseases supported by registered multi-label classifiers in LungVision AI
+SUPPORTED_DISEASES: List[str] = list(EXPECTED_6_DISEASES)
 
 DISEASE_METADATA: Dict[str, Dict[str, str]] = {
     "Cardiomegaly": {
@@ -132,22 +136,41 @@ class ConsensusEngine:
         disagreements: List[str] = []
         concurrence_negatives: List[str] = []
 
-        # Find models with valid predictions
-        active_models = {
+        # Find active multi-label models with valid predictions (exclude binary screeners from disease consensus)
+        active_multilabel_models = {
             m_id: res for m_id, res in model_results.items()
-            if res.status == "SUCCESS" and res.predictions
+            if res.status == "SUCCESS"
+            and res.predictions
+            and getattr(res, "is_consensus_eligible", True)
+            and getattr(res, "model_type", "MULTILABEL_DISEASE_CLASSIFIER") == "MULTILABEL_DISEASE_CLASSIFIER"
+        }
+
+        # Find all active models for study-level synthesis
+        active_all_models = {
+            m_id: res for m_id, res in model_results.items()
+            if res.status == "SUCCESS"
         }
 
         max_prob_overall = 0.0
 
-        for disease in CANONICAL_14_DISEASES:
+        # Only evaluate diseases that are genuinely supported by eligible active models
+        # Exclude all unsupported categories (zero synthetic NOT_EVALUATED rows)
+        if active_multilabel_models:
+            diseases_to_evaluate = [
+                d for d in SUPPORTED_DISEASES
+                if any(d in res.predictions for res in active_multilabel_models.values())
+            ]
+        else:
+            diseases_to_evaluate = []
+
+        for disease in diseases_to_evaluate:
             meta = DISEASE_METADATA.get(disease, {"severity": "LOW", "description": ""})
             eligible_models: List[str] = []
             positive_models: List[str] = []
             probs: List[float] = []
             contributing: Dict[str, Dict[str, Any]] = {}
 
-            for m_id, res in active_models.items():
+            for m_id, res in active_multilabel_models.items():
                 if disease in res.predictions:
                     pred = res.predictions[disease]
                     eligible_models.append(m_id)
@@ -173,18 +196,8 @@ class ConsensusEngine:
             n_eligible = len(eligible_models)
             n_positive = len(positive_models)
 
+            # If no eligible model evaluated this disease, do not manufacture a row
             if n_eligible == 0:
-                consensus_matrix[disease] = DiseaseConsensusItem(
-                    disease=disease,
-                    eligible_models_count=0,
-                    positive_models_count=0,
-                    agreement_score=0.0,
-                    mean_probability=0.0,
-                    consensus_status="NOT_EVALUATED",
-                    contributing_models={},
-                    clinical_significance="NONE",
-                    narrative_summary=f"{disease} is not evaluated by current active screening models (requires extended classifier)."
-                )
                 continue
 
             agreement = round(n_positive / n_eligible, 4)
@@ -245,7 +258,7 @@ class ConsensusEngine:
         # Check binary models (ResNet-18)
         binary_abnormal_votes = 0
         binary_total_votes = 0
-        for m_id, res in active_models.items():
+        for m_id, res in active_all_models.items():
             if res.binary_classification:
                 binary_total_votes += 1
                 if res.binary_classification.lower() == "abnormal":
@@ -283,12 +296,17 @@ class ConsensusEngine:
             )
 
         # Generate Doctor / Researcher Technical Narrative
+        eval_count = len(consensus_matrix)
+        cleared_text = (
+            f"{len(concurrence_negatives)}/{eval_count} evaluated pathologies cleared"
+            if eval_count > 0 else "0 evaluated pathologies"
+        )
         doctor_narrative = (
             f"MULTI-MODEL SYNTHESIS REPORT\n"
-            f"Evaluated Models: {len(active_models)} ({', '.join(res.architecture for res in active_models.values())})\n"
+            f"Evaluated Models: {len(active_all_models)} ({', '.join(res.architecture for res in active_all_models.values())})\n"
             f"Primary Consensus Pathologies: {', '.join(primary_findings) if primary_findings else 'None'}\n"
             f"Isolated / Split Findings: {', '.join(additional_findings + disagreements) if (additional_findings or disagreements) else 'None'}\n"
-            f"Unanimous Negatives: {len(concurrence_negatives)}/14 pathologies cleared\n"
+            f"Unanimous Negatives: {cleared_text}\n"
             f"Binary ResNet-18 Normal/Abnormal Agreement: {binary_abnormal_votes}/{binary_total_votes} Abnormal votes\n"
             f"Study Risk Classification: {overall_status} (Est. Normal Probability: {round(normal_prob * 100, 1)}%)"
         )

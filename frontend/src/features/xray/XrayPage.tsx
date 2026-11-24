@@ -269,7 +269,7 @@ export const XrayPage: React.FC = () => {
   };
 
   const runInference = async () => {
-    if (!selectedFile) return;
+    if (!selectedFile || isLoading) return;
 
     const currentRequestId = ++activeRequestIdRef.current;
     setIsLoading(true);
@@ -312,10 +312,8 @@ export const XrayPage: React.FC = () => {
     } finally {
       clearTimeout(stepTimer);
       clearTimeout(stepTimer2);
-      if (activeRequestIdRef.current === currentRequestId) {
-        setIsLoading(false);
-        setInferenceStep(0);
-      }
+      setIsLoading(false);
+      setInferenceStep(0);
     }
   };
 
@@ -359,14 +357,14 @@ export const XrayPage: React.FC = () => {
             </span>
             <span className="text-slate-300">·</span>
             <Badge variant="amber" size="sm">
-              5 Neural Architectures · 14 Pathologies
+              5 Neural Architectures · Multi-Model Consensus
             </Badge>
           </div>
           <h2 className="text-2xl font-bold tracking-tight text-[#201536]">
             2D Chest X-Ray Screening
           </h2>
           <p className="text-xs text-[#74688b] mt-0.5">
-            Automated multi-model thoracic pathology screening & 14-disease consensus synthesis.
+            Automated multi-model thoracic pathology screening & capability-driven consensus synthesis.
           </p>
         </div>
 
@@ -630,11 +628,11 @@ export const XrayPage: React.FC = () => {
                     <Badge variant="emerald" size="sm">Fully Automated</Badge>
                   </div>
                   <p className="text-xs text-[#5e4b75] leading-relaxed">
-                    Your radiograph is analyzed automatically by an integrated multi-model consensus system that screens for 14 chest conditions using standardized medical guidelines. No manual configuration required.
+                    Your radiograph is analyzed automatically by an integrated multi-model consensus system that evaluates thoracic conditions across multiple independent neural networks. No manual configuration required.
                   </p>
                   <div className="grid grid-cols-3 gap-2 pt-1 text-[11px]">
                     <div className="p-2 bg-white rounded-lg border border-slate-200 text-center">
-                      <div className="font-bold text-amber-900">14</div>
+                      <div className="font-bold text-amber-900">6</div>
                       <div className="text-[10px] text-[#74688b]">Conditions</div>
                     </div>
                     <div className="p-2 bg-white rounded-lg border border-slate-200 text-center">
@@ -660,7 +658,7 @@ export const XrayPage: React.FC = () => {
                     <Badge variant="amber" size="sm">5 Models Active</Badge>
                   </div>
                   <p className="text-[11px] text-[#5e4b75] leading-relaxed">
-                    Evaluates all 5 registered neural networks simultaneously: Phase 7 MultiScale, Phase 10A MultiScale, DenseNet-121 NIH, and dual ResNet-18 classifiers. Model activations are evaluated independently and synthesized via the 14-disease Consensus Agreement Matrix.
+                    Evaluates all 5 registered neural networks simultaneously: Phase 7 MultiScale, Phase 10A MultiScale, DenseNet-121 NIH, and dual ResNet-18 classifiers. Model activations are evaluated independently and synthesized via the capability-driven Consensus Agreement Matrix.
                   </p>
                   <div className="flex flex-wrap items-center gap-1.5 text-[10px] font-mono">
                     <span className="px-2 py-0.5 rounded bg-white border border-slate-200 text-slate-700">
@@ -998,7 +996,7 @@ export const XrayPage: React.FC = () => {
                 <p className="text-xs text-[#74688b] leading-relaxed">
                   {isPatient
                     ? 'Upload or select a frontal chest radiograph on the left and click "Analyze Chest X-ray" to generate an easy-to-understand health summary.'
-                    : 'Upload or select a chest radiograph and click "Analyze Chest X-ray". The automated orchestrator will evaluate the image across all 5 registered models and compute the 14-disease consensus matrix.'}
+                    : 'Upload or select a chest radiograph and click "Analyze Chest X-ray". The automated orchestrator will evaluate the image across all 5 registered models and compute the multi-model consensus matrix.'}
                 </p>
 
                 <div className="pt-2 flex justify-center">

@@ -219,6 +219,21 @@ export interface StudyConsensusSummary {
   doctor_technical_summary: string;
 }
 
+export interface ExcludedCapability {
+  disease: string;
+  status: string;
+  reason: string;
+}
+
+export interface ModelExecutionSummary {
+  models_executed: number;
+  models_succeeded: number;
+  models_failed: number;
+  consensus_eligible_models_count: number;
+  evaluated_pathologies_count: number;
+  excluded_pathologies_count: number;
+}
+
 export interface XRayOrchestrationResponse {
   success: boolean;
   request_id: string;
@@ -228,6 +243,9 @@ export interface XRayOrchestrationResponse {
   models_failed: number;
   model_results: Record<string, OrchestratedModelResult>;
   consensus_matrix: Record<string, DiseaseConsensusItem>;
+  evaluated_diseases?: string[];
+  excluded_capabilities?: ExcludedCapability[];
+  model_summary?: ModelExecutionSummary;
   summary: StudyConsensusSummary;
   image_quality?: Record<string, any>;
   disclaimer: string;

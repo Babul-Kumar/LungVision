@@ -14,6 +14,9 @@ class ModelRegistryEntry(BaseModel):
     input_size: List[int] = [224, 224, 3]
     labels: List[str]
     status: str
+    model_type: str = Field(default="MULTILABEL_DISEASE_CLASSIFIER", description="'MULTILABEL_DISEASE_CLASSIFIER' or 'BINARY_NORMAL_ABNORMAL_CLASSIFIER'")
+    is_consensus_eligible: bool = Field(default=True, description="Whether this model is eligible for per-disease consensus calculation")
+    supported_diseases: List[str] = Field(default_factory=list, description="Verified disease pathologies evaluated by this model")
     active_threshold_set: str = "NIH ChestX-ray14 Locked Production Thresholds (Frozen)"
     metrics: Dict[str, Any] = {}
     calibration: Dict[str, Any] = {}

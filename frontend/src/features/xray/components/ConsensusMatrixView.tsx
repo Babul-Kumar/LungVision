@@ -11,7 +11,6 @@ import {
   AlertTriangle,
 } from 'lucide-react';
 import {
-  CANONICAL_14_DISEASES,
   DiseaseConsensusItem,
   XRayOrchestrationResponse,
 } from '@/types/xray';
@@ -60,7 +59,7 @@ export const ConsensusMatrixView: React.FC<ConsensusMatrixViewProps> = ({
               </span>
             </div>
             <h3 className="text-xl font-bold text-[#201536]">
-              {isPatient ? 'Chest Radiograph Health Summary' : '14-Pathology Multi-Model Consensus Matrix'}
+              {isPatient ? 'Chest Radiograph Health Summary' : 'Multi-Model Chest X-ray Screening Results'}
             </h3>
             <p className="text-xs text-[#74688b] mt-0.5">
               Source file: <span className="font-mono text-slate-800">{fileName}</span> · Study ID: <span className="font-mono text-slate-800">{result.request_id.slice(0, 8)}</span>
@@ -170,46 +169,38 @@ export const ConsensusMatrixView: React.FC<ConsensusMatrixViewProps> = ({
         </div>
       </Card>
 
-      {/* 14-Disease Consensus Matrix Grid */}
+      {/* Evaluated Disease Results Grid */}
       <Card className="bg-white">
         <div className="flex items-center justify-between pb-3 border-b border-[#e2e8f0]">
           <div>
             <h4 className="text-base font-bold text-[#201536]">
-              {isPatient ? 'Evaluated Thoracic Conditions' : 'Canonical 14-Pathology Screening Results'}
+              {isPatient ? 'Evaluated Thoracic Conditions' : 'Evaluated Thoracic Pathology Results'}
             </h4>
             <p className="text-xs text-[#74688b]">
               {isPatient
-                ? 'All 14 standard conditions screened across independent models'
+                ? `Screening results across ${Object.keys(consensus_matrix).length} evaluated conditions`
                 : 'Independent model evaluations; activations are never averaged across models.'}
             </p>
           </div>
           <div className="flex items-center gap-2">
             <span className="text-xs font-medium text-slate-500">
-              Showing {CANONICAL_14_DISEASES.length} standard pathologies
+              Showing {Object.keys(consensus_matrix).length} evaluated pathologies
             </span>
           </div>
         </div>
 
         <div className="divide-y divide-slate-100 mt-2">
-          {CANONICAL_14_DISEASES.map((disease) => {
-            const item: DiseaseConsensusItem = consensus_matrix[disease] || {
-              disease,
-              eligible_models_count: 0,
-              positive_models_count: 0,
-              agreement_score: 0.0,
-              mean_probability: 0.0,
-              consensus_status: 'NOT_EVALUATED',
-              contributing_models: {},
-              clinical_significance: 'NONE',
-              narrative_summary: 'Not evaluated by current model set.',
-            };
+          {Object.keys(consensus_matrix).map((disease) => {
+            const item: DiseaseConsensusItem = consensus_matrix[disease];
+            if (!item || item.consensus_status === 'NOT_EVALUATED') {
+              return null;
+            }
 
             const isPrimary = item.consensus_status === 'PRIMARY_CONSENSUS';
             const isSplit =
               item.consensus_status === 'ADDITIONAL_FINDINGS' ||
               item.consensus_status === 'DISAGREEMENT';
             const isNeg = item.consensus_status === 'CONCURRENCE_NEGATIVE';
-            const isNotEval = item.consensus_status === 'NOT_EVALUATED';
 
             return (
               <div
@@ -240,60 +231,54 @@ export const ConsensusMatrixView: React.FC<ConsensusMatrixViewProps> = ({
                     </div>
                     <span className="text-[11px] text-[#74688b]">
                       {isPatient ? (
-                        isNotEval
-                          ? 'Not evaluated by standard model set'
-                          : isNeg
+                        isNeg
                           ? 'No abnormal signs detected'
                           : isPrimary
                           ? 'Multiple models detected potential signs'
                           : 'Borderline or isolated detection'
                       ) : (
-                        isNotEval
-                          ? 'Requires extended 14-disease classifier'
-                          : `${item.positive_models_count} of ${item.eligible_models_count} models positive`
+                        `${item.positive_models_count} of ${item.eligible_models_count} models positive`
                       )}
                     </span>
                   </div>
 
                   {/* Agreement / Activation Bar (Doctor Mode) or Visual Gauge (Patient Mode) */}
                   <div className="flex-1 max-w-xs">
-                    {!isNotEval && (
-                      isPatient ? (
-                        <div className="flex items-center gap-2">
-                          {isNeg ? (
-                            <span className="flex items-center gap-1.5 text-xs text-emerald-700 font-medium">
-                              <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-                              Normal / Negative
-                            </span>
-                          ) : (
-                            <span className="flex items-center gap-1.5 text-xs text-amber-700 font-medium">
-                              <AlertTriangle className="w-4 h-4 text-amber-600" />
-                              Review with Doctor
-                            </span>
-                          )}
+                    {isPatient ? (
+                      <div className="flex items-center gap-2">
+                        {isNeg ? (
+                          <span className="flex items-center gap-1.5 text-xs text-emerald-700 font-medium">
+                            <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                            Normal / Negative
+                          </span>
+                        ) : (
+                          <span className="flex items-center gap-1.5 text-xs text-amber-700 font-medium">
+                            <AlertTriangle className="w-4 h-4 text-amber-600" />
+                            Review with Doctor
+                          </span>
+                        )}
+                      </div>
+                    ) : (
+                      <div className="space-y-1">
+                        <div className="flex justify-between text-[11px]">
+                          <span className="text-slate-500 font-medium">Mean Activation:</span>
+                          <span className="font-mono font-bold text-slate-800">
+                            {(item.mean_probability * 100).toFixed(1)}%
+                          </span>
                         </div>
-                      ) : (
-                        <div className="space-y-1">
-                          <div className="flex justify-between text-[11px]">
-                            <span className="text-slate-500 font-medium">Mean Activation:</span>
-                            <span className="font-mono font-bold text-slate-800">
-                              {(item.mean_probability * 100).toFixed(1)}%
-                            </span>
-                          </div>
-                          <div className="w-full bg-slate-200 rounded-full h-1.5 overflow-hidden">
-                            <div
-                              className={`h-1.5 rounded-full ${
-                                isPrimary
-                                  ? 'bg-rose-500'
-                                  : isSplit
-                                  ? 'bg-amber-500'
-                                  : 'bg-emerald-500'
-                              }`}
-                              style={{ width: `${Math.max(item.mean_probability * 100, 2)}%` }}
-                            />
-                          </div>
+                        <div className="w-full bg-slate-200 rounded-full h-1.5 overflow-hidden">
+                          <div
+                            className={`h-1.5 rounded-full ${
+                              isPrimary
+                                ? 'bg-rose-500'
+                                : isSplit
+                                ? 'bg-amber-500'
+                                : 'bg-emerald-500'
+                            }`}
+                            style={{ width: `${Math.max(item.mean_probability * 100, 2)}%` }}
+                          />
                         </div>
-                      )
+                      </div>
                     )}
                   </div>
 
@@ -304,10 +289,8 @@ export const ConsensusMatrixView: React.FC<ConsensusMatrixViewProps> = ({
                         <Badge variant="rose" size="sm">Positive Finding</Badge>
                       ) : isSplit ? (
                         <Badge variant="amber" size="sm">Possible Finding</Badge>
-                      ) : isNeg ? (
-                        <Badge variant="emerald" size="sm">Normal</Badge>
                       ) : (
-                        <Badge variant="slate" size="sm">Not Evaluated</Badge>
+                        <Badge variant="emerald" size="sm">Normal</Badge>
                       )
                     ) : (
                       <>
@@ -329,11 +312,6 @@ export const ConsensusMatrixView: React.FC<ConsensusMatrixViewProps> = ({
                         {isNeg && (
                           <Badge variant="emerald" size="sm">
                             Unanimous Negative (0/{item.eligible_models_count})
-                          </Badge>
-                        )}
-                        {isNotEval && (
-                          <Badge variant="slate" size="sm">
-                            Not Evaluated
                           </Badge>
                         )}
                       </>
@@ -363,6 +341,17 @@ export const ConsensusMatrixView: React.FC<ConsensusMatrixViewProps> = ({
             );
           })}
         </div>
+
+        {/* Capability Governance Notice (Doctor Mode Only) */}
+        {!isPatient && result.excluded_capabilities && result.excluded_capabilities.length > 0 && (
+          <div className="mt-4 pt-3 border-t border-slate-100 flex items-start gap-2.5 text-xs text-slate-500">
+            <HelpCircle className="w-4 h-4 text-slate-400 shrink-0 mt-0.5" />
+            <div>
+              <span className="font-semibold text-slate-700">Capability Governance:</span>{' '}
+              {result.excluded_capabilities.length} unvalidated categories from the 14-disease taxonomy ({result.excluded_capabilities.map(c => c.disease).join(', ')}) are excluded from this screening panel because no loaded models have verified classification heads for them.
+            </div>
+          </div>
+        )}
       </Card>
 
       {/* Level 3: Advanced Technical Telemetry Collapsible (Doctor Mode Only) */}

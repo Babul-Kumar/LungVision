@@ -36,6 +36,11 @@ class RegistryService:
                 "Cardiomegaly", "Edema", "Consolidation", "Pneumonia", "Atelectasis", "Pneumothorax"
             ],
             status="production_candidate_validated",
+            model_type="MULTILABEL_DISEASE_CLASSIFIER",
+            is_consensus_eligible=True,
+            supported_diseases=[
+                "Cardiomegaly", "Edema", "Consolidation", "Pneumonia", "Atelectasis", "Pneumothorax"
+            ],
             active_threshold_set="Operating Point A: Validation F1-Optimal (Phase 10A Calibrated)",
             metrics={
                 "training_dataset": "NIH ChestX-ray14 + Stanford CheXpert (Multi-Dataset Fine-Tuning)",
@@ -100,6 +105,11 @@ class RegistryService:
                 "Cardiomegaly", "Edema", "Consolidation", "Pneumonia", "Atelectasis", "Pneumothorax"
             ],
             status="production_validated",
+            model_type="MULTILABEL_DISEASE_CLASSIFIER",
+            is_consensus_eligible=True,
+            supported_diseases=[
+                "Cardiomegaly", "Edema", "Consolidation", "Pneumonia", "Atelectasis", "Pneumothorax"
+            ],
             active_threshold_set="Operating Point A: Validation F1-Optimal (Phase 7 Calibrated)",
             metrics={
                 "training_dataset": "NIH ChestX-ray14 (Phase 7 Recovery)",
@@ -164,6 +174,11 @@ class RegistryService:
                 "Cardiomegaly", "Edema", "Consolidation", "Pneumonia", "Atelectasis", "Pneumothorax"
             ],
             status="production_frozen",
+            model_type="MULTILABEL_DISEASE_CLASSIFIER",
+            is_consensus_eligible=True,
+            supported_diseases=[
+                "Cardiomegaly", "Edema", "Consolidation", "Pneumonia", "Atelectasis", "Pneumothorax"
+            ],
             active_threshold_set="NIH ChestX-ray14 Locked Production Thresholds (Frozen)",
             metrics={
                 "training_dataset": "NIH ChestX-ray14 (112,120 images)",
@@ -221,6 +236,9 @@ class RegistryService:
             input_size=[224, 224, 3],
             labels=["Normal", "Abnormal"],
             status="production_frozen",
+            model_type="BINARY_NORMAL_ABNORMAL_CLASSIFIER",
+            is_consensus_eligible=False,
+            supported_diseases=[],
             active_threshold_set="Validation Set 90% Sensitivity Point (Frozen)",
             metrics={
                 "training_dataset": "IN-CXR (12,600 images)",
@@ -251,6 +269,9 @@ class RegistryService:
             input_size=[224, 224, 3],
             labels=["Normal", "Abnormal"],
             status="production_frozen",
+            model_type="BINARY_NORMAL_ABNORMAL_CLASSIFIER",
+            is_consensus_eligible=False,
+            supported_diseases=[],
             active_threshold_set="Validation Set 90% Sensitivity Point (Frozen)",
             metrics={
                 "training_dataset": "IN-CXR (Gaussian blur + rotation augmented)",
@@ -456,6 +477,26 @@ class RegistryService:
         except Exception as e:
             logger.error(f"Error parsing CSV {path}: {e}")
             return []
+
+    def get_supported_diseases(self) -> List[str]:
+        """
+        Dynamically returns the deduplicated union of disease categories supported by all
+        active consensus-eligible models.
+        """
+        supported: List[str] = []
+        for model in self.cached_models.values():
+            if getattr(model, "is_consensus_eligible", False):
+                for label in model.supported_diseases or model.labels:
+                    if label not in supported and label not in ("Normal", "Abnormal"):
+                        supported.append(label)
+        return supported
+
+    def get_consensus_eligible_models(self) -> List[str]:
+        """Returns list of model IDs eligible for disease consensus analysis."""
+        return [
+            m_id for m_id, model in self.cached_models.items()
+            if getattr(model, "is_consensus_eligible", False)
+        ]
 
 
 registry_service = RegistryService()
