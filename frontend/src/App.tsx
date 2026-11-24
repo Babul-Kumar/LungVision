@@ -42,6 +42,7 @@ export const App: React.FC = () => {
           <Route path="/xray" element={<XrayPage />} />
           <Route path="/dual-view" element={<DualViewXRayPage />} />
           <Route path="/ct-explorer" element={<CTExplorerPage />} />
+          <Route path="/ct" element={<CTExplorerPage />} />
           <Route path="/research" element={<ResearchPage />} />
           <Route path="/models" element={<ModelsPage />} />
           <Route path="/history" element={<HistoryPage />} />

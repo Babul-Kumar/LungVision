@@ -729,7 +729,7 @@ export const CTExplorerPage: React.FC = () => {
                             : `Verified Reference Anatomy (Label ${item.tag} outside native subvolume)`
                         }
                       >
-                        <span>{item.label}{isReferenceOnly ? ' (Ref)' : ''}</span>
+                        <span>{item.id === 'heart' && isReferenceOnly ? 'Heart (Reference Anatomy)' : item.label}{isReferenceOnly && item.id !== 'heart' ? ' (Ref)' : ''}</span>
                       </button>
                     );
                   })}
@@ -809,13 +809,13 @@ export const CTExplorerPage: React.FC = () => {
                   <div>
                     {selectedStructure === 'heart' ? (
                       <>
-                        <span className="font-semibold text-blue-950">Cardiac Subvolume Notice (Demonstration Mode): </span>
-                        Targeted nodule scan <code className="bg-blue-100 px-1 py-0.5 rounded font-mono text-[11px]">{activeScanId}</code> is an 80 mm thoracic subvolume centered on pulmonary nodule targets (labels {metadata.labels_present.join(', ')}). The verified <strong>Reference Cardiac Anatomy</strong> model is loaded in anatomical mediastinal alignment for 3D exploration.
+                        <span className="font-semibold text-blue-950">Cardiac Reference Notice (Educational / Spatial Context): </span>
+                        Targeted nodule scan <code className="bg-blue-100 px-1 py-0.5 rounded font-mono text-[11px]">{activeScanId}</code> is an 80 mm thoracic subvolume centered on pulmonary nodule targets (labels {metadata.labels_present.join(', ')}). The verified <strong>Reference Cardiac Anatomy</strong> model (4,317 vertices, watertight closed surface) is registered into mediastinal alignment for spatial reference. It is not derived from patient-specific CT segmentation.
                       </>
                     ) : selectedStructure === 'airways' ? (
                       <>
-                        <span className="font-semibold text-blue-950">Airway Subvolume Notice (Demonstration Mode): </span>
-                        Targeted nodule scan <code className="bg-blue-100 px-1 py-0.5 rounded font-mono text-[11px]">{activeScanId}</code> is focused on lung parenchyma. The verified <strong>Reference Airway Tree</strong> model is loaded in anatomical trachea / carina alignment for 3D exploration.
+                        <span className="font-semibold text-blue-950">Airway Reference Notice (Educational / Spatial Context): </span>
+                        Targeted nodule scan <code className="bg-blue-100 px-1 py-0.5 rounded font-mono text-[11px]">{activeScanId}</code> is focused on lung parenchyma. The verified <strong>Reference Airway Tree</strong> model is loaded in anatomical trachea / carina alignment for spatial reference. It is not derived from patient-specific CT segmentation.
                       </>
                     ) : (
                       <>

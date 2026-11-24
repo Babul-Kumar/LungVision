@@ -819,7 +819,9 @@ export const ThreeMeshCanvas: React.FC<ThreeMeshCanvasProps> = ({
       {/* Top Left Floating Status Card - Clinical Workstation Telemetry */}
       <div className="absolute top-3 left-3 flex items-center gap-2 bg-white/95 backdrop-blur-md px-3 py-1.5 rounded-lg border border-[#e2e8f0] text-xs font-mono text-[#1a082e] shadow-md z-20">
         <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-        <span className="font-semibold text-[#1a082e]">CT Volumetric Mesh</span>
+        <span className="font-semibold text-[#1a082e]">
+          {structure === 'heart' ? 'Cardiac Anatomy Mesh' : structure === 'airways' ? 'Airway Tree Mesh' : 'CT Volumetric Mesh'}
+        </span>
         <span className="text-slate-300">|</span>
         <span className="text-[#5e4b75]">{vertexCount.toLocaleString()} Vertices</span>
       </div>
