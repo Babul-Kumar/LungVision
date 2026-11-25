@@ -77,13 +77,16 @@ PHASE10A_MULTISCALE_CONFIG = ModelConfiguration(
     calibration_id="validation_ece_operating_points",
     default_operating_point="operating_point_A_f1_optimal",
     supported_operating_points={
+        # Empirical NIH F1/p95-calibrated reference operating point for Phase 10A
+        # (derived on labeled NIH validation/test sample; Phase 10A was trained with
+        # clipped pos_weight=clip(neg/pos,1,10) yielding lower baseline sigmoids than Phase 7)
         "operating_point_A_f1_optimal": {
-            "Cardiomegaly": 0.50,
-            "Edema": 0.50,
-            "Consolidation": 0.50,
-            "Pneumonia": 0.50,
-            "Atelectasis": 0.50,
-            "Pneumothorax": 0.50
+            "Cardiomegaly": 0.19,
+            "Edema": 0.16,
+            "Consolidation": 0.28,
+            "Pneumonia": 0.12,
+            "Atelectasis": 0.33,
+            "Pneumothorax": 0.31
         },
         "operating_point_B_balanced_youden": {
             "Cardiomegaly": 0.3750,

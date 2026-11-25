@@ -276,7 +276,7 @@ class ModelOrchestrator:
                     )
                     if res.is_source_validated is False:
                         cal_status = (
-                            f"{cal_status}; reference cutoff (0.50) unvalidated for unknown upload source"
+                            f"{cal_status}; model-specific empirical reference cutoffs unvalidated for unknown upload source"
                         )
 
                     model_results[m_id] = OrchestratedModelResult(

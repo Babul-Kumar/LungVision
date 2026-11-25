@@ -55,22 +55,22 @@ class RegistryService:
                 "pneumothorax_auc": 0.8883
             },
             calibration={
-                "Cardiomegaly": 0.50,
-                "Edema": 0.50,
-                "Consolidation": 0.50,
-                "Pneumonia": 0.50,
-                "Atelectasis": 0.50,
-                "Pneumothorax": 0.50,
+                "Cardiomegaly": 0.19,
+                "Edema": 0.16,
+                "Consolidation": 0.28,
+                "Pneumonia": 0.12,
+                "Atelectasis": 0.33,
+                "Pneumothorax": 0.31,
                 "default_threshold": 0.50,
-                "active_threshold_set": "Operating Point A: Validation F1-Optimal (Phase 10A Calibrated)",
+                "active_threshold_set": "Operating Point A: Empirical NIH F1/p95-Optimal (Phase 10A Reference)",
                 "alternative_operating_points": {
                     "operating_point_A_f1_optimal": {
-                        "Cardiomegaly": 0.50,
-                        "Edema": 0.50,
-                        "Consolidation": 0.50,
-                        "Pneumonia": 0.50,
-                        "Atelectasis": 0.50,
-                        "Pneumothorax": 0.50
+                        "Cardiomegaly": 0.19,
+                        "Edema": 0.16,
+                        "Consolidation": 0.28,
+                        "Pneumonia": 0.12,
+                        "Atelectasis": 0.33,
+                        "Pneumothorax": 0.31
                     },
                     "operating_point_B_balanced_youden": {
                         "Cardiomegaly": 0.3750,
@@ -142,12 +142,12 @@ class RegistryService:
                         "Pneumothorax": 0.77
                     },
                     "operating_point_B_balanced_youden": {
-                        "Cardiomegaly": 0.50,
-                        "Edema": 0.50,
-                        "Consolidation": 0.50,
-                        "Pneumonia": 0.50,
-                        "Atelectasis": 0.50,
-                        "Pneumothorax": 0.50
+                        "Cardiomegaly": 0.3750,
+                        "Edema": 0.0790,
+                        "Consolidation": 0.3162,
+                        "Pneumonia": 0.1126,
+                        "Atelectasis": 0.4114,
+                        "Pneumothorax": 0.2410
                     },
                     "operating_point_C_high_sensitivity": {
                         "Cardiomegaly": 0.35,

@@ -8,26 +8,27 @@
     "phase7_unvalidated_unknown_source": {
       "profile_id": "phase7_unvalidated_unknown_source",
       "model_id": "lungvision_phase7_msd121_224_direct",
-      "display_name": "Phase 7 MultiScale — Unvalidated Reference Cutoff (Arbitrary Image)",
+      "display_name": "Phase 7 MultiScale \u2014 Unvalidated Reference Cutoff (Arbitrary Image)",
       "dataset_validation_context": "Unknown / Unspecified Image Source (Arbitrary Upload)",
       "target_specificity": "Unvalidated Reference Point (No Target Specificity Claimed)",
       "disease_thresholds": {
-        "Cardiomegaly": 0.50,
-        "Edema": 0.50,
-        "Consolidation": 0.50,
-        "Pneumonia": 0.50,
-        "Atelectasis": 0.50,
-        "Pneumothorax": 0.50
+        "Cardiomegaly": 0.87,
+        "Edema": 0.94,
+        "Consolidation": 0.79,
+        "Pneumonia": 0.55,
+        "Atelectasis": 0.67,
+        "Pneumothorax": 0.77
       },
       "configuration_version": "10.4.0",
       "validation_status": "UNVALIDATED_UNKNOWN_SOURCE",
       "is_source_validated": false,
-      "notice": "Thresholds are unvalidated for this arbitrary image source. Model scores are raw neural network activations and must NOT be interpreted as a clinical positive or negative finding."
+      "notice": "Thresholds are unvalidated for this arbitrary image source. Model scores are raw neural network activations and must NOT be interpreted as a clinical positive or negative finding.",
+      "threshold_notice": "Reference-only empirical operating point thresholds derived from validated dataset experiments. is_source_validated=False. Classification status remains UNVALIDATED_THRESHOLD_REFERENCE. These thresholds replace flat 0.50 to prevent weighted-BCE sigmoid inflation from causing false-positive votes."
     },
     "phase7_nih_f1_optimal": {
       "profile_id": "phase7_nih_f1_optimal",
       "model_id": "lungvision_phase7_msd121_224_direct",
-      "display_name": "Phase 7 MultiScale — NIH Validation F1-Optimal Profile",
+      "display_name": "Phase 7 MultiScale \u2014 NIH Validation F1-Optimal Profile",
       "dataset_validation_context": "NIH ChestX-ray14 Validation Cohort (Frontal PA, N=13,501)",
       "target_specificity": "F1-Score Maximization on Stratified NIH Split (Macro AUROC 0.8197)",
       "disease_thresholds": {
@@ -46,16 +47,16 @@
     "phase7_chexpert_balanced_youden": {
       "profile_id": "phase7_chexpert_balanced_youden",
       "model_id": "lungvision_phase7_msd121_224_direct",
-      "display_name": "Phase 7 MultiScale — Stanford CheXpert Calibrated Transfer Profile",
+      "display_name": "Phase 7 MultiScale \u2014 Stanford CheXpert Calibrated Transfer Profile",
       "dataset_validation_context": "Stanford CheXpert External Cohort (Frontal AP/PA, N=202)",
       "target_specificity": "Balanced Youden J (Sensitivity + Specificity - 1) on CheXpert",
       "disease_thresholds": {
-        "Cardiomegaly": 0.3750,
-        "Edema": 0.0790,
+        "Cardiomegaly": 0.375,
+        "Edema": 0.079,
         "Consolidation": 0.3162,
         "Pneumonia": 0.1126,
         "Atelectasis": 0.4114,
-        "Pneumothorax": 0.2410
+        "Pneumothorax": 0.241
       },
       "configuration_version": "10.4.0",
       "validation_status": "VALIDATED_CHEXPERT_COHORT",
@@ -65,26 +66,27 @@
     "phase10a_unvalidated_unknown_source": {
       "profile_id": "phase10a_unvalidated_unknown_source",
       "model_id": "lungvision_phase10a_msd121_224_direct",
-      "display_name": "Phase 10A MultiScale — Unvalidated Reference Cutoff (Arbitrary Image)",
+      "display_name": "Phase 10A MultiScale \u2014 Unvalidated Reference Cutoff (Arbitrary Image)",
       "dataset_validation_context": "Unknown / Unspecified Image Source (Arbitrary Upload)",
       "target_specificity": "Unvalidated Reference Point (No Target Specificity Claimed)",
       "disease_thresholds": {
-        "Cardiomegaly": 0.50,
-        "Edema": 0.50,
-        "Consolidation": 0.50,
-        "Pneumonia": 0.50,
-        "Atelectasis": 0.50,
-        "Pneumothorax": 0.50
+        "Cardiomegaly": 0.19,
+        "Edema": 0.16,
+        "Consolidation": 0.28,
+        "Pneumonia": 0.12,
+        "Atelectasis": 0.33,
+        "Pneumothorax": 0.31
       },
       "configuration_version": "10.4.0",
       "validation_status": "UNVALIDATED_UNKNOWN_SOURCE",
       "is_source_validated": false,
-      "notice": "Thresholds are unvalidated for this arbitrary image source. Model scores are raw neural network activations and must NOT be interpreted as a clinical positive or negative finding."
+      "notice": "Thresholds are unvalidated for this arbitrary image source. Model scores are raw neural network activations and must NOT be interpreted as a clinical positive or negative finding.",
+      "threshold_notice": "Reference-only empirical NIH p95/F1 operating point thresholds for Phase 10A (trained with clipped pos_weight=clip(neg/pos,1,10)). is_source_validated=False. Classification status remains UNVALIDATED_THRESHOLD_REFERENCE."
     },
     "phase10a_pooled_f1_optimal": {
       "profile_id": "phase10a_pooled_f1_optimal",
       "model_id": "lungvision_phase10a_msd121_224_direct",
-      "display_name": "Phase 10A MultiScale — Pooled NIH + CheXpert F1-Optimal Profile",
+      "display_name": "Phase 10A MultiScale \u2014 Pooled NIH + CheXpert F1-Optimal Profile",
       "dataset_validation_context": "Pooled NIH ChestX-ray14 + Stanford CheXpert Multi-Dataset (N=13,703)",
       "target_specificity": "Fine-Tuned Validation F1-Optimal (Macro AUROC 0.9522)",
       "disease_thresholds": {
@@ -103,16 +105,16 @@
     "phase10a_chexpert_high_sensitivity": {
       "profile_id": "phase10a_chexpert_high_sensitivity",
       "model_id": "lungvision_phase10a_msd121_224_direct",
-      "display_name": "Phase 10A MultiScale — CheXpert Triage Screening Profile",
+      "display_name": "Phase 10A MultiScale \u2014 CheXpert Triage Screening Profile",
       "dataset_validation_context": "Stanford CheXpert External Cohort (Frontal AP/PA)",
-      "target_specificity": "High-Sensitivity Triage (≥ 80% Target Sensitivity on Acute Findings)",
+      "target_specificity": "High-Sensitivity Triage (\u2265 80% Target Sensitivity on Acute Findings)",
       "disease_thresholds": {
         "Cardiomegaly": 0.35,
-        "Edema": 0.30,
-        "Consolidation": 0.40,
-        "Pneumonia": 0.30,
+        "Edema": 0.3,
+        "Consolidation": 0.4,
+        "Pneumonia": 0.3,
         "Atelectasis": 0.45,
-        "Pneumothorax": 0.40
+        "Pneumothorax": 0.4
       },
       "configuration_version": "10.4.0",
       "validation_status": "VALIDATED_CHEXPERT_COHORT",
@@ -122,7 +124,7 @@
     "densenet121_legacy_nih_default": {
       "profile_id": "densenet121_legacy_nih_default",
       "model_id": "densenet121_nih_6disease",
-      "display_name": "DenseNet121 Baseline — NIH Empirical Youden Thresholds",
+      "display_name": "DenseNet121 Baseline \u2014 NIH Empirical Youden Thresholds",
       "dataset_validation_context": "NIH ChestX-ray14 Validation Set (Legacy Baseline)",
       "target_specificity": "Empirical Youden J on NIH Validation Split",
       "disease_thresholds": {
@@ -141,21 +143,22 @@
     "densenet121_unvalidated_unknown_source": {
       "profile_id": "densenet121_unvalidated_unknown_source",
       "model_id": "densenet121_nih_6disease",
-      "display_name": "DenseNet121 Baseline — Unvalidated Reference Cutoff",
+      "display_name": "DenseNet121 Baseline \u2014 Unvalidated Reference Cutoff",
       "dataset_validation_context": "Unknown / Unspecified Image Source (Arbitrary Upload)",
       "target_specificity": "Unvalidated Reference Point",
       "disease_thresholds": {
-        "Cardiomegaly": 0.50,
-        "Edema": 0.50,
-        "Consolidation": 0.50,
-        "Pneumonia": 0.50,
-        "Atelectasis": 0.50,
-        "Pneumothorax": 0.50
+        "Cardiomegaly": 0.9502,
+        "Edema": 0.877,
+        "Consolidation": 0.7329,
+        "Pneumonia": 0.7529,
+        "Atelectasis": 0.7495,
+        "Pneumothorax": 0.5825
       },
       "configuration_version": "10.4.0",
       "validation_status": "UNVALIDATED_UNKNOWN_SOURCE",
       "is_source_validated": false,
-      "notice": "Unvalidated threshold reference for unknown image source."
+      "notice": "Unvalidated threshold reference for unknown image source.",
+      "threshold_notice": "Reference-only empirical operating point thresholds derived from validated dataset experiments. is_source_validated=False. Classification status remains UNVALIDATED_THRESHOLD_REFERENCE. These thresholds replace flat 0.50 to prevent weighted-BCE sigmoid inflation from causing false-positive votes."
     }
   }
 }

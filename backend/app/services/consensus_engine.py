@@ -534,11 +534,15 @@ class ConsensusEngine:
             for item in consensus_matrix.values()
             if item.positive_models_count >= 1
         ]
-        # Order: highest agreement ratio, then highest positive count, then canonical order
+        # Order: highest agreement ratio, then highest positive count,
+        # then mean_probability as confidence tiebreaker (prevents list-index bias
+        # e.g. Edema at idx=1 beating Pneumonia at idx=3 when both are 1/3 votes),
+        # then canonical disease order as final stable tiebreaker.
         positive_items.sort(
             key=lambda it: (
                 -it.agreement_score,
                 -it.positive_models_count,
+                -it.mean_probability,
                 SUPPORTED_DISEASES.index(it.disease)
                 if it.disease in SUPPORTED_DISEASES
                 else 99,

@@ -78,6 +78,9 @@ class ThresholdProfile:
 # Hardcoded authoritative fallbacks in case JSON file is inaccessible
 DEFAULT_PROFILES: Dict[str, ThresholdProfile] = {
     # 1. Phase 7 Unknown Source (Default demo upload)
+    # Phase 7 F1-optimal thresholds replace flat 0.50 for unknown source to prevent
+    # weighted-BCE sigmoid inflation (pos_weight ~20-75x) from causing false-positive votes.
+    # is_source_validated=False is preserved; classification_status=UNVALIDATED_THRESHOLD_REFERENCE.
     "phase7_unvalidated_unknown_source": ThresholdProfile(
         profile_id="phase7_unvalidated_unknown_source",
         model_id="lungvision_phase7_msd121_224_direct",
@@ -85,12 +88,12 @@ DEFAULT_PROFILES: Dict[str, ThresholdProfile] = {
         dataset_validation_context="Unknown / Unspecified Image Source (Arbitrary Upload)",
         target_specificity="Unvalidated Reference Point (No Target Specificity Claimed)",
         disease_thresholds={
-            "Cardiomegaly": 0.50,
-            "Edema": 0.50,
-            "Consolidation": 0.50,
-            "Pneumonia": 0.50,
-            "Atelectasis": 0.50,
-            "Pneumothorax": 0.50
+            "Cardiomegaly": 0.87,
+            "Edema": 0.94,
+            "Consolidation": 0.79,
+            "Pneumonia": 0.55,
+            "Atelectasis": 0.67,
+            "Pneumothorax": 0.77
         },
         configuration_version="10.4.0",
         validation_status=ValidationStatus.UNVALIDATED_UNKNOWN_SOURCE,
@@ -138,6 +141,9 @@ DEFAULT_PROFILES: Dict[str, ThresholdProfile] = {
         notice="Calibrated on Stanford CheXpert cohort. Offsets institutional and AP portable projection bias. Only valid when image source matches CheXpert."
     ),
     # 4. Phase 10A Unknown Source
+    # Empirical NIH F1/p95 reference thresholds for Phase 10A (pos_weight=clip(neg/pos,1,10))
+    # Replaces flat 0.50 (dead model) and borrowed Phase 7 CheXpert thresholds (false Edema at 0.079).
+    # is_source_validated=False is preserved; classification_status=UNVALIDATED_THRESHOLD_REFERENCE.
     "phase10a_unvalidated_unknown_source": ThresholdProfile(
         profile_id="phase10a_unvalidated_unknown_source",
         model_id="lungvision_phase10a_msd121_224_direct",
@@ -145,12 +151,12 @@ DEFAULT_PROFILES: Dict[str, ThresholdProfile] = {
         dataset_validation_context="Unknown / Unspecified Image Source (Arbitrary Upload)",
         target_specificity="Unvalidated Reference Point (No Target Specificity Claimed)",
         disease_thresholds={
-            "Cardiomegaly": 0.50,
-            "Edema": 0.50,
-            "Consolidation": 0.50,
-            "Pneumonia": 0.50,
-            "Atelectasis": 0.50,
-            "Pneumothorax": 0.50
+            "Cardiomegaly": 0.19,
+            "Edema": 0.16,
+            "Consolidation": 0.28,
+            "Pneumonia": 0.12,
+            "Atelectasis": 0.33,
+            "Pneumothorax": 0.31
         },
         configuration_version="10.4.0",
         validation_status=ValidationStatus.UNVALIDATED_UNKNOWN_SOURCE,
@@ -198,6 +204,9 @@ DEFAULT_PROFILES: Dict[str, ThresholdProfile] = {
         notice="Calibrated exclusively on legacy NIH DenseNet121 weights. Never applied to MultiScale models."
     ),
     # 7. DenseNet121 Unknown Source
+    # NIH Youden thresholds from nih_validation_thresholds.csv (empirical reference).
+    # Replaces flat 0.50 to prevent false consensus votes on arbitrary uploads.
+    # is_source_validated=False is preserved; classification_status=UNVALIDATED_THRESHOLD_REFERENCE.
     "densenet121_unvalidated_unknown_source": ThresholdProfile(
         profile_id="densenet121_unvalidated_unknown_source",
         model_id="densenet121_nih_6disease",
@@ -205,12 +214,12 @@ DEFAULT_PROFILES: Dict[str, ThresholdProfile] = {
         dataset_validation_context="Unknown / Unspecified Image Source (Arbitrary Upload)",
         target_specificity="Unvalidated Reference Point",
         disease_thresholds={
-            "Cardiomegaly": 0.50,
-            "Edema": 0.50,
-            "Consolidation": 0.50,
-            "Pneumonia": 0.50,
-            "Atelectasis": 0.50,
-            "Pneumothorax": 0.50
+            "Cardiomegaly": 0.9502,
+            "Edema": 0.8770,
+            "Consolidation": 0.7329,
+            "Pneumonia": 0.7529,
+            "Atelectasis": 0.7495,
+            "Pneumothorax": 0.5825
         },
         configuration_version="10.4.0",
         validation_status=ValidationStatus.UNVALIDATED_UNKNOWN_SOURCE,
