@@ -1,6 +1,7 @@
 import { render, screen, fireEvent } from '@testing-library/react';
 import { describe, it, expect, vi } from 'vitest';
 import { XrayPage } from '@/features/xray/XrayPage';
+import { DiseaseExplainabilityModal } from '@/features/xray/components/DiseaseExplainabilityModal';
 import { BrowserRouter } from 'react-router-dom';
 import { EXPECTED_6_DISEASES, CANONICAL_14_DISEASES } from '@/types/xray';
 
@@ -68,5 +69,23 @@ describe('XrayPage Feature', () => {
     expect(screen.getByText('DenseNet121 NIH')).toBeInTheDocument();
     expect(screen.getByText('Original ResNet18')).toBeInTheDocument();
     expect(screen.getByText('Blur-Augmented ResNet18')).toBeInTheDocument();
+  });
+
+  it('syncs DiseaseExplainabilityModal disease selection on reopen and closes on Escape', () => {
+    const onClose = vi.fn();
+    const { rerender } = render(
+      <DiseaseExplainabilityModal isOpen={true} onClose={onClose} initialDisease="Pneumonia" />
+    );
+
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    expect(screen.getByText(/What is Pneumonia\?/i)).toBeInTheDocument();
+
+    rerender(<DiseaseExplainabilityModal isOpen={false} onClose={onClose} initialDisease="Pneumonia" />);
+    rerender(<DiseaseExplainabilityModal isOpen={true} onClose={onClose} initialDisease="Atelectasis" />);
+
+    expect(screen.getByText(/What is Atelectasis\?/i)).toBeInTheDocument();
+
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(onClose).toHaveBeenCalledTimes(1);
   });
 });

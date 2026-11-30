@@ -78,7 +78,7 @@ export const ResearchModelComparisonView: React.FC<ResearchModelComparisonViewPr
   };
 
   return (
-    <div className="space-y-5 animate-in fade-in duration-300">
+    <div className="space-y-5 animate-panel-enter">
       {/* Top Telemetry & Export Bar */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-xl bg-white border border-[#e2e8f0] shadow-xs">
         <div className="flex items-center gap-3">

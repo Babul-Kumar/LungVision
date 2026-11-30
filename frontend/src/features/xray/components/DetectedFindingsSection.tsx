@@ -210,7 +210,7 @@ export const DetectedFindingsSection: React.FC<DetectedFindingsSectionProps> = (
                 {/* Independently Expanded Explanation for this Finding */}
                 {isCardOpen && (
                   <div
-                    className="pt-3 mt-2 border-t border-[#e2e8f0] space-y-3 text-xs bg-slate-50/60 -mx-1 px-3 py-3 rounded-lg"
+                    className="pt-3 mt-2 border-t border-[#e2e8f0] space-y-3 text-xs bg-slate-50/60 -mx-1 px-3 py-3 rounded-lg animate-panel-enter"
                     data-testid={`finding-card-explanation-${finding.disease}`}
                   >
                     {expl.terminology && (
@@ -349,7 +349,7 @@ export const DetectedFindingsSection: React.FC<DetectedFindingsSectionProps> = (
       {/* Level 4: Detailed Medical Explanations & Screening Evidence (Hidden Initially) */}
       {detailsExpanded && (
         <div
-          className="pt-4 border-t border-[#e2e8f0] space-y-5 animate-in fade-in duration-200"
+          className="pt-4 border-t border-[#e2e8f0] space-y-5 animate-panel-enter"
           data-testid="detailed-explanations-section"
         >
           {/* Detailed Medical Explanations for evaluated positive findings ONLY */}

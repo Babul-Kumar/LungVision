@@ -11,15 +11,18 @@ import {
   Download,
   Search,
   ArrowRight,
+  X,
 } from 'lucide-react';
 import { Card } from '@/components/common/Card';
 import { Badge } from '@/components/common/Badge';
 import { Button } from '@/components/common/Button';
 import { DisclaimerBanner } from '@/components/common/DisclaimerBanner';
 import { useHistoryStore, HistoryItem } from '@/store/useHistoryStore';
+import { useAppStore } from '@/store/useAppStore';
 
 export const HistoryPage: React.FC = () => {
-  const { history, isPersistent, setPersistence, clearHistory, setRestoredItem } = useHistoryStore();
+  const { history, isPersistent, setPersistence, removeHistoryItem, clearHistory, setRestoredItem } =
+    useHistoryStore();
   const navigate = useNavigate();
   const [filter, setFilter] = useState<'all' | 'xray' | 'ct' | 'ssm'>('all');
   const [searchQuery, setSearchQuery] = useState('');
@@ -46,7 +49,7 @@ export const HistoryPage: React.FC = () => {
     } else if (item.type === 'ct_session') {
       navigate('/ct-explorer', { state: { restoredItem: item } });
     } else if (item.type === 'dual_view_ssm') {
-      navigate('/dual-view', { state: { restoredItem: item } });
+      navigate('/xray', { state: { restoredItem: item, openTab: '3d' } });
     }
   };
 
@@ -62,6 +65,7 @@ export const HistoryPage: React.FC = () => {
     document.body.appendChild(downloadAnchor);
     downloadAnchor.click();
     downloadAnchor.remove();
+    useAppStore.getState().addNotification('success', `Exported ${history.length} session audit records`);
   };
 
   return (
@@ -217,8 +221,18 @@ export const HistoryPage: React.FC = () => {
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search by scan, ID, finding..."
-              className="w-full pl-9 pr-3 py-1.5 rounded-lg border border-[#e2e8f0] text-xs focus:ring-1 focus:ring-amber-500 bg-white"
+              className="w-full pl-9 pr-8 py-1.5 rounded-lg border border-[#e2e8f0] text-xs focus:ring-1 focus:ring-amber-500 bg-white"
             />
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={() => setSearchQuery('')}
+                aria-label="Clear history search"
+                className="absolute right-2 top-1/2 -translate-y-1/2 p-0.5 rounded text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            )}
           </div>
         </div>
 
@@ -233,6 +247,18 @@ export const HistoryPage: React.FC = () => {
                 ? `No sessions match "${searchQuery}". Clear your search query to view all records.`
                 : 'Screen chest radiographs, reconstruct 3D lung surfaces, or explore 3D CT volumes to generate an ephemeral audit trail.'}
             </p>
+            {(searchQuery.trim() || filter !== 'all') && history.length > 0 && (
+              <button
+                type="button"
+                onClick={() => {
+                  setSearchQuery('');
+                  setFilter('all');
+                }}
+                className="mt-3 px-3 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 text-xs font-semibold transition-colors"
+              >
+                Reset Filter & Search
+              </button>
+            )}
           </div>
         ) : (
           <div className="space-y-3">
@@ -302,12 +328,26 @@ export const HistoryPage: React.FC = () => {
                   </div>
 
                   <button
+                    type="button"
                     onClick={() => handleReopen(item)}
                     className="px-3 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-900 font-semibold border border-amber-300 transition-colors flex items-center gap-1 text-xs shadow-xs"
                     title="Reopen examination in workspace"
                   >
                     <span>Reopen</span>
                     <ArrowRight className="w-3.5 h-3.5 text-amber-700" />
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      removeHistoryItem(item.id);
+                      useAppStore.getState().addNotification('info', `Removed "${item.filename}" from ledger`);
+                    }}
+                    className="p-1.5 rounded-lg text-slate-400 hover:text-rose-700 hover:bg-rose-50 border border-transparent hover:border-rose-200 transition-colors"
+                    title="Remove entry from history ledger"
+                    aria-label={`Remove ${item.filename}`}
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
                   </button>
                 </div>
               </div>

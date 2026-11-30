@@ -77,12 +77,12 @@
                 "Pneumothorax"
             ],
             "thresholds": {
-                "Cardiomegaly": 0.50,
-                "Edema": 0.50,
-                "Consolidation": 0.50,
-                "Pneumonia": 0.50,
-                "Atelectasis": 0.50,
-                "Pneumothorax": 0.50
+                "Cardiomegaly": 0.15,
+                "Edema": 0.10,
+                "Consolidation": 0.16,
+                "Pneumonia": 0.09,
+                "Atelectasis": 0.16,
+                "Pneumothorax": 0.16
             },
             "per_disease_auc": {
                 "Cardiomegaly": 0.9870,

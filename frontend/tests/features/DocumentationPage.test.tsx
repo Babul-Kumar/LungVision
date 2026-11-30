@@ -1,7 +1,7 @@
 import { render, screen, waitFor, fireEvent } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { DocumentationPage } from '@/features/documentation/DocumentationPage';
-import { BrowserRouter } from 'react-router-dom';
+import { BrowserRouter, MemoryRouter } from 'react-router-dom';
 import { docsApi } from '@/services/api/docsApi';
 
 vi.mock('@/services/api/docsApi', () => ({
@@ -122,5 +122,22 @@ describe('DocumentationPage Feature', () => {
       expect(cardTitles).toContain('System Architecture Deep Dive');
       expect(cardTitles).not.toContain('LungVision AI Platform Overview');
     });
+  });
+
+  it('syncs initial search and RAG query from ?query= URL parameter', async () => {
+    render(
+      <MemoryRouter initialEntries={['/documentation?query=Architecture']} future={{ v7_relativeSplatPath: true, v7_startTransition: true }}>
+        <DocumentationPage />
+      </MemoryRouter>
+    );
+
+    await waitFor(() => {
+      const cardTitles = screen.getAllByTestId('doc-card-title').map((el) => el.textContent);
+      expect(cardTitles).toContain('System Architecture Deep Dive');
+      expect(cardTitles).not.toContain('LungVision AI Platform Overview');
+    });
+
+    const searchInput = screen.getByPlaceholderText(/Search across all guides/i) as HTMLInputElement;
+    expect(searchInput.value).toBe('Architecture');
   });
 });

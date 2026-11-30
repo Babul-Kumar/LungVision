@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   X,
   BookOpen,
@@ -29,14 +29,44 @@ export const DiseaseExplainabilityModal: React.FC<DiseaseExplainabilityModalProp
 }) => {
   const [selectedDisease, setSelectedDisease] = useState<DiseaseName>(initialDisease);
 
+  useEffect(() => {
+    if (isOpen) {
+      setSelectedDisease(initialDisease);
+    }
+  }, [isOpen, initialDisease]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        onClose();
+      }
+    };
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [isOpen, onClose]);
+
   if (!isOpen) return null;
 
   const profile = DISEASE_CLINICAL_PROFILES[selectedDisease];
   const liveProb = currentProbabilities?.[selectedDisease];
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#1a082e]/50 backdrop-blur-sm animate-in fade-in duration-200">
-      <div className="relative w-full max-w-4xl max-h-[90vh] bg-white border border-[#e2e8f0] rounded-2xl shadow-2xl overflow-hidden flex flex-col">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="Clinical Pathology Guide & AI Explainability"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#1a082e]/50 backdrop-blur-sm animate-backdrop-enter"
+    >
+      <div className="relative w-full max-w-4xl max-h-[90vh] bg-white border border-[#e2e8f0] rounded-2xl shadow-2xl overflow-hidden flex flex-col animate-modal-enter">
         {/* Header */}
         <div className="p-5 border-b border-[#e2e8f0] flex items-center justify-between bg-slate-50/90">
           <div className="flex items-center gap-3">
@@ -54,7 +84,9 @@ export const DiseaseExplainabilityModal: React.FC<DiseaseExplainabilityModalProp
             </div>
           </div>
           <button
+            type="button"
             onClick={onClose}
+            aria-label="Close Pathology Guide"
             className="p-1.5 rounded-lg text-[#5e4b75] hover:text-[#1a082e] hover:bg-slate-200/50 transition-colors"
           >
             <X className="w-5 h-5" />

@@ -22,14 +22,14 @@ export const Card: React.FC<CardProps> = ({
     <div
       className={twMerge(
         clsx(
-          'bg-white/95 backdrop-blur-xl border border-[#e2e8f0] rounded-2xl p-5 sm:p-6 shadow-[0_4px_20px_-4px_rgba(26,8,46,0.06),0_1px_3px_rgba(26,8,46,0.04)] transition-all duration-300 hover:border-amber-400/40 hover:shadow-[0_8px_30px_-4px_rgba(26,8,46,0.1)]',
+          'bg-white border border-[#e2e8f0] rounded-2xl p-5 sm:p-6 shadow-[0_4px_20px_-4px_rgba(26,8,46,0.05),0_1px_3px_rgba(26,8,46,0.03)] transition-[border-color,box-shadow] duration-200 hover:border-amber-400/50 hover:shadow-[0_8px_28px_-6px_rgba(26,8,46,0.09)]',
           className
         )
       )}
       {...props}
     >
       {(title || icon || headerAction) && (
-        <div className="flex items-center justify-between pb-4 mb-4 border-b border-[#f1f5f9]">
+        <div className="flex flex-wrap items-center justify-between gap-3 pb-4 mb-4 border-b border-[#f1f5f9]">
           <div className="flex items-center gap-3">
             {icon && <div className="text-amber-600">{icon}</div>}
             <div>

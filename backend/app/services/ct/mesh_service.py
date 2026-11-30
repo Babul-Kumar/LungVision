@@ -266,6 +266,11 @@ class CTMeshService:
             binary = (mask == 5).astype(np.uint8)
         elif structure_lower in ("lungs", "both_lungs"):
             binary = np.isin(mask, [3, 4]).astype(np.uint8)
+        elif structure_lower in ("pathology_foci", "dense_foci", "opacities"):
+            lung_env = np.isin(mask, [3, 4])
+            binary = (lung_env & (volume.ct_array > -350.0)).astype(np.uint8)
+            if np.count_nonzero(binary) < 20:
+                return np.empty((0, 3)), np.empty((0, 3)), {"empty": True}
         elif structure_lower in ("all", "all_organs", "lungs_heart"):
             binary = np.isin(mask, [2, 3, 4, 5]).astype(np.uint8)
         else:
@@ -605,6 +610,116 @@ class CTMeshService:
             vertex_offset += len(verts)
 
         return "\n".join(lines)
+
+    @classmethod
+    def compute_regional_hu_profile(
+        cls,
+        volume: CTVolume,
+        virtual_pathology: Optional[str] = None,
+    ) -> Dict[str, Any]:
+        """Computes six-zone (Upper/Mid/Lower x Left/Right) parenchymal HU statistics inside lung masks."""
+        from backend.app.services.ct.drr_service import apply_virtual_pathology_preset
+
+        if volume.mask_array is None:
+            cls.auto_segment_volume(volume)
+
+        sim_ct, _ = apply_virtual_pathology_preset(
+            volume.ct_array, volume.mask_array, virtual_pathology
+        )
+        mask = volume.mask_array
+        if mask is None:
+            return {
+                "total_lung_voxels": 0,
+                "mean_lung_hu": -850.0,
+                "high_attenuation_pct": 0.0,
+                "emphysema_pct": 0.0,
+                "zones": [],
+            }
+
+        zones: List[Dict[str, Any]] = []
+        lung_specs = [
+            (4, "right", "Right Lung"),
+            (3, "left", "Left Lung"),
+        ]
+        region_specs = [
+            ("upper", "Upper", 2.0 / 3.0, 1.01),
+            ("middle", "Middle", 1.0 / 3.0, 2.0 / 3.0),
+            ("lower", "Lower", -0.01, 1.0 / 3.0),
+        ]
+
+        z_indices = np.arange(sim_ct.shape[0], dtype=float)[:, None, None]
+
+        for lbl, lung_key, lung_label in lung_specs:
+            lung_mask = mask == lbl
+            if not np.any(lung_mask):
+                for reg_key, reg_label, _, _ in region_specs:
+                    zones.append({
+                        "zone_id": f"{lung_key}_{reg_key}",
+                        "label": f"{lung_label} — {reg_label}",
+                        "lung": lung_key,
+                        "region": reg_key,
+                        "voxel_count": 0,
+                        "mean_hu": 0.0,
+                        "std_hu": 0.0,
+                        "p90_hu": 0.0,
+                        "high_attenuation_pct": 0.0,
+                        "emphysema_pct": 0.0,
+                    })
+                continue
+
+            z_vals = np.where(lung_mask)[0]
+            z_min, z_max = int(z_vals.min()), int(z_vals.max())
+            z_span = max(float(z_max - z_min), 1.0)
+            z_frac = (z_indices - z_min) / z_span
+
+            for reg_key, reg_label, f_lo, f_hi in region_specs:
+                zone_mask = lung_mask & (z_frac >= f_lo) & (z_frac < f_hi)
+                vox_cnt = int(np.count_nonzero(zone_mask))
+                if vox_cnt == 0:
+                    zones.append({
+                        "zone_id": f"{lung_key}_{reg_key}",
+                        "label": f"{lung_label} — {reg_label}",
+                        "lung": lung_key,
+                        "region": reg_key,
+                        "voxel_count": 0,
+                        "mean_hu": 0.0,
+                        "std_hu": 0.0,
+                        "p90_hu": 0.0,
+                        "high_attenuation_pct": 0.0,
+                        "emphysema_pct": 0.0,
+                    })
+                    continue
+                hu_vals = sim_ct[zone_mask].astype(np.float32)
+                zones.append({
+                    "zone_id": f"{lung_key}_{reg_key}",
+                    "label": f"{lung_label} — {reg_label}",
+                    "lung": lung_key,
+                    "region": reg_key,
+                    "voxel_count": vox_cnt,
+                    "mean_hu": round(float(np.mean(hu_vals)), 1),
+                    "std_hu": round(float(np.std(hu_vals)), 1),
+                    "p90_hu": round(float(np.percentile(hu_vals, 90)), 1),
+                    "high_attenuation_pct": round(float(np.mean(hu_vals > -350.0) * 100.0), 2),
+                    "emphysema_pct": round(float(np.mean(hu_vals < -950.0) * 100.0), 2),
+                })
+
+        all_lung = np.isin(mask, [3, 4])
+        total_vox = int(np.count_nonzero(all_lung))
+        if total_vox > 0:
+            all_hu = sim_ct[all_lung].astype(np.float32)
+            mean_hu = round(float(np.mean(all_hu)), 1)
+            high_pct = round(float(np.mean(all_hu > -350.0) * 100.0), 2)
+            emp_pct = round(float(np.mean(all_hu < -950.0) * 100.0), 2)
+        else:
+            mean_hu, high_pct, emp_pct = -850.0, 0.0, 0.0
+
+        return {
+            "total_lung_voxels": total_vox,
+            "mean_lung_hu": mean_hu,
+            "high_attenuation_pct": high_pct,
+            "emphysema_pct": emp_pct,
+            "zones": zones,
+        }
 
 
 mesh_service = CTMeshService()

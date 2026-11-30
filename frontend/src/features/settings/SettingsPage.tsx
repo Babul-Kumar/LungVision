@@ -7,6 +7,8 @@ import {
   Activity,
   ShieldCheck,
   BookOpen,
+  Copy,
+  Check,
 } from 'lucide-react';
 import { Card } from '@/components/common/Card';
 import { Badge } from '@/components/common/Badge';
@@ -14,15 +16,18 @@ import { Button } from '@/components/common/Button';
 import { DisclaimerBanner } from '@/components/common/DisclaimerBanner';
 import { useAppStore } from '@/store/useAppStore';
 import { healthApi } from '@/services/api/healthApi';
+import { apiClient } from '@/services/api/client';
 import { HealthResponse, ReadinessResponse } from '@/types/api';
 
 export const SettingsPage: React.FC = () => {
   const { isBackendOnline, fetchHealth } = useAppStore();
+  const apiBaseUrl = (apiClient.defaults.baseURL || 'http://127.0.0.1:8000').replace(/\/+$/, '');
   const [pingLatency, setPingLatency] = useState<number | null>(null);
   const [testingConnection, setTestingConnection] = useState(false);
   const [healthData, setHealthData] = useState<HealthResponse | null>(null);
   const [readinessData, setReadinessData] = useState<ReadinessResponse | null>(null);
   const [pingError, setPingError] = useState<string | null>(null);
+  const [copiedApiUrl, setCopiedApiUrl] = useState(false);
 
   // WebGL capabilities detection
   const [webglInfo, setWebglInfo] = useState<{ supported: boolean; renderer?: string; vendor?: string }>({
@@ -148,9 +153,29 @@ export const SettingsPage: React.FC = () => {
                   <span className="font-semibold text-[#1a082e] text-sm block">
                     {isBackendOnline ? 'Live Gateway Connected' : 'Gateway Offline'}
                   </span>
-                  <span className="text-[#5e4b75] font-mono text-[11px]">
-                    http://127.0.0.1:8000/api/v1
-                  </span>
+                  <div className="flex items-center gap-2">
+                    <span className="text-[#5e4b75] font-mono text-[11px]">
+                      {apiBaseUrl}/api/v1
+                    </span>
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        try {
+                          await navigator.clipboard.writeText(`${apiBaseUrl}/api/v1`);
+                          setCopiedApiUrl(true);
+                          useAppStore.getState().addNotification('success', 'Copied gateway endpoint URL');
+                          setTimeout(() => setCopiedApiUrl(false), 1800);
+                        } catch {
+                          // Ignored in restricted contexts
+                        }
+                      }}
+                      className="p-1 rounded hover:bg-slate-200/70 text-[#74688b] hover:text-[#1a082e] transition-colors"
+                      title="Copy API endpoint URL"
+                      aria-label="Copy API endpoint URL"
+                    >
+                      {copiedApiUrl ? <Check className="w-3 h-3 text-emerald-600" /> : <Copy className="w-3 h-3" />}
+                    </button>
+                  </div>
                 </div>
               </div>
 
@@ -202,7 +227,7 @@ export const SettingsPage: React.FC = () => {
 
             <div className="pt-2 flex items-center justify-between">
               <a
-                href="http://127.0.0.1:8000/docs"
+                href={`${apiBaseUrl}/docs`}
                 target="_blank"
                 rel="noreferrer"
                 className="text-xs text-amber-700 hover:text-amber-900 hover:underline flex items-center gap-1 font-medium"
@@ -212,7 +237,7 @@ export const SettingsPage: React.FC = () => {
               </a>
 
               <a
-                href="http://127.0.0.1:8000/openapi.json"
+                href={`${apiBaseUrl}/openapi.json`}
                 target="_blank"
                 rel="noreferrer"
                 className="text-xs text-[#5e4b75] hover:text-[#1a082e] font-medium flex items-center gap-1 font-mono"

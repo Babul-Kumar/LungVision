@@ -19,6 +19,7 @@ interface HistoryState {
   isPersistent: boolean;
   restoredItem: HistoryItem | null;
   addHistoryItem: (item: Omit<HistoryItem, 'id' | 'timestamp'>) => void;
+  removeHistoryItem: (id: string) => void;
   clearHistory: () => void;
   setPersistence: (enabled: boolean) => void;
   setRestoredItem: (item: HistoryItem | null) => void;
@@ -132,6 +133,23 @@ export const useHistoryStore = create<HistoryState>((set, get) => ({
         }
       } catch {
         // Fallback if quota exceeded
+      }
+      return { history: updated };
+    });
+  },
+
+  removeHistoryItem: (id) => {
+    set((state) => {
+      const updated = state.history.filter((item) => item.id !== id);
+      try {
+        const payload = JSON.stringify(updated);
+        if (state.isPersistent) {
+          localStorage.setItem(STORAGE_KEY, payload);
+        } else {
+          sessionStorage.setItem(STORAGE_KEY, payload);
+        }
+      } catch {
+        // Ignored
       }
       return { history: updated };
     });

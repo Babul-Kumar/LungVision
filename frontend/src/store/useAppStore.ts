@@ -30,6 +30,8 @@ interface AppState {
 const SIDEBAR_PREF_KEY = 'lungvision_sidebar_collapsed';
 const MODE_PREF_KEY = 'lungvision_view_mode';
 
+let healthFetchInFlight: Promise<void> | null = null;
+
 const getInitialSidebarState = (): boolean => {
   try {
     return localStorage.getItem(SIDEBAR_PREF_KEY) === 'true';
@@ -77,23 +79,33 @@ export const useAppStore = create<AppState>((set, get) => ({
   },
 
   fetchHealth: async () => {
-    try {
-      const [h, r] = await Promise.all([
-        healthApi.getHealth().catch(() => null),
-        healthApi.getReady().catch(() => null),
-      ]);
-      set({
-        health: h,
-        readiness: r,
-        isBackendOnline: !!(h && h.status === 'healthy'),
-      });
-    } catch {
-      set({
-        health: null,
-        readiness: null,
-        isBackendOnline: false,
-      });
+    if (healthFetchInFlight) {
+      return healthFetchInFlight;
     }
+
+    healthFetchInFlight = (async () => {
+      try {
+        const [h, r] = await Promise.all([
+          healthApi.getHealth().catch(() => null),
+          healthApi.getReady().catch(() => null),
+        ]);
+        set({
+          health: h,
+          readiness: r,
+          isBackendOnline: !!(h && h.status === 'healthy'),
+        });
+      } catch {
+        set({
+          health: null,
+          readiness: null,
+          isBackendOnline: false,
+        });
+      } finally {
+        healthFetchInFlight = null;
+      }
+    })();
+
+    return healthFetchInFlight;
   },
 
   setActiveScanId: (id: string | null, provenance: ExaminationProvenance = 'NEW_EXAMINATION') =>

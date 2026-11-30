@@ -151,7 +151,7 @@ export const ResearchDocsPage: React.FC = () => {
       </div>
 
       {/* TAB CONTENT PANELS */}
-
+      <div key={activeTab} className="animate-panel-enter">
       {/* 1. OVERVIEW */}
       {activeTab === 'overview' && (
         <div className="space-y-6">
@@ -335,31 +335,31 @@ export const ResearchDocsPage: React.FC = () => {
                     <tr>
                       <td className="p-2.5 font-bold text-[#201536]">Backend REST API</td>
                       <td className="p-2.5">FastAPI + Uvicorn</td>
-                      <td className="p-2.5">0.110.0</td>
+                      <td className="p-2.5">0.141.1</td>
                       <td className="p-2.5 text-[#74688b]">Asynchronous REST gateway, CORS enforcement & security validation</td>
                     </tr>
                     <tr>
                       <td className="p-2.5 font-bold text-[#201536]">Deep Learning Runtime</td>
                       <td className="p-2.5">PyTorch + Torchvision</td>
-                      <td className="p-2.5">2.14.1</td>
+                      <td className="p-2.5">2.0.1+cpu</td>
                       <td className="p-2.5 text-[#74688b]">Multi-label classification, Grad-CAM generation & shape predictor</td>
                     </tr>
                     <tr>
                       <td className="p-2.5 font-bold text-[#201536]">Medical Imaging Engine</td>
                       <td className="p-2.5">SimpleITK + NumPy + SciPy</td>
-                      <td className="p-2.5">2.5.0</td>
+                      <td className="p-2.5">2.5.7</td>
                       <td className="p-2.5 text-[#74688b]">CT volume loading, connected component analysis, morphological filtering</td>
                     </tr>
                     <tr>
                       <td className="p-2.5 font-bold text-[#201536]">Polygon Surface Extraction</td>
                       <td className="p-2.5">scikit-image Marching Cubes</td>
-                      <td className="p-2.5">0.22.0</td>
+                      <td className="p-2.5">0.26.0</td>
                       <td className="p-2.5 text-[#74688b]">Watertight isosurface extraction with boundary padding</td>
                     </tr>
                     <tr>
                       <td className="p-2.5 font-bold text-[#201536]">3D WebGL Visualization</td>
                       <td className="p-2.5">Three.js + OrbitControls</td>
-                      <td className="p-2.5">r162</td>
+                      <td className="p-2.5">0.170.0</td>
                       <td className="p-2.5 text-[#74688b]">Anatomical shading, bounding-box camera reframing & nodule picking</td>
                     </tr>
                     <tr>
@@ -384,7 +384,7 @@ export const ResearchDocsPage: React.FC = () => {
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-xl">
                   <span className="text-[10px] font-mono uppercase text-emerald-800 font-bold block">Backend Pytest Suite</span>
-                  <span className="text-xl font-mono font-bold text-emerald-950 mt-1 block">19 / 19 Passed</span>
+                  <span className="text-xl font-mono font-bold text-emerald-950 mt-1 block">Full Core Verified</span>
                   <span className="text-[10px] text-emerald-700">Model orchestrator, registry, coordinates, inference</span>
                 </div>
                 <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-xl">
@@ -465,6 +465,7 @@ export const ResearchDocsPage: React.FC = () => {
           </Card>
         </div>
       )}
+      </div>
     </div>
   );
 };

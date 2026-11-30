@@ -7,31 +7,53 @@ import {
   UserCheck,
   Clock,
   Activity,
+  Search,
 } from 'lucide-react';
 import { useAppStore } from '@/store/useAppStore';
+import { preloadRoute } from '@/utils/routePrefetch';
+import { QuickCommandModal } from './QuickCommandModal';
+
+/**
+ * Isolated leaf component so 1-second clock ticks never re-render the parent Navbar tree.
+ */
+const LiveUtcClock: React.FC = () => {
+  const [timeString, setTimeString] = useState<string>(() =>
+    new Date().toUTCString().slice(17, 25) + ' UTC'
+  );
+
+  useEffect(() => {
+    const updateTime = () => {
+      setTimeString(new Date().toUTCString().slice(17, 25) + ' UTC');
+    };
+    const clockInterval = setInterval(updateTime, 1000);
+    return () => clearInterval(clockInterval);
+  }, []);
+
+  return <span className="tabular-nums">{timeString}</span>;
+};
 
 export const Navbar: React.FC = () => {
-  const { health, isBackendOnline, fetchHealth, userExperienceMode, setUserExperienceMode } =
-    useAppStore();
-  const [timeString, setTimeString] = useState<string>('');
+  const health = useAppStore((s) => s.health);
+  const isBackendOnline = useAppStore((s) => s.isBackendOnline);
+  const fetchHealth = useAppStore((s) => s.fetchHealth);
+  const userExperienceMode = useAppStore((s) => s.userExperienceMode);
+  const setUserExperienceMode = useAppStore((s) => s.setUserExperienceMode);
+  const [isQuickOpen, setIsQuickOpen] = useState(false);
 
   useEffect(() => {
     fetchHealth();
-    // Use faster polling (2.5s) while gateway is offline to rapidly connect on boot, then relax to 15s
-    const pollInterval = isBackendOnline ? 15000 : 2500;
-    const interval = setInterval(fetchHealth, pollInterval);
-    return () => clearInterval(interval);
-  }, [fetchHealth, isBackendOnline]);
+  }, [fetchHealth]);
 
-  // Live UTC Clock
+  // Global Ctrl+K / Cmd+K Quick Switcher shortcut
   useEffect(() => {
-    const updateTime = () => {
-      const now = new Date();
-      setTimeString(now.toUTCString().slice(17, 25) + ' UTC');
+    const handleGlobalKey = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setIsQuickOpen((prev) => !prev);
+      }
     };
-    updateTime();
-    const clockInterval = setInterval(updateTime, 1000);
-    return () => clearInterval(clockInterval);
+    window.addEventListener('keydown', handleGlobalKey);
+    return () => window.removeEventListener('keydown', handleGlobalKey);
   }, []);
 
   const togglePersonaMode = () => {
@@ -39,11 +61,16 @@ export const Navbar: React.FC = () => {
   };
 
   return (
-    <header className="h-16 border-b border-[#e2e8f0] bg-white/95 backdrop-blur-xl px-6 flex items-center justify-between sticky top-0 z-40 shadow-xs print:hidden">
+    <header className="h-16 border-b border-[#e2e8f0] bg-white/95 backdrop-blur-md px-4 sm:px-6 flex items-center justify-between sticky top-0 z-40 shadow-xs print:hidden">
       {/* Brand & Logo */}
       <div className="flex items-center gap-3">
-        <Link to="/" className="flex items-center gap-2.5 group">
-          <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-amber-500 via-amber-500 to-amber-600 flex items-center justify-center text-white font-bold shadow-md shadow-amber-500/20 group-hover:scale-105 group-hover:shadow-amber-500/30 transition-all">
+        <Link
+          to="/"
+          onMouseEnter={() => preloadRoute('/dashboard')}
+          onFocus={() => preloadRoute('/dashboard')}
+          className="flex items-center gap-2.5 group"
+        >
+          <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-amber-500 via-amber-500 to-amber-600 flex items-center justify-center text-white font-bold shadow-md shadow-amber-500/20 group-hover:scale-105 group-hover:shadow-amber-500/30 transition-all duration-150">
             LV
           </div>
           <div>
@@ -63,23 +90,44 @@ export const Navbar: React.FC = () => {
       {/* Middle: Live Workstation Clock */}
       <div className="hidden lg:flex items-center gap-2 bg-[#f8fafc] px-3 py-1 rounded-full border border-[#e2e8f0] text-[11px] font-mono text-[#1a082e]">
         <Clock className="w-3.5 h-3.5 text-amber-600" />
-        <span>{timeString || '00:00:00 UTC'}</span>
+        <LiveUtcClock />
         <span className="text-slate-300">|</span>
-        <span className="text-emerald-700 font-medium flex items-center gap-1">
-          <Activity className="w-3 h-3 text-emerald-600 animate-pulse" />
-          Station Synchronized
-        </span>
+        {isBackendOnline ? (
+          <span className="text-emerald-700 font-medium flex items-center gap-1">
+            <Activity className="w-3 h-3 text-emerald-600" />
+            Station Synchronized
+          </span>
+        ) : (
+          <span className="text-amber-800 font-medium flex items-center gap-1">
+            <Activity className="w-3 h-3 text-amber-600" />
+            Gateway Standby
+          </span>
+        )}
       </div>
 
-      {/* Right Controls: Persona Switcher, Health & Links */}
-      <div className="flex items-center gap-3 sm:gap-4">
+      {/* Right Controls: Quick Jump, Persona Switcher, Health & Links */}
+      <div className="flex items-center gap-2 sm:gap-3">
+        <button
+          type="button"
+          onClick={() => setIsQuickOpen(true)}
+          className="hidden sm:flex items-center gap-2 px-2.5 py-1.5 rounded-lg bg-[#f8fafc] hover:bg-slate-100 border border-[#e2e8f0] text-xs text-[#5e4b75] hover:text-[#1a082e] transition-colors"
+          title="Quick Jump & Actions (Ctrl+K)"
+        >
+          <Search className="w-3.5 h-3.5 text-amber-600" />
+          <span className="hidden md:inline">Quick Jump</span>
+          <kbd className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-white border border-[#e2e8f0] text-[#74688b]">
+            Ctrl+K
+          </kbd>
+        </button>
+
         {/* Experience Mode Toggle Button */}
         <button
+          type="button"
           onClick={togglePersonaMode}
-          className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-medium transition-all ${
+          className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-medium transition-all duration-150 active:scale-[0.98] ${
             userExperienceMode === 'doctor'
-              ? 'bg-amber-50 border-amber-300 text-amber-900 shadow-xs'
-              : 'bg-emerald-50 border-emerald-300 text-emerald-900'
+              ? 'bg-amber-50 border-amber-300 text-amber-900 shadow-xs hover:bg-amber-100/70'
+              : 'bg-emerald-50 border-emerald-300 text-emerald-900 hover:bg-emerald-100/70'
           }`}
           title="Toggle between Doctor/Researcher Technical Mode and Patient-Friendly Mode"
         >
@@ -97,13 +145,16 @@ export const Navbar: React.FC = () => {
         </button>
 
         {/* Backend Health Indicator */}
-        <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#f8fafc] border border-[#e2e8f0] text-xs">
+        <div
+          className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#f8fafc] border border-[#e2e8f0] text-xs"
+          title={isBackendOnline ? 'FastAPI gateway online' : 'FastAPI backend offline or unreachable'}
+        >
           <div
-            className={`w-2 h-2 rounded-full ${
+            className={`w-2 h-2 rounded-full transition-colors duration-300 ${
               isBackendOnline ? 'bg-emerald-500 animate-pulse' : 'bg-rose-500'
             }`}
           />
-          <span className="text-[#5e4b75] text-[11px] font-mono">
+          <span className="text-[#5e4b75] text-[11px] font-mono tabular-nums">
             {isBackendOnline ? (
               <span className="text-emerald-700 font-medium">API v{health?.version || '1.0.0'} Online</span>
             ) : (
@@ -115,6 +166,8 @@ export const Navbar: React.FC = () => {
         {/* Documentation Library Link */}
         <Link
           to="/docs"
+          onMouseEnter={() => preloadRoute('/docs')}
+          onFocus={() => preloadRoute('/docs')}
           className="flex items-center gap-1.5 text-xs text-[#74688b] hover:text-[#201536] transition-colors px-2.5 py-1.5 rounded-lg hover:bg-slate-100"
           title="Centralized Documentation Library"
         >
@@ -125,12 +178,17 @@ export const Navbar: React.FC = () => {
         {/* Settings Icon */}
         <Link
           to="/settings"
+          onMouseEnter={() => preloadRoute('/settings')}
+          onFocus={() => preloadRoute('/settings')}
           className="p-2 rounded-lg text-[#74688b] hover:text-[#201536] hover:bg-slate-100 transition-colors"
           title="System Settings"
+          aria-label="System Settings"
         >
           <SettingsIcon className="w-4 h-4" />
         </Link>
       </div>
+
+      <QuickCommandModal isOpen={isQuickOpen} onClose={() => setIsQuickOpen(false)} />
     </header>
   );
 };

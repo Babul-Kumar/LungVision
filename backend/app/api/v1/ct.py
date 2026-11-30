@@ -7,11 +7,16 @@ from backend.app.config import settings
 from backend.app.core.security import validate_ct_archive
 from backend.app.schemas.ct import (
     CTAnnotationsResponse,
+    CTDRRScreenRequest,
+    CTDRRScreenResponse,
+    CTHUProfileResponse,
     CTMeshQualityResponse,
     CTMeshResponse,
     CTMeasurementResponse,
     CTMetadataResponse,
     CTSliceResponse,
+    CTTrainingSampleRequest,
+    CTTrainingSampleResponse,
     CTUploadResponse,
     DRRProjectionResponse
 )
@@ -213,7 +218,12 @@ async def get_ct_drr(
     sdd_mm: float = Query(1800.0, ge=500.0, le=3000.0, description="Source-to-Detector Distance in mm"),
     sod_mm: float = Query(1450.0, ge=400.0, le=2500.0, description="Source-to-Object Distance in mm"),
     overlay_silhouette: bool = Query(False, description="Whether to overlay projected 2D lung boundary silhouette"),
-    add_noise: bool = Query(False, description="Simulate Poisson quantum photon noise")
+    add_noise: bool = Query(False, description="Simulate Poisson quantum photon noise"),
+    rotation_deg: float = Query(0.0, ge=-25.0, le=25.0, description="Yaw angle in degrees around superior-inferior axis"),
+    tilt_deg: float = Query(0.0, ge=-20.0, le=20.0, description="Cranial-caudal pitch tilt angle in degrees"),
+    slab_thickness_pct: float = Query(100.0, ge=5.0, le=100.0, description="Integrated CT slab thickness percentage (100=full volume)"),
+    slab_center_pct: float = Query(50.0, ge=5.0, le=95.0, description="Center depth along projection axis (0-100%)"),
+    virtual_pathology: Optional[str] = Query(None, description="Optional research simulator preset: focal_consolidation, pleural_effusion, pneumothorax_apex"),
 ) -> DRRProjectionResponse:
     """Synthesizes a 2D radiograph directly from 3D CT volume attenuation line integrals."""
     volume = ct_service.get_volume(scan_id)
@@ -224,7 +234,72 @@ async def get_ct_drr(
         sdd_mm=sdd_mm,
         sod_mm=sod_mm,
         overlay_silhouette=overlay_silhouette,
-        add_noise=add_noise
+        add_noise=add_noise,
+        rotation_deg=rotation_deg,
+        tilt_deg=tilt_deg,
+        slab_thickness_pct=slab_thickness_pct,
+        slab_center_pct=slab_center_pct,
+        virtual_pathology=virtual_pathology,
+    )
+
+
+@router.get(
+    "/{scan_id}/hu-profile",
+    response_model=CTHUProfileResponse,
+    summary="Get Six-Zone Lung HU Density Profile",
+)
+async def get_ct_hu_profile(
+    scan_id: str,
+    virtual_pathology: Optional[str] = Query(None, description="Optional simulation preset to inspect expected HU shift"),
+) -> CTHUProfileResponse:
+    """Computes Upper/Middle/Lower Left & Right lung parenchymal HU density metrics."""
+    return await run_in_threadpool(ct_service.get_hu_profile, scan_id=scan_id, virtual_pathology=virtual_pathology)
+
+
+@router.post(
+    "/{scan_id}/drr/screen",
+    response_model=CTDRRScreenResponse,
+    summary="Screen Synthesized CT-DRR with Multi-Model Ensemble & 3D Grad-CAM Bridge",
+)
+async def screen_ct_drr(
+    scan_id: str,
+    payload: CTDRRScreenRequest,
+) -> CTDRRScreenResponse:
+    """Projects the 3D CT scan into a 2D radiograph, runs multi-model AI inference + Grad-CAM, and returns 3D-mappable heatmaps + regional HU stats."""
+    return await run_in_threadpool(
+        ct_service.screen_drr_with_ai,
+        scan_id=scan_id,
+        sdd_mm=payload.sdd_mm,
+        sod_mm=payload.sod_mm,
+        rotation_deg=payload.rotation_deg,
+        tilt_deg=payload.tilt_deg,
+        slab_thickness_pct=payload.slab_thickness_pct,
+        slab_center_pct=payload.slab_center_pct,
+        add_noise=payload.add_noise,
+        virtual_pathology=payload.virtual_pathology,
+        operating_point=payload.operating_point,
+        cam_target_disease=payload.cam_target_disease,
+    )
+
+
+@router.post(
+    "/{scan_id}/training-sample",
+    response_model=CTTrainingSampleResponse,
+    summary="Generate Paired 2D/3D ML Training Sample Bundle from CT",
+)
+async def generate_ct_training_sample(
+    scan_id: str,
+    payload: CTTrainingSampleRequest,
+) -> CTTrainingSampleResponse:
+    """Exports rotated paired PA/LL DRRs, segmentation masks, projected LUNA16/lesion targets, and 3D volumetry/HU labels."""
+    volume = ct_service.get_volume(scan_id)
+    return await run_in_threadpool(
+        drr_service.generate_training_bundle,
+        volume=volume,
+        rotation_deg=payload.rotation_deg,
+        tilt_deg=payload.tilt_deg,
+        add_noise=payload.add_noise,
+        virtual_pathology=payload.virtual_pathology,
     )
 
 

@@ -246,16 +246,23 @@ class ModelOrchestrator:
                 logger.warning(f"Error ensuring models loaded in model_loader: {e}")
 
             # 2. Execute Multi-Label Pathology Classifiers
+            # Default orchestration operating point uses balanced_clinical_screening so
+            # extreme-imbalance F1 cutoffs do not drop true positive findings across models.
+            requested_op = operating_point or "balanced_clinical_screening"
             for m_id, d_name, arch, params in multilabel_targets:
                 t0 = time.perf_counter()
                 meta_info = MODEL_VALIDATION_METADATA.get(m_id, {})
                 try:
                     cfg = resolve_model_configuration(m_id)
-                    model_op = (
-                        operating_point
-                        if (operating_point and operating_point in cfg.supported_operating_points)
-                        else cfg.default_operating_point
-                    )
+                    if requested_op in cfg.supported_operating_points:
+                        model_op = requested_op
+                    elif (
+                        requested_op == "operating_point_B_balanced_youden"
+                        and "balanced_clinical_screening" in cfg.supported_operating_points
+                    ):
+                        model_op = "balanced_clinical_screening"
+                    else:
+                        model_op = cfg.default_operating_point
 
                     # Run forward pass cleanly without CAM first; CAM generated post-consensus for unified target
                     res = xray_service.predict_multilabel(
@@ -440,6 +447,7 @@ class ModelOrchestrator:
                                 "model_id": m_id,
                                 "target_layer": cam_res.get("target_layer"),
                                 "limitation_notice": cam_res.get("limitation_notice"),
+                                "heatmap_grid": cam_res.get("heatmap_grid"),
                                 "overlay_base64": cam_res["overlay_base64"],
                                 "heatmap_base64": cam_res["heatmap_base64"],
                             }
@@ -481,7 +489,7 @@ class ModelOrchestrator:
         provenance = {
             "request_id": request_id,
             "image_source": image_source or "unknown",
-            "requested_operating_point": operating_point or "model_default",
+            "requested_operating_point": operating_point or "balanced_clinical_screening",
             "screening_decision_source": summary.screening_decision_source,
             "screening_decision_basis": summary.screening_decision_basis,
             "explanation_catalog_version": CATALOG_VERSION,

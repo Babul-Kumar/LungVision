@@ -3,7 +3,6 @@ import { NavLink, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   LayoutDashboard,
   Scan,
-  SplitSquareVertical,
   Box,
   BookOpen,
   History,
@@ -12,15 +11,15 @@ import {
   ChevronRight,
 } from 'lucide-react';
 import { useAppStore } from '@/store/useAppStore';
+import { preloadRoute } from '@/utils/routePrefetch';
 
 const NAV_ITEMS = [
   { path: '/dashboard', label: 'Dashboard', icon: LayoutDashboard, shortcut: '1' },
-  { path: '/xray', label: '2D X-Ray Analysis', icon: Scan, shortcut: '2' },
-  { path: '/dual-view', label: 'Dual-View CXR Lab', icon: SplitSquareVertical, shortcut: '3', badge: '3D SSM' },
-  { path: '/ct-explorer', label: '3D CT Explorer', icon: Box, shortcut: '4', badge: 'Volumetric' },
-  { path: '/research-docs', label: 'Research & Docs', icon: BookOpen, shortcut: '5', badge: 'Registry & Docs' },
-  { path: '/history', label: 'Session History', icon: History, shortcut: '6' },
-  { path: '/settings', label: 'Settings', icon: Settings, shortcut: '7' },
+  { path: '/xray', label: 'Chest X-Ray Studio', icon: Scan, shortcut: '2', badge: '2D + 3D' },
+  { path: '/ct-explorer', label: '3D CT Workstation', icon: Box, shortcut: '3', badge: 'Volumetric' },
+  { path: '/research-docs', label: 'Research & Docs', icon: BookOpen, shortcut: '4', badge: 'Registry & Docs' },
+  { path: '/history', label: 'Session History', icon: History, shortcut: '5' },
+  { path: '/settings', label: 'Settings', icon: Settings, shortcut: '6' },
 ];
 
 export const Sidebar: React.FC = () => {
@@ -30,7 +29,7 @@ export const Sidebar: React.FC = () => {
   const isForceCollapsed = searchParams.get('sidebar') === 'collapsed';
   const effectiveCollapsed = isForceCollapsed || sidebarCollapsed;
 
-  // Global keyboard shortcuts (Alt+1 through Alt+7 when not focusing inputs)
+  // Global keyboard shortcuts (Alt+1 through Alt+6 when not focusing inputs)
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement;
@@ -42,7 +41,7 @@ export const Sidebar: React.FC = () => {
         return;
       }
 
-      if (e.altKey && e.key >= '1' && e.key <= '7') {
+      if (e.altKey && e.key >= '1' && e.key <= '6') {
         e.preventDefault();
         const index = parseInt(e.key, 10) - 1;
         if (NAV_ITEMS[index]) {
@@ -57,7 +56,7 @@ export const Sidebar: React.FC = () => {
 
   return (
     <aside
-      className={`border-r border-[#e2e8f0] bg-white/95 backdrop-blur-xl p-3 flex flex-col justify-between shrink-0 hidden md:flex print:hidden shadow-xs transition-all duration-300 ease-in-out relative ${
+      className={`border-r border-[#e2e8f0] bg-white p-3 flex flex-col justify-between shrink-0 hidden md:flex print:hidden shadow-xs transition-[width] duration-200 ease-out relative ${
         effectiveCollapsed ? 'w-20' : 'w-64'
       }`}
       aria-label="Sidebar Navigation"
@@ -71,7 +70,7 @@ export const Sidebar: React.FC = () => {
                 Workstation
               </span>
               <span className="text-[10px] font-mono text-[#74688b] bg-slate-100 px-1.5 py-0.5 rounded border border-[#e2e8f0]">
-                Alt+1..7
+                Alt+1..6
               </span>
             </div>
           )}
@@ -97,9 +96,11 @@ export const Sidebar: React.FC = () => {
               <NavLink
                 key={item.path}
                 to={item.path}
+                onMouseEnter={() => preloadRoute(item.path)}
+                onFocus={() => preloadRoute(item.path)}
                 title={effectiveCollapsed ? `${item.label} (Alt+${item.shortcut})` : undefined}
                 className={({ isActive }) =>
-                  `flex items-center rounded-lg text-sm font-medium transition-all group relative ${
+                  `flex items-center rounded-lg text-sm font-medium transition-[background-color,color,border-color,box-shadow] duration-150 group relative ${
                     effectiveCollapsed ? 'justify-center p-3' : 'justify-between px-3.5 py-2.5'
                   } ${
                     isActive
@@ -108,19 +109,19 @@ export const Sidebar: React.FC = () => {
                   }`
                 }
               >
-                <div className="flex items-center gap-3">
+                <div className="flex items-center gap-3 min-w-0">
                   <Icon className="w-4 h-4 shrink-0 group-hover:text-amber-600 transition-colors" />
-                  {!effectiveCollapsed && <span>{item.label}</span>}
+                  {!effectiveCollapsed && <span className="truncate">{item.label}</span>}
                 </div>
 
                 {!effectiveCollapsed && (
-                  <div className="flex items-center gap-1.5">
+                  <div className="flex items-center gap-1.5 shrink-0">
                     {item.badge && (
                       <span className="text-[10px] font-mono font-medium px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 border border-amber-300">
                         {item.badge}
                       </span>
                     )}
-                    <span className="hidden group-hover:inline text-[9px] font-mono text-[#74688b] bg-slate-100 px-1 py-0.5 rounded border border-[#e2e8f0]">
+                    <span className="opacity-0 group-hover:opacity-100 transition-opacity duration-150 text-[9px] font-mono text-[#74688b] bg-slate-100 px-1 py-0.5 rounded border border-[#e2e8f0]">
                       {item.shortcut}
                     </span>
                   </div>
@@ -128,7 +129,7 @@ export const Sidebar: React.FC = () => {
 
                 {/* Hover Tooltip for Collapsed Mode */}
                 {effectiveCollapsed && (
-                  <div className="absolute left-full ml-3 px-2.5 py-1.5 bg-[#201536] text-white text-xs rounded-md shadow-lg whitespace-nowrap pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity z-50">
+                  <div className="absolute left-full ml-3 px-2.5 py-1.5 bg-[#201536] text-white text-xs rounded-md shadow-lg whitespace-nowrap pointer-events-none opacity-0 translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 transition-all duration-150 z-50">
                     <div className="font-medium">{item.label}</div>
                     <div className="text-[10px] text-amber-300 font-mono">Shortcut: Alt+{item.shortcut}</div>
                   </div>
@@ -146,13 +147,13 @@ export const Sidebar: React.FC = () => {
             <span className="font-semibold text-[#201536]">Model Runtime</span>
             <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
           </div>
-          <p className="text-[10px] font-mono text-amber-800 font-medium">PyTorch 2.14.1 · SimpleITK 2.5</p>
+          <p className="text-[10px] font-mono text-amber-800 font-medium">PyTorch 2.0.1 · SimpleITK 2.5</p>
           <p className="mt-1 text-[10px] text-[#74688b] leading-tight">
             5 Locked Checkpoints: MSD121, Phase 10A, NIH D121, 2x ResNet18, 3D SSM (20 Modes)
           </p>
         </div>
       ) : (
-        <div className="flex justify-center p-2 rounded-lg bg-[#f8fafc] border border-[#e2e8f0]" title="Runtime: PyTorch 2.14.1 · SimpleITK 2.5">
+        <div className="flex justify-center p-2 rounded-lg bg-[#f8fafc] border border-[#e2e8f0]" title="Runtime: PyTorch 2.0.1 · SimpleITK 2.5">
           <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
         </div>
       )}

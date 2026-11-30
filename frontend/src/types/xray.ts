@@ -88,6 +88,11 @@ export interface XRayPredictionResponse {
   };
   gradcam?: {
     disease?: string;
+    target_idx?: number;
+    model_id?: string;
+    target_layer?: string;
+    limitation_notice?: string;
+    heatmap_grid?: number[][];
     overlay_base64?: string;
     heatmap_base64?: string;
   };
@@ -192,6 +197,7 @@ export interface OrchestratedModelResult {
   gradcam?: {
     overlay_base64?: string;
     heatmap_base64?: string;
+    heatmap_grid?: number[][];
     target_idx?: number;
     disease?: string;
     model_id?: string;

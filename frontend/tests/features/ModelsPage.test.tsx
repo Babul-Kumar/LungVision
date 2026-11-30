@@ -10,6 +10,22 @@ vi.mock('@/services/api/modelApi', () => ({
   },
 }));
 
+vi.mock('@/services/api/healthApi', () => ({
+  healthApi: {
+    getHealth: vi.fn().mockResolvedValue({ status: 'healthy', version: '1.0.0', timestamp: '2026-01-01' }),
+    getReady: vi.fn().mockResolvedValue({
+      status: 'ready',
+      device: 'cpu',
+      models_loaded: {
+        densenet121_6disease: true,
+        resnet18_original: true,
+        resnet18_augmented: true,
+      },
+      timestamp: '2026-01-01',
+    }),
+  },
+}));
+
 describe('ModelsPage Feature', () => {
   it('renders model list and specifications', async () => {
     vi.mocked(modelApi.listModels).mockResolvedValueOnce({

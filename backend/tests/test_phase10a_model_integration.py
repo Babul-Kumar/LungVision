@@ -32,6 +32,7 @@ from backend.app.models.multiscale_densenet import (
 from backend.app.inference.calibration import (
     OperatingPoint,
     PHASE7_F1_OPTIMAL_THRESHOLDS,
+    PHASE10A_F1_OPTIMAL_THRESHOLDS,
     calibration_manager
 )
 from backend.app.inference.prediction_engine import prediction_engine
@@ -170,7 +171,7 @@ def test_prediction_engine_phase10a_inference():
     for disease in DISEASE_LABELS:
         item = res["findings"][disease]
         assert 0.0 <= item["probability"] <= 1.0
-        assert item["threshold"] == PHASE7_F1_OPTIMAL_THRESHOLDS[disease]
+        assert item["threshold"] == PHASE10A_F1_OPTIMAL_THRESHOLDS[disease]
         assert item["is_positive"] == (item["probability"] >= item["threshold"])
         assert item["confidence_level"] in [c.value for c in ConfidenceLevel]
 

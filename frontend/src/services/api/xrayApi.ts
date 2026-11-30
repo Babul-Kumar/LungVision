@@ -52,12 +52,14 @@ export const xrayApi = {
     file: File,
     modelId: string = 'lungvision_phase7_msd121_224_direct',
     operatingPoint?: string,
-    imageSource: string = 'unknown'
+    imageSource: string = 'unknown',
+    generateCam: boolean = false
   ): Promise<XRayPredictionResponse> => {
     const formData = new FormData();
     formData.append('file', file);
     formData.append('model_id', modelId);
     formData.append('image_source', imageSource);
+    formData.append('generate_cam', generateCam ? 'true' : 'false');
     if (operatingPoint) {
       formData.append('operating_point', operatingPoint);
     }

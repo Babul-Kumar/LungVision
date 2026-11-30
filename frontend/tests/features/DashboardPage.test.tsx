@@ -2,14 +2,7 @@ import { render, screen, waitFor } from '@testing-library/react';
 import { describe, it, expect, vi } from 'vitest';
 import { DashboardPage } from '@/features/dashboard/DashboardPage';
 import { BrowserRouter } from 'react-router-dom';
-import { modelApi } from '@/services/api/modelApi';
 import { healthApi } from '@/services/api/healthApi';
-
-vi.mock('@/services/api/modelApi', () => ({
-  modelApi: {
-    listModels: vi.fn(),
-  },
-}));
 
 vi.mock('@/services/api/healthApi', () => ({
   healthApi: {
@@ -19,7 +12,7 @@ vi.mock('@/services/api/healthApi', () => ({
 }));
 
 describe('DashboardPage Feature', () => {
-  it('renders station title, quick action cards, and model inventory', async () => {
+  it('renders station title, examination cards, and gateway readiness', async () => {
     vi.mocked(healthApi.getHealth).mockResolvedValueOnce({
       status: 'healthy',
       version: '1.0.0',
@@ -35,29 +28,6 @@ describe('DashboardPage Feature', () => {
       },
       timestamp: new Date().toISOString(),
     });
-    vi.mocked(modelApi.listModels).mockResolvedValueOnce({
-      success: true,
-      total_models: 1,
-      models: [
-        {
-          id: 'densenet121_nih_6disease',
-          name: 'DenseNet121 NIH 6-Disease Multi-Label Classifier',
-          architecture: 'DenseNet121',
-          task: 'Multi-label chest X-ray disease classification',
-          checkpoint_path: '/checkpoints/densenet121.pt',
-          labels: ['Cardiomegaly', 'Edema', 'Consolidation', 'Pneumonia', 'Atelectasis', 'Pneumothorax'],
-          status: 'production_frozen',
-          metrics: {
-            training_dataset: 'NIH ChestX-ray14',
-            parameters: 7000000,
-            macro_val_auc: 0.820582,
-          },
-          calibration: {
-            Cardiomegaly: 0.950195,
-          },
-        },
-      ],
-    });
 
     render(
       <BrowserRouter future={{ v7_relativeSplatPath: true, v7_startTransition: true }}>
@@ -66,14 +36,16 @@ describe('DashboardPage Feature', () => {
     );
 
     expect(screen.getByText('Thoracic Intelligence Station')).toBeInTheDocument();
-    expect(screen.getByText('2D X-Ray Screening')).toBeInTheDocument();
-    expect(screen.getByText('3D CT Explorer')).toBeInTheDocument();
-    expect(screen.getByText('Research Benchmarks')).toBeInTheDocument();
+    expect(screen.getByText('Chest X-Ray Studio')).toBeInTheDocument();
+    expect(screen.getByText('3D CT Workstation')).toBeInTheDocument();
+    expect(screen.getByText('Research & Documentation')).toBeInTheDocument();
+    expect(screen.queryByText('Dual-View CXR Reconstruction')).not.toBeInTheDocument();
+    expect(screen.getByText('No previous examinations')).toBeInTheDocument();
+    expect(screen.getByText('Explicit Demonstration Mode')).toBeInTheDocument();
 
     await waitFor(() => {
-      expect(screen.getByText('DenseNet121 NIH 6-Disease Multi-Label Classifier')).toBeInTheDocument();
-      expect(screen.getByText('6 Classes')).toBeInTheDocument();
-      expect(screen.getByText('7.00M')).toBeInTheDocument();
+      expect(screen.getByText('Gateway Connected')).toBeInTheDocument();
+      expect(screen.getByText('cpu')).toBeInTheDocument();
     });
   });
 });

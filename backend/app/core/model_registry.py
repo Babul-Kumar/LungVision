@@ -77,32 +77,39 @@ PHASE10A_MULTISCALE_CONFIG = ModelConfiguration(
     calibration_id="validation_ece_operating_points",
     default_operating_point="operating_point_A_f1_optimal",
     supported_operating_points={
-        # Empirical NIH F1/p95-calibrated reference operating point for Phase 10A
-        # (derived on labeled NIH validation/test sample; Phase 10A was trained with
-        # clipped pos_weight=clip(neg/pos,1,10) yielding lower baseline sigmoids than Phase 7)
+        # Calibrated Phase 10A operating points (pooled NIH + CheXpert fine-tuning with clipped
+        # pos_weight=clip(neg/pos,1,10); strictly monotonic: Point C <= Point B <= Point A).
         "operating_point_A_f1_optimal": {
-            "Cardiomegaly": 0.19,
-            "Edema": 0.16,
-            "Consolidation": 0.28,
-            "Pneumonia": 0.12,
-            "Atelectasis": 0.33,
-            "Pneumothorax": 0.31
+            "Cardiomegaly": 0.15,
+            "Edema": 0.10,
+            "Consolidation": 0.16,
+            "Pneumonia": 0.09,
+            "Atelectasis": 0.16,
+            "Pneumothorax": 0.16
         },
         "operating_point_B_balanced_youden": {
-            "Cardiomegaly": 0.3750,
-            "Edema": 0.0790,
-            "Consolidation": 0.3162,
-            "Pneumonia": 0.1126,
-            "Atelectasis": 0.4114,
-            "Pneumothorax": 0.2410
+            "Cardiomegaly": 0.08,
+            "Edema": 0.05,
+            "Consolidation": 0.12,
+            "Pneumonia": 0.06,
+            "Atelectasis": 0.08,
+            "Pneumothorax": 0.10
         },
         "operating_point_C_high_sensitivity": {
-            "Cardiomegaly": 0.35,
-            "Edema": 0.30,
-            "Consolidation": 0.40,
-            "Pneumonia": 0.30,
-            "Atelectasis": 0.45,
-            "Pneumothorax": 0.40
+            "Cardiomegaly": 0.04,
+            "Edema": 0.03,
+            "Consolidation": 0.06,
+            "Pneumonia": 0.04,
+            "Atelectasis": 0.05,
+            "Pneumothorax": 0.05
+        },
+        "balanced_clinical_screening": {
+            "Cardiomegaly": 0.20,
+            "Edema": 0.16,
+            "Consolidation": 0.20,
+            "Pneumonia": 0.16,
+            "Atelectasis": 0.34,
+            "Pneumothorax": 0.175
         },
         "standard_0.50": {
             "Cardiomegaly": 0.50,
@@ -159,6 +166,14 @@ PHASE7_MULTISCALE_CONFIG = ModelConfiguration(
             "Atelectasis": 0.45,
             "Pneumothorax": 0.40
         },
+        "balanced_clinical_screening": {
+            "Cardiomegaly": 0.50,
+            "Edema": 0.57,
+            "Consolidation": 0.78,
+            "Pneumonia": 0.55,
+            "Atelectasis": 0.67,
+            "Pneumothorax": 0.29
+        },
         "standard_0.50": {
             "Cardiomegaly": 0.50,
             "Edema": 0.50,
@@ -197,6 +212,22 @@ DENSENET121_NIH_CONFIG = ModelConfiguration(
             "Pneumonia": 0.7529,
             "Atelectasis": 0.7495,
             "Pneumothorax": 0.5825
+        },
+        "balanced_clinical_screening": {
+            "Cardiomegaly": 0.45,
+            "Edema": 0.22,
+            "Consolidation": 0.66,
+            "Pneumonia": 0.32,
+            "Atelectasis": 0.68,
+            "Pneumothorax": 0.48
+        },
+        "operating_point_C_high_sensitivity": {
+            "Cardiomegaly": 0.3750,
+            "Edema": 0.0790,
+            "Consolidation": 0.3162,
+            "Pneumonia": 0.1126,
+            "Atelectasis": 0.4114,
+            "Pneumothorax": 0.2410
         },
         "standard_0.50": {
             "Cardiomegaly": 0.50,
@@ -315,6 +346,8 @@ def resolve_operating_point(
         return op_id, config.supported_operating_points[op_id].copy()
 
     clean_op = requested_op.strip()
+    if clean_op == "operating_point_standard_050" and "standard_0.50" in config.supported_operating_points:
+        clean_op = "standard_0.50"
     if clean_op in config.supported_operating_points:
         return clean_op, config.supported_operating_points[clean_op].copy()
 

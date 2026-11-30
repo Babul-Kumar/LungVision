@@ -1,6 +1,6 @@
 import { render, screen, waitFor, fireEvent } from '@testing-library/react';
 import { describe, it, expect, vi } from 'vitest';
-import { BrowserRouter } from 'react-router-dom';
+import { MemoryRouter } from 'react-router-dom';
 import { CTExplorerPage } from '@/features/ct/CTExplorerPage';
 import { ctApi } from '@/services/api/ctApi';
 
@@ -147,22 +147,26 @@ describe('CTExplorerPage Feature', () => {
     disclaimer: 'Research only',
   };
 
-  it('renders CT Explorer page and displays quantitative volumetry without throwing', async () => {
+  it('renders CT Explorer empty state and loads demo quantitative volumetry via Try Demo', async () => {
     vi.mocked(ctApi.getMetadata).mockResolvedValueOnce(mockMetadata);
     vi.mocked(ctApi.getMeasurements).mockResolvedValueOnce(mockMeasurements);
     vi.mocked(ctApi.getMeshQuality).mockResolvedValueOnce(mockMeshQuality);
     vi.mocked(ctApi.getAnnotations).mockResolvedValueOnce(mockAnnotations);
 
     render(
-      <BrowserRouter future={{ v7_relativeSplatPath: true, v7_startTransition: true }}>
+      <MemoryRouter initialEntries={['/ct-explorer']} future={{ v7_relativeSplatPath: true, v7_startTransition: true }}>
         <CTExplorerPage />
-      </BrowserRouter>
+      </MemoryRouter>
     );
 
     expect(screen.getByText('3D Computed Tomography Explorer')).toBeInTheDocument();
-    expect(screen.getByText('Quantitative Lung Volumetry')).toBeInTheDocument();
+    expect(screen.getByText(/Upload a CT volume to begin exploring its anatomy/i)).toBeInTheDocument();
+
+    // Trigger explicit demo load
+    fireEvent.click(screen.getAllByRole('button', { name: /Try Demo/i })[0]);
 
     await waitFor(() => {
+      expect(screen.getByText('Quantitative Lung Volumetry')).toBeInTheDocument();
       expect(screen.getByText('129.0 mL')).toBeInTheDocument(); // total lung volume
       expect(screen.getByText('61.5 mL')).toBeInTheDocument();  // left lung
       expect(screen.getByText('67.4 mL')).toBeInTheDocument();  // right lung
@@ -185,9 +189,9 @@ describe('CTExplorerPage Feature', () => {
     vi.mocked(ctApi.getAnnotations).mockResolvedValueOnce(mockAnnotations);
 
     render(
-      <BrowserRouter future={{ v7_relativeSplatPath: true, v7_startTransition: true }}>
+      <MemoryRouter initialEntries={['/ct-explorer?demo=true']} future={{ v7_relativeSplatPath: true, v7_startTransition: true }}>
         <CTExplorerPage />
-      </BrowserRouter>
+      </MemoryRouter>
     );
 
     await waitFor(() => {
@@ -216,13 +220,13 @@ describe('CTExplorerPage Feature', () => {
     });
 
     render(
-      <BrowserRouter future={{ v7_relativeSplatPath: true, v7_startTransition: true }}>
+      <MemoryRouter initialEntries={['/ct-explorer?demo=true']} future={{ v7_relativeSplatPath: true, v7_startTransition: true }}>
         <CTExplorerPage />
-      </BrowserRouter>
+      </MemoryRouter>
     );
 
     await waitFor(() => {
-      expect(screen.getByText('3D Computed Tomography Explorer')).toBeInTheDocument();
+      expect(screen.getByText('Quantitative Lung Volumetry')).toBeInTheDocument();
     });
 
     // Click on Tab 2: Orthogonal Slicer (MPR)
@@ -268,13 +272,13 @@ describe('CTExplorerPage Feature', () => {
     vi.mocked(ctApi.getDRR).mockResolvedValue(mockDRR);
 
     render(
-      <BrowserRouter future={{ v7_relativeSplatPath: true, v7_startTransition: true }}>
+      <MemoryRouter initialEntries={['/ct-explorer?demo=true']} future={{ v7_relativeSplatPath: true, v7_startTransition: true }}>
         <CTExplorerPage />
-      </BrowserRouter>
+      </MemoryRouter>
     );
 
     await waitFor(() => {
-      expect(screen.getByText('3D Computed Tomography Explorer')).toBeInTheDocument();
+      expect(screen.getByText('Quantitative Lung Volumetry')).toBeInTheDocument();
     });
 
     // Click on Tab 4: DRR Synthesis & 3D Bridge
@@ -285,7 +289,7 @@ describe('CTExplorerPage Feature', () => {
     await waitFor(() => {
       expect(screen.getByText('CT-to-DRR Radiographic Synthesis & Dual-View 3D Bridge')).toBeInTheDocument();
       expect(screen.getByText('Synthesized Frontal (PA) Radiograph')).toBeInTheDocument();
-      expect(screen.getByText('Export to Dual-View Lab')).toBeInTheDocument();
+      expect(screen.getByText('Open in X-Ray & 3D Studio')).toBeInTheDocument();
       expect(screen.getByText('Save Radiograph')).toBeInTheDocument();
       expect(screen.getByText('1.241×')).toBeInTheDocument();
       expect(screen.getByText('Quantum Photon Poisson Noise')).toBeInTheDocument();
@@ -301,37 +305,82 @@ describe('CTExplorerPage Feature', () => {
     );
   });
 
-  it('renders and interacts with Tab 5: SSM Surface Model (Research) panel', async () => {
+  it('keeps CT Explorer strictly focused on volumetric CT tabs without duplicating Chest X-Ray SSM tab', async () => {
     vi.mocked(ctApi.getMetadata).mockResolvedValueOnce(mockMetadata);
     vi.mocked(ctApi.getMeasurements).mockResolvedValueOnce(mockMeasurements);
     vi.mocked(ctApi.getMeshQuality).mockResolvedValueOnce(mockMeshQuality);
     vi.mocked(ctApi.getAnnotations).mockResolvedValueOnce(mockAnnotations);
 
     render(
-      <BrowserRouter future={{ v7_relativeSplatPath: true, v7_startTransition: true }}>
+      <MemoryRouter initialEntries={['/ct-explorer?demo=true']} future={{ v7_relativeSplatPath: true, v7_startTransition: true }}>
         <CTExplorerPage />
-      </BrowserRouter>
+      </MemoryRouter>
     );
 
     await waitFor(() => {
       expect(screen.getByText('3D Computed Tomography Explorer')).toBeInTheDocument();
     });
 
-    // Click on Tab 5: SSM Surface Model (Research)
-    const ssmTab = screen.getByText('SSM Surface Model (Research)');
-    fireEvent.click(ssmTab);
+    expect(screen.getByText('3D Mesh & Volumetry')).toBeInTheDocument();
+    expect(screen.getByText('Multi-Planar Reconstruction (MPR)')).toBeInTheDocument();
+    expect(screen.getByText(/LUNA16 Nodule Registry/i)).toBeInTheDocument();
+    expect(screen.getByText('DRR Synthesis & 3D Bridge')).toBeInTheDocument();
+    expect(screen.queryByText('SSM Surface Model (Research)')).not.toBeInTheDocument();
+  });
 
-    // Verify SSM panel renders disclaimer, 3D viewport, and mode deformation controls
+  it('hides technical scan specs and metric jargon behind user-friendly guide toggles until clicked', async () => {
+    vi.mocked(ctApi.getMetadata).mockResolvedValueOnce(mockMetadata);
+    vi.mocked(ctApi.getMeasurements).mockResolvedValueOnce(mockMeasurements);
+    vi.mocked(ctApi.getMeshQuality).mockResolvedValueOnce(mockMeshQuality);
+    vi.mocked(ctApi.getAnnotations).mockResolvedValueOnce(mockAnnotations);
+
+    render(
+      <MemoryRouter initialEntries={['/ct-explorer?demo=true']} future={{ v7_relativeSplatPath: true, v7_startTransition: true }}>
+        <CTExplorerPage />
+      </MemoryRouter>
+    );
+
     await waitFor(() => {
-      expect(screen.getByText('Statistical Shape Model Estimate — Research Only')).toBeInTheDocument();
-      expect(screen.getByText('Not a Diagnostic CT')).toBeInTheDocument();
-      expect(screen.getByText('Interactive 3D SSM Surface Deformation')).toBeInTheDocument();
-      expect(screen.getByText('Mode 1: Global Inspiratory Expansion')).toBeInTheDocument();
-      expect(screen.getByText('Mode 2: Thoracic Aspect Ratio')).toBeInTheDocument();
-      expect(screen.getByText('Continuous Organ Volumetry')).toBeInTheDocument();
-      expect(screen.getByText('Eigenspace Generalization Quality')).toBeInTheDocument();
-      expect(screen.getByText('Download Deformed OBJ Mesh')).toBeInTheDocument();
+      expect(screen.getByText('Quantitative Lung Volumetry')).toBeInTheDocument();
     });
+
+    // Technical voxel dimensions remain collapsed initially
+    expect(screen.queryByText('128 × 128 × 64')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByText('Scan Specs'));
+    expect(screen.getByText('128 × 128 × 64')).toBeInTheDocument();
+
+    // Plain-English explanation opens smoothly when clicked
+    expect(screen.queryByText(/Volumes reflect physical segmented space/i)).not.toBeInTheDocument();
+    fireEvent.click(screen.getByText('How to read'));
+    expect(screen.getByText(/Volumes reflect physical segmented space/i)).toBeInTheDocument();
+
+    // Verify progressive disclosure in DRR Beam Geometry accordion
+    vi.mocked(ctApi.getDRR).mockResolvedValueOnce({
+      success: true,
+      scan_id: 'demo_thoracic_scan',
+      view: 'frontal',
+      view_name: 'Frontal (PA)',
+      image_base64: 'data:image/png;base64,AAA=',
+      dimensions: { width: 128, height: 64 },
+      physical_fov_mm: { width_mm: 300, height_mm: 350 },
+      geometry: {
+        sdd_mm: 1800,
+        sod_mm: 1450,
+        magnification_factor: 1.241,
+        axis_integrated: 'Y',
+        detector_pixel_pitch_mm: 0.74,
+      },
+      attenuation_stats: { min_line_integral: 0, max_line_integral: 3.1, mean_line_integral: 1.2 },
+      computation_latency_ms: 12.0,
+    });
+    fireEvent.click(screen.getByText('DRR Synthesis & 3D Bridge'));
+    await waitFor(() => {
+      expect(ctApi.getDRR).toHaveBeenCalled();
+      expect(screen.getByText('Synthesized Frontal (PA) Radiograph')).toBeInTheDocument();
+    });
+    expect(screen.queryByText('Source-to-Detector (SDD)')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByText(/Beam Distance & Magnification/i));
+    expect(screen.getByText('Source-to-Detector (SDD)')).toBeInTheDocument();
   });
 });
 

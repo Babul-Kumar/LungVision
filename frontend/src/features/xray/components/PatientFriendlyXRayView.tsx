@@ -62,7 +62,7 @@ export const PatientFriendlyXRayView: React.FC<PatientFriendlyXRayViewProps> = (
     const hasFlagged = summary.flagged_conditions_count > 0;
 
     return (
-      <div className="space-y-5 animate-in fade-in duration-300">
+      <div className="space-y-5 animate-panel-enter">
         {/* Banner: Analysis Completed Summary */}
         <div
           className={`p-5 rounded-2xl border ${
@@ -325,7 +325,7 @@ export const PatientFriendlyXRayView: React.FC<PatientFriendlyXRayViewProps> = (
   if (activeModelType === 'binary' && binaryResult) {
     const isAbnormal = binaryResult.prediction.classification === 'Abnormal';
     return (
-      <div className="space-y-5 animate-in fade-in duration-300">
+      <div className="space-y-5 animate-panel-enter">
         <div
           className={`p-5 rounded-2xl border ${
             isAbnormal ? 'bg-amber-50/80 border-amber-300 shadow-xs' : 'bg-white border-[#e2e8f0] shadow-xs'

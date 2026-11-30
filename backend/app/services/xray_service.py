@@ -152,8 +152,8 @@ class XRayService:
             thresholds_map: Dict[str, float] = {}
             predicted_labels_map: Dict[str, bool] = {}
 
-            # Apply validated per-class temperature scaling
-            cal_scaled_map = apply_temperature_scaling(raw_logits_map)
+            # Apply model-scoped per-class temperature scaling (Phase 7 validated temps only)
+            cal_scaled_map = apply_temperature_scaling(raw_logits_map, model_id=config.canonical_id)
 
             for disease in config.class_names:
                 detail = res["findings"].get(disease, {})
@@ -241,6 +241,8 @@ class XRayService:
             )
 
         # 3. Route to DenseNet121 NIH Baseline
+        from backend.app.inference.calibration import apply_platt_calibration
+
         t_prep_start = time.perf_counter()
         input_tensor = preprocessor.preprocess_bytes(image_bytes)
         input_tensor = input_tensor.to(model_loader.device)
@@ -263,23 +265,25 @@ class XRayService:
         highest_disease = config.class_names[0]
         highest_prob = -1.0
 
-        raw_logits_map = {}
+        raw_logits_map = {
+            disease: float(logits_arr[idx]) for idx, disease in enumerate(config.class_names)
+        }
+        platt_cal_map = apply_platt_calibration(raw_logits_map, model_id=config.canonical_id)
+        raw_logits_map = {k: round(v, 6) for k, v in raw_logits_map.items()}
         raw_probs_map = {}
         cal_probs_map = {}
         thresholds_map = {}
         predicted_labels_map = {}
 
         for idx, disease in enumerate(config.class_names):
-            l_val = float(logits_arr[idx])
             p_val = float(probs_arr[idx])
             thresh = float(profile.disease_thresholds.get(disease, active_thresholds.get(disease, DEFAULT_NIH_THRESHOLDS.get(disease, 0.50))))
             is_above = bool(p_val >= thresh)
             flag = is_above  # Mathematical cutoff flag
             status_str = ("POSITIVE" if is_above else "NEGATIVE") if profile.is_source_validated else "UNVALIDATED_THRESHOLD_REFERENCE"
 
-            raw_logits_map[disease] = round(l_val, 6)
             raw_probs_map[disease] = round(p_val, 6)
-            cal_probs_map[disease] = round(p_val, 6)
+            cal_probs_map[disease] = round(float(platt_cal_map.get(disease, p_val)), 6)
             thresholds_map[disease] = round(thresh, 6)
             predicted_labels_map[disease] = flag
 
@@ -328,6 +332,7 @@ class XRayService:
                 "model_id": cam_res.get("model_id", config.canonical_id),
                 "target_layer": cam_res.get("target_layer", "features.norm5"),
                 "limitation_notice": cam_res.get("limitation_notice"),
+                "heatmap_grid": cam_res.get("heatmap_grid"),
                 "overlay_base64": cam_res["overlay_base64"],
                 "heatmap_base64": cam_res["heatmap_base64"],
             }

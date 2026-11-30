@@ -160,6 +160,15 @@ export interface CTUploadResponse {
   message: string;
 }
 
+export interface ProjectedNoduleTarget {
+  nodule_id: string;
+  x_norm: number;
+  y_norm: number;
+  radius_norm: number;
+  diameter_mm: number;
+  depth_voxel?: number;
+}
+
 export interface DRRProjectionResponse {
   success: boolean;
   scan_id: string;
@@ -187,8 +196,100 @@ export interface DRRProjectionResponse {
     max_line_integral: number;
     mean_line_integral: number;
   };
+  rotation_deg?: number;
+  tilt_deg?: number;
+  slab_thickness_pct?: number;
+  slab_center_pct?: number;
+  virtual_pathology?: string | null;
+  projected_nodules?: ProjectedNoduleTarget[];
+  target_heatmap_grid?: number[][] | null;
   computation_latency_ms: number;
   disclaimer?: string;
+}
+
+export interface CTZoneHUStats {
+  zone_id: string;
+  label: string;
+  lung: 'left' | 'right' | string;
+  region: 'upper' | 'middle' | 'lower' | string;
+  voxel_count: number;
+  mean_hu: number;
+  std_hu: number;
+  p90_hu: number;
+  high_attenuation_pct: number;
+  emphysema_pct: number;
+}
+
+export interface CTHUProfileResponse {
+  success: boolean;
+  scan_id: string;
+  virtual_pathology?: string | null;
+  total_lung_voxels: number;
+  mean_lung_hu: number;
+  high_attenuation_pct: number;
+  emphysema_pct: number;
+  zones: CTZoneHUStats[];
+  disclaimer?: string;
+}
+
+export interface CTDRRScreenRequest {
+  sdd_mm?: number;
+  sod_mm?: number;
+  rotation_deg?: number;
+  tilt_deg?: number;
+  slab_thickness_pct?: number;
+  slab_center_pct?: number;
+  add_noise?: boolean;
+  virtual_pathology?: string | null;
+  operating_point?: string;
+  cam_target_disease?: string;
+}
+
+export interface CTDRRScreenResponse {
+  success: boolean;
+  scan_id: string;
+  drr: DRRProjectionResponse;
+  screening_status: string;
+  screening_headline: string;
+  screening_supporting_text: string;
+  evaluated_findings: Array<Record<string, any>>;
+  active_gradcam?: {
+    disease?: string;
+    model_id?: string;
+    target_layer?: string;
+    limitation_notice?: string;
+    heatmap_grid?: number[][];
+    overlay_base64?: string;
+    heatmap_base64?: string;
+  } | null;
+  model_gradcams: Record<string, Record<string, any>>;
+  consensus_matrix: Record<string, Record<string, any>>;
+  regional_hu?: CTHUProfileResponse | null;
+  total_latency_ms: number;
+  disclaimer?: string;
+}
+
+export interface CTTrainingSampleRequest {
+  rotation_deg?: number;
+  tilt_deg?: number;
+  add_noise?: boolean;
+  virtual_pathology?: string | null;
+}
+
+export interface CTTrainingSampleResponse {
+  success: boolean;
+  scan_id: string;
+  sample_id: string;
+  transform: Record<string, any>;
+  frontal_drr_base64: string;
+  lateral_drr_base64: string;
+  frontal_mask_base64?: string | null;
+  lateral_mask_base64?: string | null;
+  projected_nodules: ProjectedNoduleTarget[];
+  target_heatmap_grid: number[][];
+  volumetric_targets: Record<string, any>;
+  regional_hu_targets: CTZoneHUStats[];
+  generation_latency_ms: number;
 }
 
 

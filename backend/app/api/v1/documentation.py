@@ -269,9 +269,11 @@ def ask_documentation(payload: dict):
     Returns synthesized plain-English explanations with file-level citations.
     """
     from backend.app.services.documentation_rag import doc_rag_service
-    query = payload.get("query", "").strip()
+    raw_query = payload.get("query")
+    query = raw_query.strip() if isinstance(raw_query, str) else ""
     if not query:
         raise HTTPException(status_code=400, detail="Query cannot be empty.")
-    category = payload.get("category")
+    raw_category = payload.get("category")
+    category = raw_category if isinstance(raw_category, str) and raw_category.strip() else None
     return doc_rag_service.search_and_answer(query, category_filter=category)
 

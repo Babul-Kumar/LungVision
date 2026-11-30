@@ -606,5 +606,115 @@ class CTService:
             label_audit=metrics.get("label_audit", [])
         )
 
+    def get_hu_profile(
+        self,
+        scan_id: str,
+        virtual_pathology: Optional[str] = None,
+    ) -> Dict[str, Any]:
+        """Computes regional Hounsfield Unit distributions across 6 lung compartments."""
+        vol = self.get_volume(scan_id)
+        profile = mesh_service.compute_regional_hu_profile(vol, virtual_pathology=virtual_pathology)
+        return {
+            "success": True,
+            "scan_id": scan_id,
+            "virtual_pathology": virtual_pathology.strip().lower() if virtual_pathology else None,
+            **profile,
+        }
+
+    def screen_drr_with_ai(
+        self,
+        scan_id: str,
+        sdd_mm: float = 1800.0,
+        sod_mm: float = 1450.0,
+        rotation_deg: float = 0.0,
+        tilt_deg: float = 0.0,
+        slab_thickness_pct: float = 100.0,
+        slab_center_pct: float = 50.0,
+        add_noise: bool = False,
+        virtual_pathology: Optional[str] = None,
+        operating_point: Optional[str] = None,
+        cam_target_disease: Optional[str] = None,
+    ) -> Dict[str, Any]:
+        """Synthesizes a CT-derived Frontal DRR, screens it with the multi-model ensemble, and pairs 2D/3D Grad-CAM."""
+        import base64
+        import time
+        from backend.app.services.ct.drr_service import drr_service
+        from backend.app.services.model_orchestrator import model_orchestrator
+
+        t0 = time.perf_counter()
+        vol = self.get_volume(scan_id)
+        drr = drr_service.generate_drr(
+            volume=vol,
+            view="frontal",
+            sdd_mm=sdd_mm,
+            sod_mm=sod_mm,
+            overlay_silhouette=False,
+            add_noise=add_noise,
+            rotation_deg=rotation_deg,
+            tilt_deg=tilt_deg,
+            slab_thickness_pct=slab_thickness_pct,
+            slab_center_pct=slab_center_pct,
+            virtual_pathology=virtual_pathology,
+        )
+
+        b64_payload = drr["image_base64"].split(",", 1)[1] if "," in drr["image_base64"] else drr["image_base64"]
+        raw_png_bytes = base64.b64decode(b64_payload)
+
+        # Normalize detector projection to physical aspect ratio with min dim >= 256px
+        # so multi-slice isotropic/anisotropic CT subvolumes pass ImageQualityChecker cleanly
+        import io as _io
+        from PIL import Image as _Image
+        with _Image.open(_io.BytesIO(raw_png_bytes)) as _drr_img:
+            fov_w = max(float(drr["physical_fov_mm"].get("width_mm", _drr_img.width)), 1.0)
+            fov_h = max(float(drr["physical_fov_mm"].get("height_mm", _drr_img.height)), 1.0)
+            phys_aspect = fov_w / fov_h
+            base_h = max(256, int(round(256.0 / min(phys_aspect, 1.0)))) if phys_aspect < 1.0 else 256
+            target_w = max(256, int(round(base_h * phys_aspect)))
+            target_h = max(256, int(round(target_w / phys_aspect)))
+            resampled = _drr_img.convert("L").resize((target_w, target_h), _Image.Resampling.BILINEAR)
+            _buf = _io.BytesIO()
+            resampled.save(_buf, format="PNG")
+            screen_bytes = _buf.getvalue()
+
+        orch = model_orchestrator.orchestrate(
+            image_bytes=screen_bytes,
+            image_source="unknown",
+            operating_point=operating_point,
+            generate_cam=True,
+            cam_target_disease=cam_target_disease,
+        )
+
+        model_gradcams: Dict[str, Dict[str, Any]] = {}
+        active_gradcam: Optional[Dict[str, Any]] = None
+        for m_id in (
+            "lungvision_phase7_msd121_224_direct",
+            "lungvision_phase10a_msd121_224_direct",
+            "densenet121_nih_6disease",
+        ):
+            m_res = orch.model_results.get(m_id)
+            if m_res and m_res.gradcam:
+                model_gradcams[m_id] = m_res.gradcam
+                if active_gradcam is None:
+                    active_gradcam = m_res.gradcam
+
+        evaluated = [f.model_dump() for f in orch.evaluated_findings]
+        matrix_dict = {d: item.model_dump() for d, item in orch.consensus_matrix.items()}
+        hu_profile = self.get_hu_profile(scan_id, virtual_pathology=virtual_pathology)
+
+        return {
+            "success": True,
+            "scan_id": scan_id,
+            "drr": drr,
+            "screening_status": orch.screening_status,
+            "screening_headline": orch.screening_headline,
+            "screening_supporting_text": orch.screening_supporting_text,
+            "evaluated_findings": evaluated,
+            "active_gradcam": active_gradcam,
+            "model_gradcams": model_gradcams,
+            "consensus_matrix": matrix_dict,
+            "regional_hu": hu_profile,
+            "total_latency_ms": round((time.perf_counter() - t0) * 1000.0, 2),
+        }
+
 
 ct_service = CTService()

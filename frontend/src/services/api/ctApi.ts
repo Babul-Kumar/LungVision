@@ -1,10 +1,15 @@
 import { apiClient } from './client';
 import {
   CTAnnotationsResponse,
+  CTDRRScreenRequest,
+  CTDRRScreenResponse,
+  CTHUProfileResponse,
   CTMeasurementResponse,
   CTMeshQualityResponse,
   CTMetadataResponse,
   CTSliceResponse,
+  CTTrainingSampleRequest,
+  CTTrainingSampleResponse,
   CTUploadResponse,
   DRRProjectionResponse,
 } from '@/types/ct';
@@ -97,7 +102,12 @@ export const ctApi = {
     sdd_mm = 1800.0,
     sod_mm = 1450.0,
     overlay_silhouette = false,
-    add_noise = false
+    add_noise = false,
+    rotation_deg = 0.0,
+    tilt_deg = 0.0,
+    slab_thickness_pct = 100.0,
+    slab_center_pct = 50.0,
+    virtual_pathology?: string | null
   ): Promise<DRRProjectionResponse> => {
     const params = new URLSearchParams({
       view,
@@ -105,9 +115,45 @@ export const ctApi = {
       sod_mm: sod_mm.toString(),
       overlay_silhouette: overlay_silhouette.toString(),
       add_noise: add_noise.toString(),
+      rotation_deg: rotation_deg.toString(),
+      tilt_deg: tilt_deg.toString(),
+      slab_thickness_pct: slab_thickness_pct.toString(),
+      slab_center_pct: slab_center_pct.toString(),
     });
+    if (virtual_pathology) {
+      params.set('virtual_pathology', virtual_pathology);
+    }
 
     const res = await apiClient.get<DRRProjectionResponse>(`/api/v1/ct/${scanId}/drr?${params.toString()}`);
+    return res.data;
+  },
+
+  getHuProfile: async (
+    scanId: string,
+    virtual_pathology?: string | null
+  ): Promise<CTHUProfileResponse> => {
+    const params = new URLSearchParams();
+    if (virtual_pathology) params.set('virtual_pathology', virtual_pathology);
+    const qs = params.toString();
+    const res = await apiClient.get<CTHUProfileResponse>(
+      `/api/v1/ct/${scanId}/hu-profile${qs ? `?${qs}` : ''}`
+    );
+    return res.data;
+  },
+
+  screenDRRWithAI: async (
+    scanId: string,
+    payload: CTDRRScreenRequest
+  ): Promise<CTDRRScreenResponse> => {
+    const res = await apiClient.post<CTDRRScreenResponse>(`/api/v1/ct/${scanId}/drr/screen`, payload);
+    return res.data;
+  },
+
+  generateTrainingSample: async (
+    scanId: string,
+    payload: CTTrainingSampleRequest
+  ): Promise<CTTrainingSampleResponse> => {
+    const res = await apiClient.post<CTTrainingSampleResponse>(`/api/v1/ct/${scanId}/training-sample`, payload);
     return res.data;
   },
 

@@ -14,6 +14,8 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { docsApi, DocMetadata, DocDetailResponse, DocCategory, DocumentationAskResponse } from '@/services/api/docsApi';
+import { apiClient } from '@/services/api/client';
+import { useAppStore } from '@/store/useAppStore';
 import { Card } from '@/components/common/Card';
 import { Badge } from '@/components/common/Badge';
 import { Button } from '@/components/common/Button';
@@ -21,11 +23,13 @@ import { Button } from '@/components/common/Button';
 export const DocumentationPage: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const initialCategory = searchParams.get('category') || 'All';
+  const initialQuery = searchParams.get('query') || '';
+  const apiBaseUrl = (apiClient.defaults.baseURL || 'http://127.0.0.1:8000').replace(/\/+$/, '');
 
   const [categories, setCategories] = useState<DocCategory[]>([]);
   const [documents, setDocuments] = useState<DocMetadata[]>([]);
   const [selectedCategory, setSelectedCategory] = useState<string>(initialCategory);
-  const [searchQuery, setSearchQuery] = useState<string>('');
+  const [searchQuery, setSearchQuery] = useState<string>(initialQuery);
   const [loadingList, setLoadingList] = useState<boolean>(true);
   const [listError, setListError] = useState<string | null>(null);
 
@@ -36,10 +40,22 @@ export const DocumentationPage: React.FC = () => {
   const [copied, setCopied] = useState<boolean>(false);
 
   // RAG Intelligence State
-  const [ragQuery, setRagQuery] = useState<string>('');
+  const [ragQuery, setRagQuery] = useState<string>(initialQuery);
   const [ragLoading, setRagLoading] = useState<boolean>(false);
   const [ragResponse, setRagResponse] = useState<DocumentationAskResponse | null>(null);
   const [ragError, setRagError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const urlQuery = searchParams.get('query') || '';
+    const urlCategory = searchParams.get('category') || 'All';
+    if (urlQuery) {
+      setSearchQuery(urlQuery);
+      setRagQuery(urlQuery);
+    }
+    if (urlCategory) {
+      setSelectedCategory(urlCategory);
+    }
+  }, [searchParams]);
 
   const handleAskRag = async (qText?: string) => {
     const q = (qText ?? ragQuery).trim();
@@ -134,11 +150,16 @@ export const DocumentationPage: React.FC = () => {
     };
   }, [selectedDocPath]);
 
-  const copyContent = () => {
+  const copyContent = async () => {
     if (!activeDoc) return;
-    navigator.clipboard.writeText(activeDoc.content);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+    try {
+      await navigator.clipboard.writeText(activeDoc.content);
+      setCopied(true);
+      useAppStore.getState().addNotification('success', `Copied "${activeDoc.title}" to clipboard`);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      useAppStore.getState().addNotification('warning', 'Clipboard access unavailable in this browser context');
+    }
   };
 
   const formatFileSize = (bytes: number) => {
@@ -186,7 +207,7 @@ export const DocumentationPage: React.FC = () => {
             <span>Rescan Library</span>
           </Button>
           <a
-            href="http://127.0.0.1:8000/docs"
+            href={`${apiBaseUrl}/docs`}
             target="_blank"
             rel="noreferrer"
             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-amber-300 bg-amber-50 text-amber-900 text-xs font-medium hover:bg-amber-100 transition-colors shadow-xs"
@@ -275,7 +296,7 @@ export const DocumentationPage: React.FC = () => {
 
         {/* RAG Answer Display */}
         {ragResponse && (
-          <div className="p-3.5 bg-white rounded-lg border border-amber-200 space-y-2 mt-2">
+          <div className="p-3.5 bg-white rounded-lg border border-amber-200 space-y-2 mt-2 animate-panel-enter">
             <div className="flex items-center justify-between text-[11px] text-[#74688b] border-b border-slate-100 pb-1.5">
               <span className="font-semibold text-amber-800">Authoritative Answer</span>
               <span>
@@ -393,7 +414,15 @@ export const DocumentationPage: React.FC = () => {
                 <div
                   key={doc.id}
                   data-testid="doc-card"
+                  role="button"
+                  tabIndex={0}
                   onClick={() => setSelectedDocPath(doc.relative_path)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      setSelectedDocPath(doc.relative_path);
+                    }
+                  }}
                   className={`p-3.5 rounded-xl border text-left cursor-pointer transition-all ${
                     isSelected
                       ? 'bg-amber-50/70 border-amber-400 shadow-xs ring-1 ring-amber-400/30'
@@ -439,9 +468,21 @@ export const DocumentationPage: React.FC = () => {
         <div className="lg:col-span-7">
           <Card className="h-full min-h-[500px] max-h-[750px] flex flex-col p-0 border-[#e2e8f0] bg-white shadow-xs overflow-hidden">
             {loadingDoc ? (
-              <div className="flex-1 flex flex-col items-center justify-center p-8 text-[#74688b]">
-                <RefreshCw className="w-6 h-6 text-amber-600 animate-spin mb-2" />
-                <span className="text-xs">Loading document contents...</span>
+              <div className="flex-1 p-6 space-y-4 animate-panel-enter">
+                <div className="flex items-center justify-between border-b border-[#e2e8f0] pb-4">
+                  <div className="space-y-2">
+                    <div className="h-4 w-32 rounded skeleton-shimmer" />
+                    <div className="h-5 w-64 rounded skeleton-shimmer" />
+                  </div>
+                  <RefreshCw className="w-5 h-5 text-amber-600 animate-spin" />
+                </div>
+                <div className="space-y-2.5 pt-2">
+                  <div className="h-3.5 w-full rounded skeleton-shimmer" />
+                  <div className="h-3.5 w-11/12 rounded skeleton-shimmer" />
+                  <div className="h-3.5 w-4/5 rounded skeleton-shimmer" />
+                  <div className="h-3.5 w-full rounded skeleton-shimmer" />
+                  <div className="h-3.5 w-3/4 rounded skeleton-shimmer" />
+                </div>
               </div>
             ) : docError ? (
               <div className="flex-1 flex flex-col items-center justify-center p-8 text-rose-700">
@@ -449,7 +490,7 @@ export const DocumentationPage: React.FC = () => {
                 <p className="text-xs mt-1 text-rose-600">{docError}</p>
               </div>
             ) : activeDoc ? (
-              <>
+              <div key={activeDoc.relative_path} className="flex flex-col flex-1 min-h-0 animate-panel-enter">
                 {/* Document Top Bar */}
                 <div className="p-4 border-b border-[#e2e8f0] bg-slate-50/80 flex flex-wrap items-center justify-between gap-3">
                   <div>
@@ -512,7 +553,7 @@ export const DocumentationPage: React.FC = () => {
                     {activeDoc.content}
                   </pre>
                 </div>
-              </>
+              </div>
             ) : (
               <div className="flex-1 flex flex-col items-center justify-center p-8 text-[#74688b]">
                 <BookOpen className="w-8 h-8 text-slate-300 mb-2" />

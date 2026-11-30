@@ -63,7 +63,8 @@ PRIMARY_CHECKPOINT_PATH = PRIMARY_PHASE7_PATH  # Backward-compatible alias for v
 FALLBACK_PHASE7_PATH = BASE_DIR / "research" / "phase7_recovery" / "lungvision_phase7" / "checkpoints" / "msd121_224_weighted_bce_direct.pth"
 
 RESEARCH_DISCLAIMER = (
-    "This AI system is an experimental research prototype. Its outputs are not a medical diagnosis "
+    "RESEARCH USE ONLY. This AI system is an experimental research prototype. "
+    "Its outputs are not a medical diagnosis, Not for diagnostic use, "
     "and must not be used independently for clinical decisions."
 )
 
@@ -354,6 +355,7 @@ class PredictionEngine:
                 "model_id": cam_result.get("model_id", canonical_id),
                 "target_layer": cam_result.get("target_layer", "fuse"),
                 "limitation_notice": cam_result.get("limitation_notice"),
+                "heatmap_grid": cam_result.get("heatmap_grid"),
                 "overlay_base64": cam_result["overlay_base64"],
                 "heatmap_base64": cam_result["heatmap_base64"],
             }

@@ -23,6 +23,7 @@ import numpy as np
 
 from backend.app.core.disease_catalog import get_disease_explanation
 from backend.app.core.model_registry import EXPECTED_6_DISEASES
+from backend.app.inference.calibration import compute_calibrated_evidence_margin
 from backend.app.schemas.xray import (
     BinaryScreeningSummary,
     DiseaseConsensusItem,
@@ -229,6 +230,10 @@ class ConsensusEngine:
                     positive_models.append(m_id)
 
                 short_label = _short_model_label(res.display_name, m_id)
+                cal_margin = round(
+                    compute_calibrated_evidence_margin(prob, thresh, m_id, disease),
+                    4,
+                )
                 contributing[m_id] = {
                     "model_id": m_id,
                     "model_name": res.display_name,
@@ -238,6 +243,7 @@ class ConsensusEngine:
                     "threshold": round(thresh, 4),
                     "is_positive": is_pos,
                     "margin": round(prob - thresh, 4),
+                    "calibrated_margin": cal_margin,
                     "validation_status": res.validation_status,
                     "is_source_validated": res.is_source_validated,
                     "threshold_profile_id": res.threshold_profile_id,
@@ -271,7 +277,9 @@ class ConsensusEngine:
                 )
             else:
                 if n_positive >= 1 and any(
-                    contributing[m]["probability"] >= 0.60 for m in positive_models
+                    contributing[m]["probability"] >= 0.60
+                    or contributing[m].get("calibrated_margin", 0.0) >= 0.65
+                    for m in positive_models
                 ):
                     status = "ADDITIONAL_FINDINGS"
                     additional_findings.append(disease)
@@ -521,6 +529,37 @@ class ConsensusEngine:
 
         return consensus_matrix, summary
 
+    def _item_ranking_confidence(self, item: DiseaseConsensusItem) -> float:
+        """Computes scale-aligned calibrated evidence confidence across contributing models."""
+        if item.contributing_models:
+            margins: List[float] = []
+            for m_id, entry in item.contributing_models.items():
+                if not isinstance(entry, dict):
+                    continue
+                if "calibrated_margin" in entry and entry["calibrated_margin"] is not None:
+                    try:
+                        margins.append(float(entry["calibrated_margin"]))
+                        continue
+                    except (TypeError, ValueError):
+                        pass
+                p_val = entry.get("probability")
+                t_val = entry.get("threshold")
+                if p_val is not None and t_val is not None:
+                    try:
+                        margins.append(
+                            compute_calibrated_evidence_margin(
+                                float(p_val),
+                                float(t_val),
+                                str(entry.get("model_id") or m_id),
+                                item.disease,
+                            )
+                        )
+                    except (TypeError, ValueError):
+                        pass
+            if margins:
+                return float(np.mean(margins))
+        return float(item.mean_probability)
+
     def build_evaluated_findings(
         self,
         consensus_matrix: Dict[str, DiseaseConsensusItem],
@@ -535,13 +574,14 @@ class ConsensusEngine:
             if item.positive_models_count >= 1
         ]
         # Order: highest agreement ratio, then highest positive count,
-        # then mean_probability as confidence tiebreaker (prevents list-index bias
-        # e.g. Edema at idx=1 beating Pneumonia at idx=3 when both are 1/3 votes),
-        # then canonical disease order as final stable tiebreaker.
+        # then scale-aligned calibrated log-likelihood margin across architectures
+        # (resolves uncalibrated weighted-BCE probability scale mismatch between
+        # Phase 7, Phase 10A, and DenseNet121), then raw mean_probability, then canonical order.
         positive_items.sort(
             key=lambda it: (
                 -it.agreement_score,
                 -it.positive_models_count,
+                -self._item_ranking_confidence(it),
                 -it.mean_probability,
                 SUPPORTED_DISEASES.index(it.disease)
                 if it.disease in SUPPORTED_DISEASES

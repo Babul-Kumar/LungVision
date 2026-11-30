@@ -69,8 +69,18 @@ describe('HistoryPage Feature', () => {
     fireEvent.click(screen.getByText('Dual-View SSM'));
     expect(screen.getByText('frontal.png + lateral.png')).toBeInTheDocument();
 
-    // Clear ledger with confirmation
+    // Reset filter and test search reset + individual removal
     fireEvent.click(screen.getByText('All Activity'));
+    const searchInput = screen.getByPlaceholderText(/Search by scan/i);
+    fireEvent.change(searchInput, { target: { value: 'nonexistent_scan' } });
+    expect(screen.getByText('No Matching Examinations Found')).toBeInTheDocument();
+    fireEvent.click(screen.getByText('Reset Filter & Search'));
+    expect(screen.getByText('sample_patient_cxr.png')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Remove frontal.png + lateral.png' }));
+    expect(screen.queryByText('frontal.png + lateral.png')).not.toBeInTheDocument();
+
+    // Clear ledger with confirmation
     fireEvent.click(screen.getByText('Clear Ledger'));
     expect(screen.getByText('Clear all entries?')).toBeInTheDocument();
     fireEvent.click(screen.getByText('Confirm Clear'));

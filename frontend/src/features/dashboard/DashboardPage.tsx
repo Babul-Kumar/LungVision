@@ -17,6 +17,7 @@ import { Badge } from '@/components/common/Badge';
 import { Button } from '@/components/common/Button';
 import { useAppStore } from '@/store/useAppStore';
 import { useHistoryStore, HistoryItem } from '@/store/useHistoryStore';
+import { preloadRoute } from '@/utils/routePrefetch';
 
 export const DashboardPage: React.FC = () => {
   const navigate = useNavigate();
@@ -35,9 +36,9 @@ export const DashboardPage: React.FC = () => {
       case 'xray_binary':
         return 'Chest X-Ray Screening';
       case 'ct_session':
-        return '3D CT Explorer';
+        return '3D CT Workstation';
       case 'dual_view_ssm':
-        return 'Dual-View CXR Lab';
+        return 'Chest X-Ray Studio (3D SSM)';
       default:
         return 'Thoracic Examination';
     }
@@ -65,7 +66,7 @@ export const DashboardPage: React.FC = () => {
         navigate('/ct-explorer', { state: { restoredItem: item } });
         break;
       case 'dual_view_ssm':
-        navigate('/dual-view', { state: { restoredItem: item } });
+        navigate('/xray', { state: { restoredItem: item, openTab: '3d' } });
         break;
       default:
         navigate('/xray');
@@ -104,17 +105,17 @@ export const DashboardPage: React.FC = () => {
         </div>
       </section>
 
-      {/* SECTION B: Start a New Examination (4 Clear Cards) */}
+      {/* SECTION B: Start a New Examination (2 Imaging Studios + Research Hub) */}
       <section className="space-y-3.5">
         <div className="flex items-center justify-between">
           <h3 className="text-xs font-semibold text-[#74688b] tracking-wider uppercase">
             Start a New Examination
           </h3>
-          <span className="text-[11px] text-[#74688b]">Select a diagnostic modality below</span>
+          <span className="text-[11px] text-[#74688b]">Select an imaging studio below</span>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
-          {/* Card 1: 2D X-Ray Screening */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+          {/* Card 1: Chest X-Ray Studio (Unified 2D Screening + 3D SSM) */}
           <Card className="hover:border-amber-400 hover:shadow-md transition-all duration-200 flex flex-col justify-between group bg-white border border-[#e2e8f0] p-5">
             <div className="space-y-3">
               <div className="flex items-center justify-between">
@@ -122,33 +123,33 @@ export const DashboardPage: React.FC = () => {
                   <Scan className="w-5 h-5" />
                 </div>
                 <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 font-medium">
-                  Consensus Engine
+                  2D Screening + 3D SSM
                 </span>
               </div>
               <div>
                 <h4 className="text-base font-bold text-[#201536] group-hover:text-amber-700 transition-colors">
-                  Chest X-Ray Screening
+                  Chest X-Ray Studio
                 </h4>
                 <p className="text-xs text-[#74688b] mt-1.5 line-clamp-2 leading-relaxed">
-                  Automated 5-model orchestration across 14 thoracic findings with Doctor and Patient explainability.
+                  5-model pathology consensus, Doctor/Patient explainability, optional lateral pairing, and 3D lung surface with AI attention map.
                 </p>
               </div>
             </div>
             <div className="pt-5 mt-auto">
-              <Link to="/xray">
+              <Link to="/xray" onMouseEnter={() => preloadRoute('/xray')} onFocus={() => preloadRoute('/xray')}>
                 <Button
                   variant="outline"
                   size="sm"
                   className="w-full justify-between border-[#e2e8f0] text-[#201536] bg-[#f8fafc] hover:border-amber-400 hover:bg-amber-50 hover:text-amber-900 shadow-xs"
                 >
-                  <span>Start Screening</span>
+                  <span>Open X-Ray Studio</span>
                   <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
                 </Button>
               </Link>
             </div>
           </Card>
 
-          {/* Card 2: 3D CT Explorer */}
+          {/* Card 2: 3D CT Workstation */}
           <Card className="hover:border-amber-400 hover:shadow-md transition-all duration-200 flex flex-col justify-between group bg-white border border-[#e2e8f0] p-5">
             <div className="space-y-3">
               <div className="flex items-center justify-between">
@@ -156,20 +157,20 @@ export const DashboardPage: React.FC = () => {
                   <Box className="w-5 h-5" />
                 </div>
                 <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-slate-100 text-[#74688b] border border-[#e2e8f0] font-medium">
-                  SimpleITK 3D
+                  SimpleITK 3D + DRR
                 </span>
               </div>
               <div>
                 <h4 className="text-base font-bold text-[#201536] group-hover:text-emerald-700 transition-colors">
-                  3D CT Explorer
+                  3D CT Workstation
                 </h4>
                 <p className="text-xs text-[#74688b] mt-1.5 line-clamp-2 leading-relaxed">
-                  Volumetric thoracic CT segmentation, isolated organ surfaces, and synchronous MPR slicing.
+                  Volumetric CT segmentation, MPR slices, 6-zone HU density, DRR physics + AI screening, and ML dataset bundle export.
                 </p>
               </div>
             </div>
             <div className="pt-5 mt-auto">
-              <Link to="/ct-explorer">
+              <Link to="/ct-explorer" onMouseEnter={() => preloadRoute('/ct-explorer')} onFocus={() => preloadRoute('/ct-explorer')}>
                 <Button
                   variant="outline"
                   size="sm"
@@ -182,41 +183,7 @@ export const DashboardPage: React.FC = () => {
             </div>
           </Card>
 
-          {/* Card 3: Dual-View CXR Reconstruction */}
-          <Card className="hover:border-amber-400 hover:shadow-md transition-all duration-200 flex flex-col justify-between group bg-white border border-[#e2e8f0] p-5">
-            <div className="space-y-3">
-              <div className="flex items-center justify-between">
-                <div className="w-10 h-10 rounded-xl bg-purple-500/10 border border-purple-300/40 flex items-center justify-center text-purple-600 group-hover:scale-105 transition-transform">
-                  <SplitSquareVertical className="w-5 h-5" />
-                </div>
-                <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-purple-50 text-purple-800 border border-purple-200 font-medium">
-                  20-Mode SSM
-                </span>
-              </div>
-              <div>
-                <h4 className="text-base font-bold text-[#201536] group-hover:text-purple-700 transition-colors">
-                  Dual-View CXR Reconstruction
-                </h4>
-                <p className="text-xs text-[#74688b] mt-1.5 line-clamp-2 leading-relaxed">
-                  Synthesize 3D lung geometries from orthogonal frontal and lateral chest radiographs.
-                </p>
-              </div>
-            </div>
-            <div className="pt-5 mt-auto">
-              <Link to="/dual-view">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="w-full justify-between border-[#e2e8f0] text-[#201536] bg-[#f8fafc] hover:border-purple-400 hover:bg-purple-50 hover:text-purple-900 shadow-xs"
-                >
-                  <span>Start 3D SSM Lab</span>
-                  <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
-                </Button>
-              </Link>
-            </div>
-          </Card>
-
-          {/* Card 4: Research & Documentation */}
+          {/* Card 3: Research & Documentation */}
           <Card className="hover:border-amber-400 hover:shadow-md transition-all duration-200 flex flex-col justify-between group bg-white border border-[#e2e8f0] p-5">
             <div className="space-y-3">
               <div className="flex items-center justify-between">
@@ -237,7 +204,7 @@ export const DashboardPage: React.FC = () => {
               </div>
             </div>
             <div className="pt-5 mt-auto">
-              <Link to="/research-docs">
+              <Link to="/research-docs" onMouseEnter={() => preloadRoute('/research-docs')} onFocus={() => preloadRoute('/research-docs')}>
                 <Button
                   variant="outline"
                   size="sm"
@@ -282,12 +249,12 @@ export const DashboardPage: React.FC = () => {
                   No active or historical examinations are currently open. Upload a chest radiograph or CT scan to begin your first study.
                 </p>
                 <div className="flex items-center gap-3 mt-4">
-                  <Link to="/xray">
+                  <Link to="/xray" onMouseEnter={() => preloadRoute('/xray')} onFocus={() => preloadRoute('/xray')}>
                     <Button variant="primary" size="sm" className="text-xs">
                       <span>Start X-Ray Screening</span>
                     </Button>
                   </Link>
-                  <Link to="/ct-explorer">
+                  <Link to="/ct-explorer" onMouseEnter={() => preloadRoute('/ct-explorer')} onFocus={() => preloadRoute('/ct-explorer')}>
                     <Button variant="outline" size="sm" className="text-xs border-[#e2e8f0]">
                       <span>Open CT Explorer</span>
                     </Button>
@@ -388,30 +355,15 @@ export const DashboardPage: React.FC = () => {
               </Link>
 
               <Link
-                to="/dual-view?demo=true"
-                className="p-3 rounded-xl border border-[#e2e8f0] bg-[#f8fafc] hover:border-purple-400 hover:bg-purple-50/50 flex items-center justify-between text-xs transition-colors group"
-              >
-                <div>
-                  <strong className="text-[#201536] group-hover:text-purple-900 block font-semibold">
-                    Try Dual-View SSM Demo
-                  </strong>
-                  <span className="text-[11px] text-[#74688b] block mt-0.5">
-                    Bi-planar orthogonal radiograph pair with automated 3D synthesis
-                  </span>
-                </div>
-                <ArrowRight className="w-4 h-4 text-[#74688b] group-hover:text-purple-600 group-hover:translate-x-0.5 transition-transform shrink-0 ml-2" />
-              </Link>
-
-              <Link
                 to="/xray?demo=true"
                 className="p-3 rounded-xl border border-[#e2e8f0] bg-[#f8fafc] hover:border-amber-400 hover:bg-amber-50/50 flex items-center justify-between text-xs transition-colors group"
               >
                 <div>
                   <strong className="text-[#201536] group-hover:text-amber-900 block font-semibold">
-                    Try Chest X-Ray Demo
+                    Try Chest X-Ray & 3D Studio Demo
                   </strong>
                   <span className="text-[11px] text-[#74688b] block mt-0.5">
-                    Frontal radiograph with automated 5-model consensus screening
+                    5-model consensus screening + paired 3D lung surface reconstruction
                   </span>
                 </div>
                 <ArrowRight className="w-4 h-4 text-[#74688b] group-hover:text-amber-600 group-hover:translate-x-0.5 transition-transform shrink-0 ml-2" />

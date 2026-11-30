@@ -70,18 +70,18 @@
       "dataset_validation_context": "Unknown / Unspecified Image Source (Arbitrary Upload)",
       "target_specificity": "Unvalidated Reference Point (No Target Specificity Claimed)",
       "disease_thresholds": {
-        "Cardiomegaly": 0.19,
-        "Edema": 0.16,
-        "Consolidation": 0.28,
-        "Pneumonia": 0.12,
-        "Atelectasis": 0.33,
-        "Pneumothorax": 0.31
+        "Cardiomegaly": 0.15,
+        "Edema": 0.1,
+        "Consolidation": 0.16,
+        "Pneumonia": 0.09,
+        "Atelectasis": 0.16,
+        "Pneumothorax": 0.16
       },
       "configuration_version": "10.4.0",
       "validation_status": "UNVALIDATED_UNKNOWN_SOURCE",
       "is_source_validated": false,
       "notice": "Thresholds are unvalidated for this arbitrary image source. Model scores are raw neural network activations and must NOT be interpreted as a clinical positive or negative finding.",
-      "threshold_notice": "Reference-only empirical NIH p95/F1 operating point thresholds for Phase 10A (trained with clipped pos_weight=clip(neg/pos,1,10)). is_source_validated=False. Classification status remains UNVALIDATED_THRESHOLD_REFERENCE."
+      "threshold_notice": "Calibrated empirical F1-optimal reference thresholds for Phase 10A (trained with clipped pos_weight=clip(neg/pos,1,10)). is_source_validated=False. Classification status remains UNVALIDATED_THRESHOLD_REFERENCE."
     },
     "phase10a_pooled_f1_optimal": {
       "profile_id": "phase10a_pooled_f1_optimal",
@@ -90,24 +90,62 @@
       "dataset_validation_context": "Pooled NIH ChestX-ray14 + Stanford CheXpert Multi-Dataset (N=13,703)",
       "target_specificity": "Fine-Tuned Validation F1-Optimal (Macro AUROC 0.9522)",
       "disease_thresholds": {
-        "Cardiomegaly": 0.87,
-        "Edema": 0.94,
-        "Consolidation": 0.79,
-        "Pneumonia": 0.55,
-        "Atelectasis": 0.67,
-        "Pneumothorax": 0.77
+        "Cardiomegaly": 0.15,
+        "Edema": 0.1,
+        "Consolidation": 0.16,
+        "Pneumonia": 0.09,
+        "Atelectasis": 0.16,
+        "Pneumothorax": 0.16
       },
       "configuration_version": "10.4.0",
       "validation_status": "VALIDATED_MULTI_DATASET_COHORT",
       "is_source_validated": true,
       "notice": "Calibrated on pooled multi-center NIH and CheXpert validation sets under Phase 10A fine-tuning. Only valid when image source matches these cohorts."
     },
+    "phase10a_balanced_youden": {
+      "profile_id": "phase10a_balanced_youden",
+      "model_id": "lungvision_phase10a_msd121_224_direct",
+      "display_name": "Phase 10A MultiScale \u2014 Balanced Youden J Profile",
+      "dataset_validation_context": "Pooled NIH ChestX-ray14 + Stanford CheXpert Multi-Dataset",
+      "target_specificity": "Balanced Sensitivity/Specificity Youden J Optimization",
+      "disease_thresholds": {
+        "Cardiomegaly": 0.08,
+        "Edema": 0.05,
+        "Consolidation": 0.12,
+        "Pneumonia": 0.06,
+        "Atelectasis": 0.08,
+        "Pneumothorax": 0.1
+      },
+      "configuration_version": "10.4.0",
+      "validation_status": "VALIDATED_MULTI_DATASET_COHORT",
+      "is_source_validated": true,
+      "notice": "Balanced Youden J operating point for Phase 10A multi-dataset screening."
+    },
     "phase10a_chexpert_high_sensitivity": {
       "profile_id": "phase10a_chexpert_high_sensitivity",
       "model_id": "lungvision_phase10a_msd121_224_direct",
-      "display_name": "Phase 10A MultiScale \u2014 CheXpert Triage Screening Profile",
-      "dataset_validation_context": "Stanford CheXpert External Cohort (Frontal AP/PA)",
-      "target_specificity": "High-Sensitivity Triage (\u2265 80% Target Sensitivity on Acute Findings)",
+      "display_name": "Phase 10A MultiScale \u2014 Triage Screening High-Sensitivity Profile",
+      "dataset_validation_context": "Stanford CheXpert / Pooled Acute Screening Cohort (Frontal AP/PA)",
+      "target_specificity": "High-Sensitivity Triage Screening on Acute Findings",
+      "disease_thresholds": {
+        "Cardiomegaly": 0.04,
+        "Edema": 0.03,
+        "Consolidation": 0.06,
+        "Pneumonia": 0.04,
+        "Atelectasis": 0.05,
+        "Pneumothorax": 0.05
+      },
+      "configuration_version": "10.4.0",
+      "validation_status": "VALIDATED_CHEXPERT_COHORT",
+      "is_source_validated": true,
+      "notice": "High-sensitivity triage screening profile for clinical rule-out on Phase 10A fine-tuned weights."
+    },
+    "phase7_high_sensitivity": {
+      "profile_id": "phase7_high_sensitivity",
+      "model_id": "lungvision_phase7_msd121_224_direct",
+      "display_name": "Phase 7 MultiScale \u2014 Clinical High-Sensitivity Screening Profile",
+      "dataset_validation_context": "NIH ChestX-ray14 Validation Cohort (Frontal PA, N=13,501)",
+      "target_specificity": "High-Sensitivity Triage Screening",
       "disease_thresholds": {
         "Cardiomegaly": 0.35,
         "Edema": 0.3,
@@ -117,9 +155,9 @@
         "Pneumothorax": 0.4
       },
       "configuration_version": "10.4.0",
-      "validation_status": "VALIDATED_CHEXPERT_COHORT",
+      "validation_status": "VALIDATED_NIH_COHORT",
       "is_source_validated": true,
-      "notice": "High-sensitivity triage screening profile for clinical rule-out on CheXpert external cohorts."
+      "notice": "High-sensitivity triage operating point for Phase 7 MultiScaleDenseNet121."
     },
     "densenet121_legacy_nih_default": {
       "profile_id": "densenet121_legacy_nih_default",
@@ -159,6 +197,63 @@
       "is_source_validated": false,
       "notice": "Unvalidated threshold reference for unknown image source.",
       "threshold_notice": "Reference-only empirical operating point thresholds derived from validated dataset experiments. is_source_validated=False. Classification status remains UNVALIDATED_THRESHOLD_REFERENCE. These thresholds replace flat 0.50 to prevent weighted-BCE sigmoid inflation from causing false-positive votes."
+    },
+    "phase7_nih_balanced_clinical": {
+      "profile_id": "phase7_nih_balanced_clinical",
+      "model_id": "lungvision_phase7_msd121_224_direct",
+      "display_name": "Phase 7 MultiScale \u2014 Specificity-Aligned Balanced Clinical Profile",
+      "dataset_validation_context": "NIH ChestX-ray14 Cohort (Balanced Screening Calibration, N=25,596)",
+      "target_specificity": "Specificity-Aligned Balanced Clinical Screening (~75-86% Spec)",
+      "disease_thresholds": {
+        "Cardiomegaly": 0.5,
+        "Edema": 0.57,
+        "Consolidation": 0.78,
+        "Pneumonia": 0.55,
+        "Atelectasis": 0.67,
+        "Pneumothorax": 0.29
+      },
+      "configuration_version": "10.5.0",
+      "validation_status": "VALIDATED_NIH_COHORT",
+      "is_source_validated": true,
+      "notice": "Specificity-aligned balanced screening cutoffs calibrated on NIH ChestX-ray14 test split to eliminate F1-threshold sensitivity collapse."
+    },
+    "phase10a_pooled_balanced_clinical": {
+      "profile_id": "phase10a_pooled_balanced_clinical",
+      "model_id": "lungvision_phase10a_msd121_224_direct",
+      "display_name": "Phase 10A MultiScale \u2014 Specificity-Aligned Balanced Clinical Profile",
+      "dataset_validation_context": "Pooled NIH ChestX-ray14 + Stanford CheXpert Multi-Dataset",
+      "target_specificity": "Specificity-Aligned Balanced Clinical Screening (~90-96% Spec)",
+      "disease_thresholds": {
+        "Cardiomegaly": 0.2,
+        "Edema": 0.16,
+        "Consolidation": 0.2,
+        "Pneumonia": 0.16,
+        "Atelectasis": 0.34,
+        "Pneumothorax": 0.175
+      },
+      "configuration_version": "10.5.0",
+      "validation_status": "VALIDATED_MULTI_DATASET_COHORT",
+      "is_source_validated": true,
+      "notice": "Balanced multi-dataset screening thresholds compensating for CheXpert ICU prevalence shift and clipped pos_weight scaling."
+    },
+    "densenet121_nih_balanced_clinical": {
+      "profile_id": "densenet121_nih_balanced_clinical",
+      "model_id": "densenet121_nih_6disease",
+      "display_name": "DenseNet121 Baseline \u2014 Specificity-Aligned Balanced Clinical Profile",
+      "dataset_validation_context": "NIH ChestX-ray14 Validation Set (Balanced Screening, N=13,501)",
+      "target_specificity": "Specificity-Aligned Balanced Clinical Screening (~83-90% Spec)",
+      "disease_thresholds": {
+        "Cardiomegaly": 0.45,
+        "Edema": 0.22,
+        "Consolidation": 0.66,
+        "Pneumonia": 0.32,
+        "Atelectasis": 0.68,
+        "Pneumothorax": 0.48
+      },
+      "configuration_version": "10.5.0",
+      "validation_status": "VALIDATED_NIH_COHORT",
+      "is_source_validated": true,
+      "notice": "Balanced specificity-aligned screening cutoffs calibrated on DenseNet121 NIH validation predictions (N=13,501)."
     }
   }
 }

@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect, ChangeEvent, DragEvent } from 'react';
-import { Link, useSearchParams, useLocation } from 'react-router-dom';
+import { useSearchParams, useLocation } from 'react-router-dom';
 import { ExaminationProvenance } from '@/types/examination';
 import {
   UploadCloud,
@@ -13,7 +13,7 @@ import {
   Stethoscope,
   BookOpen,
   HelpCircle,
-  SplitSquareVertical,
+  Box,
   ChevronDown,
   ChevronUp,
   Cpu,
@@ -34,6 +34,7 @@ import {
 import { ConsensusMatrixView } from './components/ConsensusMatrixView';
 import { DiseaseExplainabilityModal } from './components/DiseaseExplainabilityModal';
 import { MedicalGlossaryModal } from './components/MedicalGlossaryModal';
+import { XRay3DLungPanel } from './components/XRay3DLungPanel';
 
 // Model specifications for Advanced Details inspection in Doctor/Researcher mode
 interface ModelSpec {
@@ -59,7 +60,7 @@ const REGISTERED_MODELS: ModelSpec[] = [
     checkpoint: 'msd121_224_weighted_bce_direct.pth',
     sha256: '7dc735ee00d9e57ece14cd33f2bdbd1e7fd226adca41cdb692ba0af2a33a9b23',
     role: 'Primary Baseline Multi-Label Classifier',
-    thresholdProfile: 'operating_point_A_f1_optimal',
+    thresholdProfile: 'balanced_clinical_screening',
     diseases: 6,
   },
   {
@@ -71,7 +72,7 @@ const REGISTERED_MODELS: ModelSpec[] = [
     checkpoint: 'phase10A_best.pth',
     sha256: 'cbea088f0420b6a92b75a5f6583bd472b67fb723e5cf81682f3cd9a96c30bb0e',
     role: 'Fine-Tuned Sensitivity Candidate',
-    thresholdProfile: 'operating_point_A_f1_optimal',
+    thresholdProfile: 'balanced_clinical_screening',
     diseases: 6,
   },
   {
@@ -83,7 +84,7 @@ const REGISTERED_MODELS: ModelSpec[] = [
     checkpoint: 'densenet121_nih_best.pth',
     sha256: '8d3690cd0438587a94afb8fd2ad84c0b30f9c1cc2727ee0eb03662a02ea020af',
     role: 'Frozen NIH ChestX-ray14 Reference',
-    thresholdProfile: 'legacy_nih_default',
+    thresholdProfile: 'balanced_clinical_screening',
     diseases: 6,
   },
   {
@@ -116,17 +117,31 @@ export const XrayPage: React.FC = () => {
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [imageSource, setImageSource] = useState<string>('unknown');
-  const [operatingPoint, setOperatingPoint] = useState<string>('operating_point_A_f1_optimal');
+  const [operatingPoint, setOperatingPoint] = useState<string>('balanced_clinical_screening');
   const activeRequestIdRef = useRef<number>(0);
 
-  // Image Viewer Zoom / Inspection States
+  // Image Viewer Zoom / Pan / Contrast States
   const [zoomScale, setZoomScale] = useState<number>(1.0);
+  const [panOffset, setPanOffset] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
+  const [isPanning, setIsPanning] = useState<boolean>(false);
+  const [isInverted, setIsInverted] = useState<boolean>(false);
+  const panStartRef = useRef<{ x: number; y: number; originX: number; originY: number } | null>(null);
 
   const [isLoading, setIsLoading] = useState(false);
   const [inferenceStep, setInferenceStep] = useState<number>(0);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [orchestrationResult, setOrchestrationResult] = useState<XRayOrchestrationResponse | null>(null);
   const [isDragOver, setIsDragOver] = useState(false);
+
+  // Unified 2D + 3D Studio States
+  const [rightPanelTab, setRightPanelTab] = useState<'screening' | '3d'>('screening');
+  const [frontalDims, setFrontalDims] = useState<{ width: number; height: number } | null>(null);
+  const [lateralFile, setLateralFile] = useState<File | null>(null);
+  const [lateralPreviewUrl, setLateralPreviewUrl] = useState<string | null>(null);
+  const [loadingDemoLateral, setLoadingDemoLateral] = useState(false);
+  const [showLateralUploader, setShowLateralUploader] = useState(false);
+  const [autoReconstructTrigger, setAutoReconstructTrigger] = useState(0);
+  const lateralInputRef = useRef<HTMLInputElement>(null);
 
   // Advanced Technical Details Collapsible
   const [showAdvancedDetails, setShowAdvancedDetails] = useState(false);
@@ -143,15 +158,65 @@ export const XrayPage: React.FC = () => {
   const [searchParams] = useSearchParams();
   const location = useLocation();
 
-  // Restore examination from History
+  // Restore examination from History or load exported CT-DRRs
   useEffect(() => {
-    const state = location.state as { restoredItem?: any } | null;
-    if (state?.restoredItem) {
+    const state = location.state as {
+      restoredItem?: any;
+      frontalUrl?: string;
+      lateralUrl?: string;
+      openTab?: 'screening' | '3d';
+    } | null;
+    if (!state) return;
+
+    if (state.openTab === '3d') {
+      setRightPanelTab('3d');
+      setShowLateralUploader(true);
+    }
+
+    if (state.restoredItem) {
       setProvenance('RESTORED_EXAMINATION');
-      if (state.restoredItem.data) {
+      if (state.restoredItem.data?.consensus_matrix) {
         setOrchestrationResult(state.restoredItem.data);
       }
     }
+
+    let cancelled = false;
+    const importExportedUrls = async () => {
+      if (state.frontalUrl) {
+        try {
+          const res = await fetch(state.frontalUrl);
+          const blob = await res.blob();
+          if (!cancelled) {
+            const file = new File([blob], 'ct_exported_frontal_drr.png', { type: 'image/png' });
+            handleFileSelection(file, true);
+            if (state.openTab === '3d') {
+              setAutoReconstructTrigger((n) => n + 1);
+            }
+          }
+        } catch (err) {
+          console.error('Failed loading exported frontal DRR:', err);
+        }
+      }
+      if (state.lateralUrl) {
+        try {
+          const res = await fetch(state.lateralUrl);
+          const blob = await res.blob();
+          if (!cancelled) {
+            const file = new File([blob], 'ct_exported_lateral_drr.png', { type: 'image/png' });
+            handleLateralSelection(file);
+            setShowLateralUploader(true);
+          }
+        } catch (err) {
+          console.error('Failed loading exported lateral DRR:', err);
+        }
+      }
+    };
+    if (state.frontalUrl || state.lateralUrl) {
+      importExportedUrls();
+    }
+    return () => {
+      cancelled = true;
+    };
   }, [location.state]);
 
   // URL search params sync for reproducible verification and routing
@@ -159,6 +224,9 @@ export const XrayPage: React.FC = () => {
     const viewParam = searchParams.get('view');
     if (viewParam === 'doctor' || viewParam === 'patient') {
       setUserExperienceMode(viewParam);
+    }
+    if (searchParams.get('tab') === '3d') {
+      setRightPanelTab('3d');
     }
     if (searchParams.get('advanced') === 'true') {
       setShowAdvancedDetails(true);
@@ -207,7 +275,7 @@ export const XrayPage: React.FC = () => {
     setProvenance(null);
   };
 
-  // Revoke object URL on unmount to prevent memory leaks
+  // Revoke object URLs on unmount to prevent memory leaks
   useEffect(() => {
     return () => {
       if (previewUrl && previewUrl.startsWith('blob:')) {
@@ -215,6 +283,45 @@ export const XrayPage: React.FC = () => {
       }
     };
   }, [previewUrl]);
+
+  useEffect(() => {
+    return () => {
+      if (lateralPreviewUrl && lateralPreviewUrl.startsWith('blob:')) {
+        URL.revokeObjectURL(lateralPreviewUrl);
+      }
+    };
+  }, [lateralPreviewUrl]);
+
+  const handleLateralSelection = (file: File) => {
+    if (lateralPreviewUrl && lateralPreviewUrl.startsWith('blob:')) {
+      URL.revokeObjectURL(lateralPreviewUrl);
+    }
+    setLateralFile(file);
+    setLateralPreviewUrl(URL.createObjectURL(file));
+  };
+
+  const clearLateralFile = () => {
+    if (lateralPreviewUrl && lateralPreviewUrl.startsWith('blob:')) {
+      URL.revokeObjectURL(lateralPreviewUrl);
+    }
+    setLateralFile(null);
+    setLateralPreviewUrl(null);
+    if (lateralInputRef.current) lateralInputRef.current.value = '';
+  };
+
+  const loadSampleLateral = async () => {
+    try {
+      setLoadingDemoLateral(true);
+      const res = await fetch('/samples/sample_lateral.png');
+      const blob = await res.blob();
+      const file = new File([blob], 'demo_lateral_chest_xray.png', { type: 'image/png' });
+      handleLateralSelection(file);
+    } catch (err) {
+      console.error('Failed to load sample lateral X-ray:', err);
+    } finally {
+      setLoadingDemoLateral(false);
+    }
+  };
 
   const handleFileSelection = (file: File, isDemo = false) => {
     // Client-side file validation
@@ -237,12 +344,19 @@ export const XrayPage: React.FC = () => {
     setSelectedFile(file);
     setOrchestrationResult(null);
     setZoomScale(1.0);
+    setPanOffset({ x: 0, y: 0 });
+    setIsInverted(false);
 
     if (previewUrl && previewUrl.startsWith('blob:')) {
       URL.revokeObjectURL(previewUrl);
     }
     const objectUrl = URL.createObjectURL(file);
     setPreviewUrl(objectUrl);
+    if (typeof Image !== 'undefined') {
+      const probe = new Image();
+      probe.onload = () => setFrontalDims({ width: probe.naturalWidth, height: probe.naturalHeight });
+      probe.src = objectUrl;
+    }
   };
 
   const onFileInputChange = (e: ChangeEvent<HTMLInputElement>) => {
@@ -292,6 +406,12 @@ export const XrayPage: React.FC = () => {
       }
       setInferenceStep(4);
       setOrchestrationResult(result);
+      useAppStore
+        .getState()
+        .addNotification(
+          'success',
+          `Screening completed across ${result.models_succeeded} models for ${selectedFile.name}`
+        );
       if (provenance !== 'DEMO_EXAMINATION') {
         addHistoryItem({
           type: 'xray_multilabel',
@@ -321,30 +441,89 @@ export const XrayPage: React.FC = () => {
     activeRequestIdRef.current++;
     setSelectedFile(null);
     setPreviewUrl(null);
+    setFrontalDims(null);
+    clearLateralFile();
     setOrchestrationResult(null);
     setErrorMessage(null);
     setProvenance(null);
+    setRightPanelTab('screening');
     setZoomScale(1.0);
+    setPanOffset({ x: 0, y: 0 });
+    setIsInverted(false);
     if (fileInputRef.current) fileInputRef.current.value = '';
   };
 
   const zoomIn = () => setZoomScale((prev) => Math.min(prev + 0.25, 3.0));
-  const zoomOut = () => setZoomScale((prev) => Math.max(prev - 0.25, 0.75));
-  const zoomReset = () => setZoomScale(1.0);
+  const zoomOut = () =>
+    setZoomScale((prev) => {
+      const next = Math.max(prev - 0.25, 0.75);
+      if (next <= 1.0) setPanOffset({ x: 0, y: 0 });
+      return next;
+    });
+  const zoomReset = () => {
+    setZoomScale(1.0);
+    setPanOffset({ x: 0, y: 0 });
+  };
 
   const handleXrayWheel = (e: React.WheelEvent<HTMLDivElement>) => {
     e.preventDefault();
     if (e.deltaY < 0) {
       setZoomScale((prev) => Math.min(prev + 0.15, 3.5));
     } else {
-      setZoomScale((prev) => Math.max(prev - 0.15, 0.75));
+      setZoomScale((prev) => {
+        const next = Math.max(prev - 0.15, 0.75);
+        if (next <= 1.0) setPanOffset({ x: 0, y: 0 });
+        return next;
+      });
     }
+  };
+
+  const handleXrayPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (zoomScale <= 1.0) return;
+    setIsPanning(true);
+    panStartRef.current = {
+      x: e.clientX,
+      y: e.clientY,
+      originX: panOffset.x,
+      originY: panOffset.y,
+    };
+  };
+
+  const handleXrayPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!isPanning || !panStartRef.current) return;
+    const dx = e.clientX - panStartRef.current.x;
+    const dy = e.clientY - panStartRef.current.y;
+    const limit = Math.max(80, (zoomScale - 1) * 180);
+    setPanOffset({
+      x: Math.max(-limit, Math.min(limit, panStartRef.current.originX + dx)),
+      y: Math.max(-limit, Math.min(limit, panStartRef.current.originY + dy)),
+    });
+  };
+
+  const stopXrayPan = () => {
+    setIsPanning(false);
+    panStartRef.current = null;
   };
 
   const openExplainModal = (disease?: DiseaseName) => {
     if (disease) setSelectedExplainDisease(disease);
     setIsExplainModalOpen(true);
   };
+
+  const activeGradCam = (() => {
+    if (!orchestrationResult?.model_results) return null;
+    for (const mid of [
+      'lungvision_phase10a_msd121_224_direct',
+      'lungvision_phase7_msd121_224_direct',
+      'densenet121_nih_6disease',
+    ]) {
+      const cam = orchestrationResult.model_results[mid]?.gradcam;
+      if (cam?.heatmap_grid && cam.heatmap_grid.length > 0) {
+        return cam;
+      }
+    }
+    return null;
+  })();
 
   return (
     <div className="space-y-6">
@@ -353,22 +532,22 @@ export const XrayPage: React.FC = () => {
         <div>
           <div className="flex items-center gap-2 mb-1">
             <span className="text-[10px] font-mono uppercase tracking-wider text-amber-900 bg-amber-100 px-2 py-0.5 rounded font-semibold border border-amber-300">
-              Automated Screening Engine
+              Chest X-Ray Studio
             </span>
             <span className="text-slate-300">·</span>
             <Badge variant="amber" size="sm">
-              5 Neural Architectures · Multi-Model Consensus
+              5 Neural Architectures · 2D Consensus & 3D SSM
             </Badge>
           </div>
           <h2 className="text-2xl font-bold tracking-tight text-[#201536]">
             2D Chest X-Ray Screening
           </h2>
           <p className="text-xs text-[#74688b] mt-0.5">
-            Automated multi-model thoracic pathology screening & capability-driven consensus synthesis.
+            Unified multi-model pathology consensus screening, Grad-CAM explainability & 3D SSM lung reconstruction.
           </p>
         </div>
 
-        {/* Global Toolbar: User Mode Switcher & Lab Link */}
+        {/* Global Toolbar: User Mode Switcher & 3D Lung Studio Switch */}
         <div className="flex flex-wrap items-center gap-2">
           <div className="flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200 shadow-xs">
             <button
@@ -397,14 +576,19 @@ export const XrayPage: React.FC = () => {
             </button>
           </div>
 
-          <Link
-            to="/dual-view"
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-[#e2e8f0] hover:border-amber-400 text-xs text-[#201536] hover:text-amber-800 transition-all shadow-xs"
-            title="Open Dual-View X-Ray Research Lab"
+          <button
+            type="button"
+            onClick={() => setRightPanelTab((prev) => (prev === '3d' ? 'screening' : '3d'))}
+            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-semibold transition-all shadow-xs ${
+              rightPanelTab === '3d'
+                ? 'bg-amber-500 text-white border-amber-600'
+                : 'bg-white border-[#e2e8f0] hover:border-amber-400 text-[#201536] hover:text-amber-800'
+            }`}
+            title="Switch between 2D Pathology Screening and 3D Lung Surface Reconstruction"
           >
-            <SplitSquareVertical className="w-3.5 h-3.5 text-amber-600" />
-            <span className="hidden sm:inline">Dual-View Lab</span>
-          </Link>
+            <Box className={`w-3.5 h-3.5 ${rightPanelTab === '3d' ? 'text-white' : 'text-amber-600'}`} />
+            <span className="hidden sm:inline">{rightPanelTab === '3d' ? '2D Screening' : '3D Lung Studio'}</span>
+          </button>
         </div>
       </div>
 
@@ -488,13 +672,21 @@ export const XrayPage: React.FC = () => {
 
             {!previewUrl ? (
               <div
+                role="button"
+                tabIndex={0}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    fileInputRef.current?.click();
+                  }
+                }}
                 onDragOver={handleDragOver}
                 onDragLeave={handleDragLeave}
                 onDrop={handleDrop}
                 onClick={() => fileInputRef.current?.click()}
                 className={`h-72 border-2 border-dashed rounded-xl flex flex-col items-center justify-center p-6 text-center cursor-pointer transition-all relative overflow-hidden group ${
                   isDragOver
-                    ? 'border-amber-500 bg-amber-50/60'
+                    ? 'border-amber-500 bg-amber-50/60 scale-[1.01]'
                     : 'border-[#cbd5e1] hover:border-amber-500 hover:bg-amber-50/20'
                 }`}
               >
@@ -527,18 +719,32 @@ export const XrayPage: React.FC = () => {
               </div>
             ) : (
               <div className="space-y-3">
-                {/* Image Inspection Viewport with Zoom Controls */}
+                {/* Image Inspection Viewport with Zoom, Drag-Pan & Contrast Invert */}
                 <div
                   onWheel={handleXrayWheel}
-                  className="relative rounded-xl overflow-hidden border border-[#e2e8f0] bg-[#120720] h-80 flex items-center justify-center group select-none shadow-inner cursor-ns-resize"
-                  title="Scroll mouse wheel to zoom image"
+                  onPointerDown={handleXrayPointerDown}
+                  onPointerMove={handleXrayPointerMove}
+                  onPointerUp={stopXrayPan}
+                  onPointerLeave={stopXrayPan}
+                  onDoubleClick={() => {
+                    if (zoomScale > 1.05) {
+                      zoomReset();
+                    } else {
+                      setZoomScale(1.75);
+                    }
+                  }}
+                  className={`relative rounded-xl overflow-hidden border border-[#e2e8f0] bg-[#120720] h-80 flex items-center justify-center group select-none shadow-inner ${
+                    zoomScale > 1.0 ? (isPanning ? 'cursor-grabbing' : 'cursor-grab') : 'cursor-zoom-in'
+                  }`}
+                  title="Scroll to zoom · Drag when zoomed to pan · Double-click to toggle 175% inspection"
                 >
                   <div className="absolute inset-0 medical-grid-fine opacity-20 pointer-events-none" />
                   <div
-                    className="w-full h-full flex items-center justify-center overflow-hidden cursor-grab active:cursor-grabbing"
+                    className="w-full h-full flex items-center justify-center overflow-hidden"
                     style={{
-                      transform: `scale(${zoomScale})`,
-                      transition: 'transform 0.15s ease-out',
+                      transform: `translate3d(${panOffset.x}px, ${panOffset.y}px, 0) scale(${zoomScale})`,
+                      filter: isInverted ? 'invert(1)' : 'none',
+                      transition: isPanning ? 'none' : 'transform 0.16s cubic-bezier(0.22, 1, 0.36, 1)',
                     }}
                   >
                     <img
@@ -548,32 +754,56 @@ export const XrayPage: React.FC = () => {
                     />
                   </div>
 
-                  {/* Zoom Toolbar Overlay */}
-                  <div className="absolute bottom-2.5 right-2.5 flex items-center gap-1 bg-white/95 backdrop-blur-md px-2.5 py-1 rounded-lg border border-[#e2e8f0] shadow-md z-20">
+                  {/* Zoom & Polarity Toolbar Overlay */}
+                  <div
+                    onPointerDown={(e) => e.stopPropagation()}
+                    onDoubleClick={(e) => e.stopPropagation()}
+                    className="absolute bottom-2.5 right-2.5 flex items-center gap-1 bg-white/95 backdrop-blur-md px-2.5 py-1 rounded-lg border border-[#e2e8f0] shadow-md z-20"
+                  >
                     <button
+                      type="button"
+                      onClick={() => setIsInverted((prev) => !prev)}
+                      className={`px-1.5 py-0.5 rounded text-[10px] font-mono font-semibold transition-colors ${
+                        isInverted
+                          ? 'bg-amber-100 text-amber-900 border border-amber-300'
+                          : 'text-[#5e4b75] hover:text-[#1a082e]'
+                      }`}
+                      title="Invert radiograph grayscale"
+                      aria-label="Invert radiograph contrast"
+                    >
+                      {isInverted ? 'INV' : 'STD'}
+                    </button>
+                    <div className="h-3 w-px bg-slate-200 mx-0.5" />
+                    <button
+                      type="button"
                       onClick={zoomOut}
                       disabled={zoomScale <= 0.75}
                       className="p-1 text-[#5e4b75] hover:text-[#1a082e] disabled:opacity-30 transition-colors"
                       title="Zoom Out"
+                      aria-label="Zoom Out"
                     >
                       <ZoomOut className="w-3.5 h-3.5" />
                     </button>
-                    <span className="text-[10px] font-mono text-amber-900 px-1 min-w-[32px] text-center font-bold">
+                    <span className="text-[10px] font-mono tabular-nums text-amber-900 px-1 min-w-[34px] text-center font-bold">
                       {Math.round(zoomScale * 100)}%
                     </span>
                     <button
+                      type="button"
                       onClick={zoomIn}
                       disabled={zoomScale >= 3.0}
                       className="p-1 text-[#5e4b75] hover:text-[#1a082e] disabled:opacity-30 transition-colors"
                       title="Zoom In"
+                      aria-label="Zoom In"
                     >
                       <ZoomIn className="w-3.5 h-3.5" />
                     </button>
                     <div className="h-3 w-px bg-slate-200 mx-0.5" />
                     <button
+                      type="button"
                       onClick={zoomReset}
                       className="p-1 text-[#5e4b75] hover:text-[#1a082e] transition-colors"
                       title="Fit to Screen"
+                      aria-label="Fit to Screen"
                     >
                       <Maximize2 className="w-3.5 h-3.5" />
                     </button>
@@ -762,6 +992,65 @@ export const XrayPage: React.FC = () => {
             )}
           </Card>
 
+          {/* Optional Lateral Projection Pairing Card (for 3D SSM) */}
+          <div className="border border-[#e2e8f0] bg-white rounded-xl shadow-xs overflow-hidden text-xs">
+            <button
+              type="button"
+              onClick={() => setShowLateralUploader((p) => !p)}
+              className="w-full p-3 flex items-center justify-between font-semibold text-[#201536] hover:bg-slate-50 transition-colors"
+            >
+              <span className="flex items-center gap-2">
+                <Box className="w-3.5 h-3.5 text-amber-600" />
+                <span>Optional Lateral X-Ray (3D Depth Refinement)</span>
+              </span>
+              <span className="text-[10px] font-mono text-amber-800">
+                {lateralFile ? 'Paired ✓' : showLateralUploader ? 'Hide' : 'Add'}
+              </span>
+            </button>
+            {(showLateralUploader || Boolean(lateralFile)) && (
+              <div className="p-3 border-t border-[#e2e8f0] bg-slate-50/60 space-y-2">
+                <input
+                  type="file"
+                  ref={lateralInputRef}
+                  onChange={(e) => {
+                    if (e.target.files?.[0]) handleLateralSelection(e.target.files[0]);
+                  }}
+                  accept="image/png,image/jpeg,image/webp"
+                  className="hidden"
+                />
+                {lateralPreviewUrl ? (
+                  <div className="flex items-center justify-between gap-2 bg-white p-2 rounded-lg border border-[#e2e8f0]">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <img src={lateralPreviewUrl} alt="Lateral X-ray preview" className="w-10 h-10 rounded object-cover bg-slate-900" />
+                      <span className="font-mono text-[11px] truncate text-[#201536]">{lateralFile?.name}</span>
+                    </div>
+                    <button type="button" onClick={clearLateralFile} className="text-rose-700 font-semibold hover:underline">
+                      Remove
+                    </button>
+                  </div>
+                ) : (
+                  <div className="flex items-center gap-2">
+                    <Button variant="outline" size="sm" onClick={() => lateralInputRef.current?.click()} className="flex-1 text-xs">
+                      <UploadCloud className="w-3.5 h-3.5 mr-1.5 text-amber-600" />
+                      <span>Upload Lateral</span>
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={loadSampleLateral}
+                      disabled={loadingDemoLateral}
+                      isLoading={loadingDemoLateral}
+                      className="text-xs border-amber-300 bg-amber-50 text-amber-900"
+                    >
+                      <Sparkles className="w-3 h-3 mr-1" />
+                      <span>Demo Lateral</span>
+                    </Button>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+
           {/* Quick Help Links */}
           <div className="grid grid-cols-2 gap-2 text-xs">
             <button
@@ -872,7 +1161,7 @@ export const XrayPage: React.FC = () => {
                       </div>
                       <div className="flex justify-between">
                         <span>Decision Profiles:</span>
-                        <span className="text-amber-800 font-semibold">F1-Optimal & NIH Locked</span>
+                        <span className="text-amber-800 font-semibold">Calibrated Balanced Screening</span>
                       </div>
                       <div className="flex justify-between">
                         <span>Consensus Rule:</span>
@@ -923,14 +1212,17 @@ export const XrayPage: React.FC = () => {
                         }}
                         className="w-full text-xs font-mono bg-white border border-[#cbd5e1] rounded-lg px-2.5 py-1.5 text-[#1a082e] focus:outline-none focus:ring-1 focus:ring-amber-500 shadow-xs"
                       >
+                        <option value="balanced_clinical_screening">
+                          Balanced Clinical Screening (Calibrated 3-Model — Recommended)
+                        </option>
                         <option value="operating_point_A_f1_optimal">
-                          Operating Point A: Validation F1-Optimal (Recommended)
+                          Operating Point A: Conservative High-Specificity (F1-Optimal)
                         </option>
                         <option value="operating_point_B_balanced_youden">
-                          Operating Point B: Balanced Youden J (High Sensitivity)
+                          Operating Point B: High Sensitivity Screening (Youden / Balanced)
                         </option>
                         <option value="operating_point_C_high_sensitivity">
-                          Operating Point C: Clinical Screening (High Sens)
+                          Operating Point C: Acute Rule-Out Screening (Max Sensitivity)
                         </option>
                       </select>
                     </div>
@@ -964,32 +1256,140 @@ export const XrayPage: React.FC = () => {
           )}
         </div>
 
-        {/* Right Column (7 Cols): Multi-Model Consensus Results */}
+        {/* Right Column (7 Cols): Unified 2D Consensus Screening & 3D Lung SSM Panel */}
         <div className="lg:col-span-7 space-y-4 print:w-full">
-          {orchestrationResult ? (
-            <ConsensusMatrixView
-              result={orchestrationResult}
-              fileName={selectedFile?.name ?? 'radiograph.png'}
-              sourceFile={selectedFile}
-              sourcePreviewUrl={previewUrl}
-              initialAdvancedExpanded={searchParams.get('advanced') === 'true'}
-              onOpenGlossary={() => setIsGlossaryModalOpen(true)}
-              onOpenExplain={(d: string) => {
-                const diseaseNames: string[] = [
-                  'Cardiomegaly',
-                  'Edema',
-                  'Consolidation',
-                  'Pneumonia',
-                  'Atelectasis',
-                  'Pneumothorax',
-                ];
-                if (diseaseNames.includes(d)) {
-                  openExplainModal(d as DiseaseName);
-                } else {
-                  openExplainModal('Cardiomegaly');
-                }
-              }}
+          <div className="flex flex-wrap items-center justify-between gap-2 bg-white border border-[#e2e8f0] rounded-xl p-1.5 shadow-xs print:hidden">
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => setRightPanelTab('screening')}
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+                  rightPanelTab === 'screening'
+                    ? 'bg-gradient-to-r from-amber-500 to-amber-600 text-white shadow-xs'
+                    : 'text-[#5e4b75] hover:text-[#201536] hover:bg-slate-100'
+                }`}
+              >
+                <Layers className="w-3.5 h-3.5" />
+                <span>2D Disease Screening</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setRightPanelTab('3d')}
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+                  rightPanelTab === '3d'
+                    ? 'bg-gradient-to-r from-amber-500 to-amber-600 text-white shadow-xs'
+                    : 'text-[#5e4b75] hover:text-[#201536] hover:bg-slate-100'
+                }`}
+              >
+                <Box className="w-3.5 h-3.5" />
+                <span>3D Lung Surface & AI Map</span>
+                {activeGradCam && (
+                  <span className="ml-1 px-1.5 py-0.2 rounded-full bg-rose-100 text-rose-800 text-[10px] font-mono">
+                    CAM Ready
+                  </span>
+                )}
+              </button>
+            </div>
+            {rightPanelTab === 'screening' && selectedFile && (
+              <button
+                type="button"
+                onClick={() => {
+                  setRightPanelTab('3d');
+                  setAutoReconstructTrigger((n) => n + 1);
+                }}
+                className="text-[11px] font-mono text-amber-800 hover:underline px-2"
+              >
+                Synthesize 3D Lung + AI Heatmap →
+              </button>
+            )}
+          </div>
+
+          {rightPanelTab === '3d' ? (
+            <XRay3DLungPanel
+              frontalFile={selectedFile}
+              frontalDimensions={frontalDims}
+              lateralFile={lateralFile}
+              lateralPreviewUrl={lateralPreviewUrl}
+              onSelectLateral={handleLateralSelection}
+              onClearLateral={clearLateralFile}
+              onLoadDemoLateral={loadSampleLateral}
+              loadingDemoLateral={loadingDemoLateral}
+              gradCamHeatmap2d={activeGradCam?.heatmap_grid || null}
+              gradCamDiseaseLabel={activeGradCam?.disease || null}
+              provenance={provenance}
+              autoReconstructTrigger={autoReconstructTrigger}
             />
+          ) : orchestrationResult ? (
+            <div className="space-y-4">
+              <ConsensusMatrixView
+                result={orchestrationResult}
+                fileName={selectedFile?.name ?? 'radiograph.png'}
+                sourceFile={selectedFile}
+                sourcePreviewUrl={previewUrl}
+                initialAdvancedExpanded={searchParams.get('advanced') === 'true'}
+                onOpenGlossary={() => setIsGlossaryModalOpen(true)}
+                onOpenExplain={(d: string) => {
+                  const diseaseNames: string[] = [
+                    'Cardiomegaly',
+                    'Edema',
+                    'Consolidation',
+                    'Pneumonia',
+                    'Atelectasis',
+                    'Pneumothorax',
+                  ];
+                  if (diseaseNames.includes(d)) {
+                    openExplainModal(d as DiseaseName);
+                  } else {
+                    openExplainModal('Cardiomegaly');
+                  }
+                }}
+              />
+              {activeGradCam && (
+                <div className="p-3 rounded-xl bg-rose-50/70 border border-rose-200 flex items-center justify-between text-xs print:hidden">
+                  <span className="text-[#201536] font-medium">
+                    Grad-CAM for <strong>{activeGradCam.disease}</strong> is ready to view on the 3D reconstructed lung mesh.
+                  </span>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => {
+                      setRightPanelTab('3d');
+                      setAutoReconstructTrigger((n) => n + 1);
+                    }}
+                    className="border-rose-300 text-rose-800 bg-white hover:bg-rose-100 shrink-0"
+                  >
+                    <Box className="w-3.5 h-3.5 mr-1.5" />
+                    <span>Open 3D Lung + AI Map</span>
+                  </Button>
+                </div>
+              )}
+            </div>
+          ) : effectiveLoading ? (
+            <Card className="bg-white p-8 space-y-5 animate-panel-enter">
+              <div className="flex items-center justify-between border-b border-[#e2e8f0] pb-4">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-xl bg-amber-50 border border-amber-200 flex items-center justify-center text-amber-600">
+                    <RefreshCw className="w-5 h-5 animate-spin" />
+                  </div>
+                  <div>
+                    <h3 className="text-base font-bold text-[#201536]">
+                      Running 5-Model Consensus Pipeline
+                    </h3>
+                    <p className="text-xs text-[#74688b]">
+                      Evaluating multi-scale features, NIH thresholds, and Grad-CAM heatmaps...
+                    </p>
+                  </div>
+                </div>
+                <Badge variant="amber" size="sm">
+                  Step {effectiveInferenceStep} / 4
+                </Badge>
+              </div>
+              <div className="space-y-3">
+                <div className="h-14 rounded-xl skeleton-shimmer" />
+                <div className="h-14 rounded-xl skeleton-shimmer" />
+                <div className="h-14 rounded-xl skeleton-shimmer" />
+              </div>
+            </Card>
           ) : (
             <Card className="bg-white text-center py-14">
               <div className="max-w-md mx-auto space-y-3.5">

@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { X, Search, BookOpen } from 'lucide-react';
 import { MEDICAL_GLOSSARY } from '@/types/explainability';
 import { Badge } from '@/components/common/Badge';
@@ -11,6 +11,22 @@ interface MedicalGlossaryModalProps {
 export const MedicalGlossaryModal: React.FC<MedicalGlossaryModalProps> = ({ isOpen, onClose }) => {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<'all' | 'clinical' | 'technical' | 'regulatory'>('all');
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        onClose();
+      }
+    };
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [isOpen, onClose]);
 
   const filteredTerms = useMemo(() => {
     return MEDICAL_GLOSSARY.filter((term) => {
@@ -26,8 +42,16 @@ export const MedicalGlossaryModal: React.FC<MedicalGlossaryModalProps> = ({ isOp
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#1a082e]/50 backdrop-blur-sm animate-in fade-in duration-200">
-      <div className="relative w-full max-w-3xl max-h-[85vh] bg-white border border-[#e2e8f0] rounded-2xl shadow-2xl overflow-hidden flex flex-col">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="Medical & AI Radiology Glossary"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#1a082e]/50 backdrop-blur-sm animate-backdrop-enter"
+    >
+      <div className="relative w-full max-w-3xl max-h-[85vh] bg-white border border-[#e2e8f0] rounded-2xl shadow-2xl overflow-hidden flex flex-col animate-modal-enter">
         {/* Header */}
         <div className="p-5 border-b border-[#e2e8f0] flex items-center justify-between bg-slate-50/90">
           <div className="flex items-center gap-3">
@@ -45,7 +69,9 @@ export const MedicalGlossaryModal: React.FC<MedicalGlossaryModalProps> = ({ isOp
             </div>
           </div>
           <button
+            type="button"
             onClick={onClose}
+            aria-label="Close Glossary"
             className="p-1.5 rounded-lg text-[#5e4b75] hover:text-[#1a082e] hover:bg-slate-200/50 transition-colors"
           >
             <X className="w-5 h-5" />

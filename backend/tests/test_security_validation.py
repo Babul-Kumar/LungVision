@@ -66,3 +66,11 @@ def test_reject_fake_ct_zip_archive(client):
     assert "magic bytes" in data["error"]["message"].lower()
 
 
+def test_documentation_ask_rejects_null_and_non_string_query(client):
+    """Verifies /documentation/ask returns 400 instead of 500 on null or non-string queries."""
+    for payload in ({"query": None}, {"query": 123}, {"query": "   "}):
+        response = client.post("/api/v1/documentation/ask", json=payload)
+        assert response.status_code == status.HTTP_400_BAD_REQUEST
+
+
+

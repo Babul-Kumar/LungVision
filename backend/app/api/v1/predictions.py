@@ -43,7 +43,7 @@ async def predict_phase7(
     ),
     operating_point: Optional[str] = Form(
         "operating_point_A_f1_optimal",
-        description="Operating point: 'operating_point_A_f1_optimal', 'operating_point_B_balanced_youden', or 'operating_point_C_high_sensitivity'"
+        description="Operating point: 'balanced_clinical_screening', 'operating_point_A_f1_optimal', 'operating_point_B_balanced_youden', or 'operating_point_C_high_sensitivity'"
     ),
     generate_cam: bool = Form(
         False,

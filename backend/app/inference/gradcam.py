@@ -24,6 +24,16 @@ class GradCAMGenerator:
     def __init__(self, target_layer_name: str = "fuse"):
         self.target_layer_name = target_layer_name
 
+    @staticmethod
+    def downsample_heatmap_grid(cam_norm: np.ndarray, grid_size: int = 32) -> List[List[float]]:
+        """Downsamples a normalized 2D Grad-CAM map into a compact 32x32 float grid for 3D projection."""
+        if cam_norm.ndim != 2 or cam_norm.size == 0:
+            return []
+        tensor = torch.from_numpy(cam_norm.astype(np.float32)).unsqueeze(0).unsqueeze(0)
+        pooled = F.interpolate(tensor, size=(grid_size, grid_size), mode="bilinear", align_corners=False)
+        arr = pooled.squeeze(0).squeeze(0).clamp(0.0, 1.0).numpy()
+        return [[round(float(val), 4) for val in row] for row in arr]
+
     def generate(
         self,
         model: torch.nn.Module,
@@ -146,6 +156,7 @@ class GradCAMGenerator:
                 "explainability only. It is not a clinically validated lesion segmentation or anatomical localization."
             ),
             "heatmap_normalized": cam_norm,
+            "heatmap_grid": self.downsample_heatmap_grid(cam_norm, grid_size=32),
             "overlay_base64": overlay_b64,
             "heatmap_base64": heatmap_b64
         }

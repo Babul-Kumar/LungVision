@@ -1,30 +1,75 @@
 import React, { useEffect, lazy } from 'react';
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { useAppStore } from '@/store/useAppStore';
+import {
+  loadDashboardPage,
+  loadXrayPage,
+  loadCTExplorerPage,
+  loadResearchDocsPage,
+  loadHistoryPage,
+  loadSettingsPage,
+} from '@/utils/routePrefetch';
 
-const DashboardPage = lazy(() => import('@/features/dashboard/DashboardPage').then(m => ({ default: m.DashboardPage })));
-const XrayPage = lazy(() => import('@/features/xray/XrayPage').then(m => ({ default: m.XrayPage })));
-const DualViewXRayPage = lazy(() => import('@/features/xray/DualViewXRayPage').then(m => ({ default: m.DualViewXRayPage })));
-const CTExplorerPage = lazy(() => import('@/features/ct/CTExplorerPage').then(m => ({ default: m.CTExplorerPage })));
-const ResearchDocsPage = lazy(() => import('@/features/research/ResearchDocsPage').then(m => ({ default: m.ResearchDocsPage })));
-const HistoryPage = lazy(() => import('@/features/history/HistoryPage').then(m => ({ default: m.HistoryPage })));
-const SettingsPage = lazy(() => import('@/features/settings/SettingsPage').then(m => ({ default: m.SettingsPage })));
+const DashboardPage = lazy(loadDashboardPage);
+const XrayPage = lazy(loadXrayPage);
+const CTExplorerPage = lazy(loadCTExplorerPage);
+const ResearchDocsPage = lazy(loadResearchDocsPage);
+const HistoryPage = lazy(loadHistoryPage);
+const SettingsPage = lazy(loadSettingsPage);
+
+const LegacyDualViewRedirect: React.FC = () => {
+  const location = useLocation();
+  const prevState = (location.state as Record<string, any> | null) || {};
+  return (
+    <Navigate
+      to={`/xray${location.search}`}
+      state={{ ...prevState, openTab: '3d' }}
+      replace
+    />
+  );
+};
 
 export const App: React.FC = () => {
-  const { fetchHealth } = useAppStore();
+  const fetchHealth = useAppStore((s) => s.fetchHealth);
+  const isBackendOnline = useAppStore((s) => s.isBackendOnline);
 
   useEffect(() => {
     // Initial health check on application boot
     fetchHealth();
-
-    // Heartbeat polling every 30 seconds
-    const interval = setInterval(() => {
-      fetchHealth();
-    }, 30000);
-
-    return () => clearInterval(interval);
   }, [fetchHealth]);
+
+  useEffect(() => {
+    let timerId: ReturnType<typeof setTimeout> | null = null;
+    const pollMs = isBackendOnline ? 20000 : 3000;
+
+    const scheduleNext = () => {
+      timerId = setTimeout(() => {
+        if (typeof document === 'undefined' || document.visibilityState === 'visible') {
+          fetchHealth();
+        }
+        scheduleNext();
+      }, pollMs);
+    };
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        fetchHealth();
+      }
+    };
+
+    scheduleNext();
+    if (typeof document !== 'undefined') {
+      document.addEventListener('visibilitychange', handleVisibilityChange);
+    }
+
+    return () => {
+      if (timerId) clearTimeout(timerId);
+      if (typeof document !== 'undefined') {
+        document.removeEventListener('visibilitychange', handleVisibilityChange);
+      }
+    };
+  }, [fetchHealth, isBackendOnline]);
 
   return (
     <BrowserRouter
@@ -38,7 +83,7 @@ export const App: React.FC = () => {
           <Route path="/" element={<Navigate to="/dashboard" replace />} />
           <Route path="/dashboard" element={<DashboardPage />} />
           <Route path="/xray" element={<XrayPage />} />
-          <Route path="/dual-view" element={<DualViewXRayPage />} />
+          <Route path="/dual-view" element={<LegacyDualViewRedirect />} />
           <Route path="/ct-explorer" element={<CTExplorerPage />} />
           <Route path="/ct" element={<CTExplorerPage />} />
           <Route path="/research-docs" element={<ResearchDocsPage />} />
@@ -55,4 +100,3 @@ export const App: React.FC = () => {
 };
 
 export default App;
-

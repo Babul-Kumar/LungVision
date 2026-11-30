@@ -88,7 +88,7 @@ describe('Phase 9.7.3 Frontend Production Verification (LungVision 3.0 Automated
 
     expect(screen.getByText('Phase 7 MultiScale')).toBeInTheDocument();
     expect(screen.getByText('AUROC: 0.8197')).toBeInTheDocument();
-    expect(screen.getByText(/operating_point_A_f1_optimal/i)).toBeInTheDocument();
+    expect(screen.getAllByText(/balanced_clinical_screening/i).length).toBeGreaterThan(0);
   });
 
   it('executes automated inference and clears results on replace image', async () => {

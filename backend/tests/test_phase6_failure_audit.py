@@ -164,7 +164,7 @@ def test_phase6_six_test_images_reproducibility():
         fpath = TEST_DIR / fname
         assert fpath.exists(), f"Missing test image: {fpath}"
         data = fpath.read_bytes()
-        res = svc.predict_multilabel(data)
+        res = svc.predict_multilabel(data, model_id="densenet121_nih_6disease")
         actual_flags = [d for d, p in res.predictions.items() if p.experimental_flag]
         assert actual_flags == exp_f, f"Mismatch on {fname}: expected {exp_f}, got {actual_flags}"
 

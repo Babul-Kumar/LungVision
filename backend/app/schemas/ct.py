@@ -144,5 +144,90 @@ class DRRProjectionResponse(StandardResponse):
     physical_fov_mm: Dict[str, float]
     geometry: Dict[str, Any]
     attenuation_stats: Dict[str, float]
+    rotation_deg: float = 0.0
+    tilt_deg: float = 0.0
+    slab_thickness_pct: float = 100.0
+    slab_center_pct: float = 50.0
+    virtual_pathology: Optional[str] = None
+    projected_nodules: List[Dict[str, Any]] = Field(default_factory=list)
+    target_heatmap_grid: Optional[List[List[float]]] = None
     computation_latency_ms: float
+
+
+class CTZoneHUStats(BaseModel):
+    """Regional parenchymal Hounsfield Unit density metrics for a lung zone."""
+    zone_id: str
+    label: str
+    lung: str
+    region: str
+    voxel_count: int
+    mean_hu: float
+    std_hu: float
+    p90_hu: float
+    high_attenuation_pct: float
+    emphysema_pct: float
+
+
+class CTHUProfileResponse(StandardResponse):
+    """Six-zone regional CT Hounsfield Unit profile inside segmented lung parenchyma."""
+    scan_id: str
+    virtual_pathology: Optional[str] = None
+    total_lung_voxels: int
+    mean_lung_hu: float
+    high_attenuation_pct: float
+    emphysema_pct: float
+    zones: List[CTZoneHUStats] = Field(default_factory=list)
+
+
+class CTDRRScreenRequest(BaseModel):
+    """Parameters for synthesizing a CT-derived DRR and screening it with the multi-model ensemble."""
+    sdd_mm: float = Field(default=1800.0, ge=500.0, le=3000.0)
+    sod_mm: float = Field(default=1450.0, ge=400.0, le=2500.0)
+    rotation_deg: float = Field(default=0.0, ge=-25.0, le=25.0)
+    tilt_deg: float = Field(default=0.0, ge=-20.0, le=20.0)
+    slab_thickness_pct: float = Field(default=100.0, ge=5.0, le=100.0)
+    slab_center_pct: float = Field(default=50.0, ge=5.0, le=95.0)
+    add_noise: bool = Field(default=False)
+    virtual_pathology: Optional[str] = Field(default=None)
+    operating_point: Optional[str] = Field(default=None)
+    cam_target_disease: Optional[str] = Field(default=None)
+
+
+class CTDRRScreenResponse(StandardResponse):
+    """Combined 3D CT DRR + multi-model 2D AI consensus + 3D Grad-CAM attention bridge."""
+    scan_id: str
+    drr: DRRProjectionResponse
+    screening_status: str
+    screening_headline: str
+    screening_supporting_text: str
+    evaluated_findings: List[Dict[str, Any]] = Field(default_factory=list)
+    active_gradcam: Optional[Dict[str, Any]] = None
+    model_gradcams: Dict[str, Dict[str, Any]] = Field(default_factory=dict)
+    consensus_matrix: Dict[str, Dict[str, Any]] = Field(default_factory=dict)
+    regional_hu: Optional[CTHUProfileResponse] = None
+    total_latency_ms: float
+
+
+class CTTrainingSampleRequest(BaseModel):
+    """Parameters for generating paired 2D/3D ML training samples from a 3D CT volume."""
+    rotation_deg: float = Field(default=0.0, ge=-25.0, le=25.0)
+    tilt_deg: float = Field(default=0.0, ge=-20.0, le=20.0)
+    add_noise: bool = Field(default=True)
+    virtual_pathology: Optional[str] = Field(default=None)
+
+
+class CTTrainingSampleResponse(StandardResponse):
+    """Paired dual-view DRRs, segmentation silhouettes, spatial target heatmap, and 3D volumetry/HU labels."""
+    scan_id: str
+    sample_id: str
+    transform: Dict[str, Any]
+    frontal_drr_base64: str
+    lateral_drr_base64: str
+    frontal_mask_base64: Optional[str] = None
+    lateral_mask_base64: Optional[str] = None
+    projected_nodules: List[Dict[str, Any]] = Field(default_factory=list)
+    target_heatmap_grid: List[List[float]] = Field(default_factory=list)
+    volumetric_targets: Dict[str, Any] = Field(default_factory=dict)
+    regional_hu_targets: List[CTZoneHUStats] = Field(default_factory=list)
+    generation_latency_ms: float
 
