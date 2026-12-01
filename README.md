@@ -139,7 +139,7 @@ flowchart TD
 | `/xray`<br>*(`/dual-view` redirect)* | **Unified Chest X-Ray Studio (2D + 3D SSM)** | Drag-and-drop / sample radiograph ingestion (`PNG`/`JPEG`/`WebP`, $\le 20\text{ MB}$), interactive pan & zoom viewport, automated **5-model orchestration**, progressive disclosure **14-Disease Consensus Matrix**, **Patient vs. Doctor/Researcher** persona switch, model-specific **Grad-CAM** overlays, dataset validation context (`unknown`, `nih_chestxray14`, `stanford_chexpert`) & operating point selectors, **Medical Glossary** & **Disease Explainability** modals, **Printable / PDF Clinical Report**, Hybrid Secondary AI audit panel, and inline **3D Lung Studio** (`tab=3d`) for bi-planar PA + LL reconstruction & `.obj` export. |
 | `/ct-explorer`<br>*(`/ct` alias)* | **3D CT Volumetric Workstation** | Reference LUNA16 demo loader (`Try Demo`) & `.zip` CT upload (`.mhd/.raw`, `.nii`, `.dcm`, $\le 150\text{ MB}$); **Tab 1 (3D Surface Explorer)**: Three.js / Interactive HTML viewer toggle, 6 anatomical isolation presets (`Bilateral Lungs`, `Left Lung`, `Right Lung`, `Heart`, `Airways`, `All Organs`), Trimesh Geometric Verification Matrix; **Tab 2 (MPR Slicer)**: Axial/Coronal/Sagittal orthogonal slicing, mouse-wheel & $\pm 1/\pm 5$ stepping, Cine playback, Zoom/Invert, 4 HU window presets, mask overlays, nodule crosshairs; **Tab 3 (LUNA16 Nodules)**: 12 physical-space nodules with click-to-jump; **Tab 4 (DRR Studio & 3D Bridge)**: Beer-Lambert PA/LL simulation, geometry & noise sliders, 3 virtual pathologies, 6-zone HU profile, DRR AI screening + 3D Grad-CAM projection, paired 2D/3D training bundle export, and Export to Dual-View Lab. |
 | `/research-docs`<br>*(`/research`, `/models`, `/docs` redirects)* | **Research & Documentation Center** | 8 unified tabs: `Platform Overview`, `Model Registry` (SHA-256 digests, param counts, operating points), `Research Benchmarks` (Recharts bar/radar charts, ROC/AUPRC, calibration curves, Phase 3 / Phase 4 / External Audit sub-tabs, CSV export), `System Architecture`, `Implementation Specs`, `Testing & Audits`, `Technical Docs & RAG` (17-category split markdown reader, raw download, semantic RAG Q&A with clickable file citations), and `Release History`. |
-| `/history` | **Session History & Inference Ledger** | Modality filter (`All`, `X-Ray`, `CT`, `Dual-View 3D SSM`), keyword/patient ID search, ephemeral `sessionStorage` default with opt-in persistence toggle, JSON audit export, clear-ledger confirmation, and one-click study restoration into `/xray` or `/ct-explorer`. |
+| `/history` | **Session History & Inference Ledger** | Modality filter (`All`, `X-Ray`, `CT`, `Dual-View 3D SSM`), keyword/patient ID search, `localStorage` persistence with one-click toggle to ephemeral `sessionStorage` mode, base64/geometry payload sanitization (last 50 entries), JSON audit export, clear-ledger confirmation, and one-click study restoration into `/xray` or `/ct-explorer`. |
 | `/settings` | **System Configuration & Diagnostics** | Real-time gateway ping latency (ms), `/health` & `/ready` inspection, WebGL2 unmasked GPU vendor/renderer detection, API endpoint copy tool, and documentation library entry point. |
 | **Global Shortcuts & Shell** | **Workstation Navigation & Safety** | `Ctrl+K` / `Cmd+K` **Quick Command Switcher** (`QuickCommandModal`) for navigation, demo launches, and persona toggling; `Alt+1`–`Alt+6` direct station switching with hover route prefetching; persistent live UTC clock; collapsible sidebar; and mandatory non-diagnostic disclaimer banners. |
 
@@ -225,7 +225,28 @@ flowchart TD
 
 ---
 
-## 4. Verified Model Inventory & Artifact Ledger
+## 4. Phase-by-Phase Evolution, Application Changes & New Models
+
+LungVision AI evolved across numbered research, reconstruction, clinical modernization, and model-integration phases. Every phase below records what changed in the application alongside any new neural networks, statistical shape models, or reference geometry introduced:
+
+| Phase / Release | Application & Pipeline Changes | New Models / Geometry Introduced | Authoritative Evidence |
+| :--- | :--- | :--- | :--- |
+| **Phase 0–1**<br>*(Foundations & 2D Triage)* | Built FastAPI + PyTorch REST API, React + Three.js workstation, magic-byte upload security, MPR orthogonal CT slicing, LUNA16 nodule coordinate alignment, and 6-dataset domain-shift audits (`IN-CXR`, `NIH`, `VinDr-CXR`). | • `original_resnet18` (`original_resnet18.pth`, 11.18M params, 90%-sens binary $\tau=0.1765$)<br>• `blur_augmented_resnet18` (`blur_augmented_resnet18.pth`, 11.18M params, $\tau=0.1879$)<br>• `densenet121_nih_6disease` (`densenet121_nih_best.pth`, 6.96M params, NIH Val Macro AUROC `0.8206`) | [`cse471.ipynb`](notebook/cse471.ipynb), [`lungvision-ai-disease-classification.ipynb`](notebook/lungvision-ai-disease-classification.ipynb) |
+| **Phase 2A & 2B**<br>*(CT-DRR & Multi-Patient SSM)* | Validated Beer-Lambert CT-to-DRR ray casting and LPS physical-to-voxel math; added `/api/v1/reconstruction/ssm/*` (L-BFGS-B fitting, PCA deformation, OBJ export, Divergence volumetry, Kendall-Gal uncertainty) and Dual-View 3D UI; eliminated the `spacing_zyx` metadata shortcut. | • `ssm_lung_pca_v1` (`ssm_lung_pca_v1.json` + `canonical_lung_mesh.obj` — 20 PCA modes, 6,737 V / 13,478 F, 100% variance across 430 LUNA16 scans, ASSD `0.072 mm`) | [`PHASE_2B_RESEARCH_REPORT.md`](research/3d_reconstruction/ssm/PHASE_2B_RESEARCH_REPORT.md), [`cse471part4.ipynb`](notebook/cse471part4.ipynb) |
+| **Phase 3 & 3C**<br>*(External Audit & CT Coordinate Integrity)* | Expanded NIH, CheXpert, and VinDr external benchmarks with temperature scaling, uncertainty calibration, and Research UI tabs. Phase 3C enforced continuous DICOM LPS coordinate transforms across MPR planes and organ isolation (`lungs`, `left_lung`, `right_lung`, `heart`, `airways`). | *None* *(DenseNet121 & ResNet18 checkpoints frozen)* | [`PHASE_3_EXTERNAL_VALIDATION_REPORT.md`](research/evaluation/PHASE_3_EXTERNAL_VALIDATION_REPORT.md), [`PHASE3C_FINAL_RELEASE_AUDIT.md`](reports/phase3c/PHASE3C_FINAL_RELEASE_AUDIT.md) |
+| **Phase 4 & 4B**<br>*(Multi-Scale FPN Prototyping)* | Added FPN multi-scale backbone definitions (`multiscale_densenet.py`), resolution ablations ($224\times 224$ vs. $512\times 512$), and Phase 4 research comparison UI panels. | • `MultiScaleDenseNet121-FPN` prototype (`multiscale_densenet121_experimental.pth`, 7.14M params, $224\times 224$ FPN + GAP/GMP + SE + Focal) | [`PHASE_4_MODEL_IMPROVEMENT_REPORT.md`](research/evaluation/PHASE_4_MODEL_IMPROVEMENT_REPORT.md) |
+| **Phase 5, 5B, 5C & 5D**<br>*(Neural Dual-View 3D Reconstruction)* | Added `PatientReconstructionService` & `/api/v1/reconstruction/3d/patient-specific`, bilateral separation, Taubin non-shrinking smoothing, oracle upper-bound audits, and 65-patient held-out evaluation (dual-view ASSD `4.705 mm` vs. `5.08 mm` frontal-only). | • `ssm_lung_pca_v2` (`ssm_lung_pca_v2.json`)<br>• `dual_view_shape_predictor_v1` (`dual_view_shape_predictor_best.pth`, 1.48M params, $224\times 224$)<br>• `dual_view_shape_predictor_v2` (`dual_view_shape_predictor_v2_best.pth`, 2.05M params, $512\times 512$ heteroscedastic ResMLP) | [`PHASE_5_RECONSTRUCTION_REPORT.md`](research/3d_reconstruction/PHASE_5_RECONSTRUCTION_REPORT.md), [`PHASE_5B_RECONSTRUCTION_IMPROVEMENT_REPORT.md`](research/3d_reconstruction/PHASE_5B_RECONSTRUCTION_IMPROVEMENT_REPORT.md) |
+| **Phase 6, 6B, 6C & 6D**<br>*(Failure Forensics & 512×512 FPN)* | Audited 6 clinical failure modes (CTR aspect squashing, GAP dilution, 224 px pleural-line loss, class imbalance), designed letterboxing + 3-tier operating points, and executed reproducible multi-epoch $512\times 512$ training. | • `multiscale_densenet121_fpn_512` (`multiscale_densenet121_fpn_512_v1.pth`, 7.14M params, $512\times 512$ letterbox FPN + SE + Focal) | [`PHASE_6_FORENSIC_PREDICTION_FAILURE_REPORT.md`](reports/phase6/PHASE_6_FORENSIC_PREDICTION_FAILURE_REPORT.md), [`PHASE_6D_REPRODUCIBLE_TRAINING_REPORT.md`](reports/phase6d/PHASE_6D_REPRODUCIBLE_TRAINING_REPORT.md) |
+| **Phase 7**<br>*(SOTA MultiScale Integration)* | Integrated `PredictionEngine`, pre-inference `QualityChecker`, $56\times 56$ `Grad-CAM`, uncertainty/abstention tiers, Operating Points A/B/C, `/api/v1/predictions`, `/api/v1/model/health`, and `/api/v1/model/info`; promoted MultiScaleDenseNet121 as default 2D engine. | • `lungvision_phase7_msd121_224_direct` (`msd121_224_weighted_bce_direct.pth`, **8,071,942 params**, SHA-256 `7dc735ee...`, NIH Val Macro AUROC **`0.819726`**) | [`PHASE7_MODEL_INTEGRATION.md`](docs/PHASE7_MODEL_INTEGRATION.md), [`lungvision-ai-phase-7-recovery-run-part2.ipynb`](notebook/lungvision-ai-phase-7-recovery-run-part2.ipynb) |
+| **Phase 8 & 8.1–8.4**<br>*(Independent Audit & 14,302-V Parity)* | Conducted zero-leakage split & 2,000-sample patient-cluster bootstrap audits, 12 perturbation stability checks, PA/AP gap analysis, adversarial topology checks, and synced Live/CT 3D meshes (`GET /api/v1/reconstruction/3d/canonical-baseline`, `/api/v1/ct/reference/*`). | • `authoritative_reference_mesh` (`Viewer Result/lungvision_both_lungs.obj` — 14,302 V / 28,688 F bilateral reference template, certified volume $5,023.78\,\text{mL}$) | [`PHASE8_EXECUTIVE_SUMMARY.md`](research/phase8_independent_audit/reports/PHASE8_EXECUTIVE_SUMMARY.md), [`NOTEBOOK_APPLICATION_3D_PARITY.md`](docs/NOTEBOOK_APPLICATION_3D_PARITY.md) |
+| **Phase 9 & 9.3–9.7.5**<br>*(Calibration, DICOM & Explicit Routing)* | Added `Phase9ExperimentRunner`, external dataset adapters (`NIH`, `CheXpert`, `MIMIC-CXR`, `PadChest`), clinical DICOM decoding (`dicom_processor.py` with Modality/VOI LUT & `MONOCHROME1` fix), fail-closed explicit routing in `model_registry.py`, and metric reconciliation. | *None* *(All existing checkpoints kept byte-identical)* | [`phase9_5_final_report.md`](reports/phase9_5/phase9_5_final_report.md), [`PHASE_9_7_5_FINAL_REPORT.md`](experiments/phase9_7_5/PHASE_9_7_5_FINAL_REPORT.md) |
+| **Phase 10A & 10D**<br>*(Multi-Dataset Fine-Tuning & Threshold Governance)* | Added zero-downtime Phase 10A integration (`ce7ffca`), then in Phase 10D (`3469d4a`) anchored Phase 7 as default baseline, created centralized [`models/threshold_profiles.json`](models/threshold_profiles.json) + `ThresholdManager` (`UNVALIDATED_THRESHOLD_REFERENCE` guard on arbitrary uploads), and added non-averaging `POST /api/v1/xray/compare`. | • `lungvision_phase10a_msd121_224_direct` (`phase10A_best.pth`, **8,071,942 params**, SHA-256 `cbea088f...`, fine-tuned on **NIH + CheXpert** in [Phase 10 Kaggle](https://www.kaggle.com/code/babulkumar07/lungvision-nih-chestxray14-phase10), pooled Val Macro AUROC **`0.9522`**) | [`PHASE10A_MODEL_INTEGRATION_REPORT.md`](docs/PHASE10A_MODEL_INTEGRATION_REPORT.md), [`PHASE10D_PRESENTATION_READINESS_REPORT.md`](docs/PHASE10D_PRESENTATION_READINESS_REPORT.md) |
+| **LungVision 3.0–3.1.2**<br>*(Unified Consensus, CT Fixes, RAG & UX)* | **v3.0**: Added `ModelOrchestrator` (`POST /api/v1/xray/orchestrate`), `ConsensusEngine`, `DocumentationRAGService`, SimpleITK couch-air filter, point-cloud dot fix, and reference `Heart (Ref)` / `Airways (Ref)` fallbacks.<br>**v3.1 / 3.1.1**: Luminous Ice Silver/Aubergine/Marigold theme, `Ctrl+K` & `Alt+1..6`, Zero Eager State empty/demo/restore banners.<br>**v3.1.2**: Capability-filtered disease votes, 3-state screening (`abnormal`, `no_abnormal_pattern`, `inconclusive`), progressive disclosure UX, `/xray/gradcam`, `/xray/explanations`, printable reports. | *None* *(Orchestrates all 5 locked checkpoints simultaneously)* | [`LUNGVISION_AI_3_FINAL_RELEASE.md`](reports/lungvision3/LUNGVISION_AI_3_FINAL_RELEASE.md), [`modernization311`](reports/lungvision3/modernization311/final-acceptance.md), [`modernization312`](reports/lungvision3/modernization312/final-acceptance.md) |
+| **Hybrid AI & Unified Studio**<br>*(Security, Calibration & CT-DRR Bridge)* | Added `HybridOrchestratorService` + `HybridEvidenceEngine` (10 comparison outcomes, fail-closed `DISABLED` secondary AI, `/auth` JWT/RBAC, `/hybrid` endpoints, Fernet `hybrid_audit.db`, EXIF/PHI guards); added `balanced_clinical_screening` profiles (`v10.5.0`); unified 2D + 3D SSM in `XrayPage.tsx`; and added **CT-DRR AI Screening + 3D Grad-CAM**, **6-Zone HU Profile**, virtual pathologies, and **Paired 2D/3D Training Sample Export**. | *None* *(Reuses locked checkpoints with updated calibration profiles & unified endpoints)* | [`HYBRID_AI_ARCHITECTURE.md`](docs/architecture/HYBRID_AI_ARCHITECTURE.md), [`HYBRID_AI_TEST_REPORT.md`](docs/testing/HYBRID_AI_TEST_REPORT.md) |
+
+---
+
+## 5. Verified Model Inventory & Artifact Ledger
 
 All checkpoints below were verified on disk (paths, byte sizes, and SHA-256 digests):
 
@@ -245,7 +266,7 @@ All checkpoints below were verified on disk (paths, byte sizes, and SHA-256 dige
 
 ---
 
-## 5. Cloud-Scale Model Training & Kaggle Research Run Catalog
+## 6. Cloud-Scale Model Training & Kaggle Research Run Catalog
 
 Large-scale dataset training across **NIH ChestX-ray14 (112,120 images)**, **Stanford CheXpert**, **VinDr-CXR**, and **LUNA16** was executed on Kaggle GPU instances (NVIDIA Tesla T4) and version-controlled locally under `notebook/`:
 
@@ -266,7 +287,7 @@ Large-scale dataset training across **NIH ChestX-ray14 (112,120 images)**, **Sta
 
 ---
 
-## 6. REST API Reference
+## 7. REST API Reference
 
 Interactive OpenAPI documentation is available at `/docs` (Swagger UI) and `/redoc`. All endpoints below are mounted under `/api/v1`:
 
@@ -317,7 +338,7 @@ Interactive OpenAPI documentation is available at `/docs` (Swagger UI) and `/red
 
 ---
 
-## 7. Quickstart & Deployment Guide
+## 8. Quickstart & Deployment Guide
 
 ### Option 1: Native Windows Launcher (Recommended for Local Dev)
 ```cmd
@@ -355,7 +376,7 @@ npm run build    # Strict tsc && vite production bundle
 
 ---
 
-## 8. Automated Verification & Test Suite
+## 9. Automated Verification & Test Suite
 
 Verification executed directly on this repository (November 30, 2026):
 
@@ -379,7 +400,7 @@ cd frontend && npx tsc --noEmit && npm run build
 
 ---
 
-## 9. Repository Structure
+## 10. Repository Structure
 
 ```text
 computer vision/
@@ -471,17 +492,17 @@ computer vision/
 
 ---
 
-## 10. Privacy, Security & Research Ethics
+## 11. Privacy, Security & Research Ethics
 
 1. **Stateless 2D/CT Inference**: Uploaded chest radiographs and CT archives are processed in memory (`TEMP_UPLOAD_DIR` only used transiently where required for zip unpacking) without persistent patient medical record databases for standard inference.
-2. **Ephemeral Client History by Default**: Frontend examination history uses browser `sessionStorage` by default so patient session data clears when the tab closes.
+2. **Configurable Client History & Sanitization**: Frontend examination history (`useHistoryStore.ts`) strips base64 image URIs and raw 3D vertex/face arrays, limits storage to the last 50 items, and supports one-click toggling between `localStorage` persistence and ephemeral `sessionStorage` tab-scoped mode.
 3. **Upload Hardening**: Payload validation enforces magic-byte signature verification, MIME/extension checks, size limits ($20\,\text{MB}$ for 2D images, $150\,\text{MB}$ for CT archives), and path-traversal protection.
 4. **Hybrid Audit Controls**: Authenticated `/api/v1/hybrid/*` endpoints apply HMAC-SHA256 patient ID hashing, EXIF stripping, RBAC isolation, and `Fernet`-encrypted SQLite storage (`hybrid_audit.db`) with explicit deletion support.
 5. **Non-Certification Notice**: Implementing encryption, RBAC, and audit logging is an engineering safeguard and **does NOT constitute HIPAA, India DPDP Act, GDPR, FDA, or CDSCO regulatory compliance certification**.
 
 ---
 
-## 11. Medical Investigational Use Disclaimer
+## 12. Medical Investigational Use Disclaimer
 
 > [!WARNING]
 > **INVESTIGATIONAL RESEARCH SOFTWARE — NOT FOR CLINICAL DIAGNOSIS OR THERAPEUTIC USE**
@@ -494,7 +515,7 @@ computer vision/
 
 ---
 
-## 12. License & Citation
+## 13. License & Citation
 
 This project is licensed under the **MIT License** — see [LICENSE](LICENSE) for full terms.
 
